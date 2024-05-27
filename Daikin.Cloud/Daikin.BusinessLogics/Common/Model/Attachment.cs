@@ -17,4 +17,9 @@ namespace Daikin.BusinessLogics.Common.Model
         public int is_deleted { get; set; }
         public string uploaded_by { get; set; }
     }
+    public class AttachmentBRModel
+    {
+        public string Attachment_Selfie { get; set; }
+        public int No { get; set; }
+    }
 }

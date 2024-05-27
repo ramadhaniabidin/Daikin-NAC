@@ -6,6 +6,11 @@
     padding-bottom: 0px;
 }
 
+#O365_MainLink_Settings{
+    display:none;
+}
+
+
 #pageTitle, #sideNavBox {
     display: none;
 }
@@ -41,6 +46,7 @@ input, select, textarea, .ms-inputBox, .ip-container, .ip-item span {
 #s4-ribbonrow{
     display:none;
 }
+
 
 .buttonSearchPopUp:hover{
     background-color: #00000008;

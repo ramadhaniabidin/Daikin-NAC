@@ -14,7 +14,7 @@ using System.Web.Services;
 
 namespace Daikin.Application.Layouts.Daikin.Application.WebServices
 {
-    [WebService(Namespace = "http://spdev:3473/",
+    [WebService(Namespace = "https://sp3.daikin.co.id:3473/",
                 Description = "This is a demonstration WebService.")]
     [WebServiceBinding(ConformsTo = WsiProfiles.BasicProfile1_1)]
     [ScriptService]
@@ -145,6 +145,39 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
                     Items = items,
                     listBranch = listBranch,
                     Branch = Branch,
+                };
+                return new JavaScriptSerializer().Serialize(result);
+            }
+            catch (Exception ex)
+            {
+                var result = new
+                {
+                    ProcessSuccess = false,
+                    InfoMessage = ex.Message
+                };
+                return new JavaScriptSerializer().Serialize(result);
+            }
+        }
+
+        [WebMethod]
+        public string GetPendingApprovalRole()
+        {
+            try
+            {
+                OptionModel data = new OptionModel();
+                data.Code = "";
+                data.Name = "All";
+                data.Selected = true;
+
+                var MasterRoleApproverCR = ctrlGen.GetMasterRoleApproverCR();
+                MasterRoleApproverCR.Insert(0, data);
+
+
+                var result = new
+                {
+                    ProcessSuccess = true,
+                    InfoMessage = "OK",
+                    MasterRoleApproverCR = MasterRoleApproverCR,
                 };
                 return new JavaScriptSerializer().Serialize(result);
             }

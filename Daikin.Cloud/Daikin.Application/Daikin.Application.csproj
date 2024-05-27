@@ -49,6 +49,7 @@
     <Reference Include="System.ComponentModel.DataAnnotations" />
     <Reference Include="System.Core" />
     <Reference Include="System.Data" />
+    <Reference Include="System.Data.DataSetExtensions" />
     <Reference Include="System.Drawing" />
     <Reference Include="System.Net.Http" />
     <Reference Include="System.Web" />
@@ -103,6 +104,13 @@
     </Compile>
     <Compile Include="Layouts\Daikin.Application\Modules\PendingTask\PendingTaskList.aspx.designer.cs">
       <DependentUpon>PendingTaskList.aspx.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Layouts\Daikin.Application\Modules\PendingTask\ReportApprovalList.aspx.cs">
+      <DependentUpon>ReportApprovalList.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Layouts\Daikin.Application\Modules\PendingTask\ReportApprovalList.aspx.designer.cs">
+      <DependentUpon>ReportApprovalList.aspx.cs</DependentUpon>
     </Compile>
     <Compile Include="Layouts\Daikin.Application\WebServices\PopList.asmx.cs">
       <DependentUpon>PopList.asmx</DependentUpon>
@@ -200,6 +208,17 @@
     </Content>
     <Content Include="Layouts\Daikin.Application\Assets\Background Nintex-01.jpg" />
     <Content Include="Layouts\Daikin.Application\Assets\Background Nintex-02.jpg" />
+    <Content Include="Layouts\Daikin.Application\Assets\Claim And Reimbursement\gif\Icon Daikin Nintex-05.gif" />
+    <Content Include="Layouts\Daikin.Application\Assets\Claim And Reimbursement\gif\Icon Daikin Nintex-06.gif" />
+    <Content Include="Layouts\Daikin.Application\Assets\Claim And Reimbursement\gif\Icon Daikin Nintex-07.gif" />
+    <Content Include="Layouts\Daikin.Application\Assets\Claim And Reimbursement\gif\Icon Daikin Nintex-08.gif" />
+    <Content Include="Layouts\Daikin.Application\Assets\Claim And Reimbursement\gif\Icon Daikin Nintex-09.gif" />
+    <Content Include="Layouts\Daikin.Application\Assets\Claim And Reimbursement\gif\Icon Daikin Nintex-10.gif" />
+    <Content Include="Layouts\Daikin.Application\Assets\Claim And Reimbursement\gif\Icon Daikin Nintex-11.gif" />
+    <Content Include="Layouts\Daikin.Application\Assets\Claim And Reimbursement\gif\Icon Daikin Nintex-12.gif" />
+    <Content Include="Layouts\Daikin.Application\Assets\Claim And Reimbursement\gif\Icon Daikin Nintex-13.gif" />
+    <Content Include="Layouts\Daikin.Application\Assets\Claim And Reimbursement\gif\Icon Daikin Nintex-28.gif" />
+    <Content Include="Layouts\Daikin.Application\Assets\Claim And Reimbursement\gif\Icon Daikin Nintex-29.gif" />
     <Content Include="Layouts\Daikin.Application\Assets\Claim And Reimbursement\Icon Daikin Nintex-05.png" />
     <Content Include="Layouts\Daikin.Application\Assets\Claim And Reimbursement\Icon Daikin Nintex-06.png" />
     <Content Include="Layouts\Daikin.Application\Assets\Claim And Reimbursement\Icon Daikin Nintex-07.png" />
@@ -209,12 +228,24 @@
     <Content Include="Layouts\Daikin.Application\Assets\Claim And Reimbursement\Icon Daikin Nintex-11.png" />
     <Content Include="Layouts\Daikin.Application\Assets\Claim And Reimbursement\Icon Daikin Nintex-12.png" />
     <Content Include="Layouts\Daikin.Application\Assets\Claim And Reimbursement\Icon Daikin Nintex-13.png" />
+    <Content Include="Layouts\Daikin.Application\Assets\Claim And Reimbursement\Icon Daikin Nintex-28.png" />
+    <Content Include="Layouts\Daikin.Application\Assets\Claim And Reimbursement\Icon Daikin Nintex-29.png" />
+    <Content Include="Layouts\Daikin.Application\Assets\Commercial\gif\Icon Daikin Nintex-14.gif" />
+    <Content Include="Layouts\Daikin.Application\Assets\Commercial\gif\Icon Daikin Nintex-15.gif" />
+    <Content Include="Layouts\Daikin.Application\Assets\Commercial\gif\Icon Daikin Nintex-16.gif" />
+    <Content Include="Layouts\Daikin.Application\Assets\Commercial\gif\Icon Daikin Nintex-17.gif" />
+    <Content Include="Layouts\Daikin.Application\Assets\Commercial\gif\Icon Daikin Nintex-18.gif" />
+    <Content Include="Layouts\Daikin.Application\Assets\Commercial\gif\Icon Daikin Nintex-19.gif" />
     <Content Include="Layouts\Daikin.Application\Assets\Commercial\Icon Daikin Nintex-14.png" />
     <Content Include="Layouts\Daikin.Application\Assets\Commercial\Icon Daikin Nintex-15.png" />
     <Content Include="Layouts\Daikin.Application\Assets\Commercial\Icon Daikin Nintex-16.png" />
     <Content Include="Layouts\Daikin.Application\Assets\Commercial\Icon Daikin Nintex-17.png" />
     <Content Include="Layouts\Daikin.Application\Assets\Commercial\Icon Daikin Nintex-18.png" />
     <Content Include="Layouts\Daikin.Application\Assets\Commercial\Icon Daikin Nintex-19.png" />
+    <Content Include="Layouts\Daikin.Application\Assets\Finance Payment\gif\Icon Daikin Nintex-01.gif" />
+    <Content Include="Layouts\Daikin.Application\Assets\Finance Payment\gif\Icon Daikin Nintex-02.gif" />
+    <Content Include="Layouts\Daikin.Application\Assets\Finance Payment\gif\Icon Daikin Nintex-03.gif" />
+    <Content Include="Layouts\Daikin.Application\Assets\Finance Payment\gif\Icon Daikin Nintex-04.gif" />
     <Content Include="Layouts\Daikin.Application\Assets\Finance Payment\Icon Daikin Nintex-01.png" />
     <Content Include="Layouts\Daikin.Application\Assets\Finance Payment\Icon Daikin Nintex-02.png" />
     <Content Include="Layouts\Daikin.Application\Assets\Finance Payment\Icon Daikin Nintex-03.png" />
@@ -222,6 +253,14 @@
     <Content Include="Layouts\Daikin.Application\Assets\Logo Daikin Landscape.png" />
     <Content Include="Layouts\Daikin.Application\Assets\logowhite.png" />
     <Content Include="Layouts\Daikin.Application\Assets\nav.css" />
+    <Content Include="Layouts\Daikin.Application\Assets\Non Commercial\gif\Icon Daikin Nintex-20.gif" />
+    <Content Include="Layouts\Daikin.Application\Assets\Non Commercial\gif\Icon Daikin Nintex-21.gif" />
+    <Content Include="Layouts\Daikin.Application\Assets\Non Commercial\gif\Icon Daikin Nintex-22.gif" />
+    <Content Include="Layouts\Daikin.Application\Assets\Non Commercial\gif\Icon Daikin Nintex-23.gif" />
+    <Content Include="Layouts\Daikin.Application\Assets\Non Commercial\gif\Icon Daikin Nintex-24.gif" />
+    <Content Include="Layouts\Daikin.Application\Assets\Non Commercial\gif\Icon Daikin Nintex-25.gif" />
+    <Content Include="Layouts\Daikin.Application\Assets\Non Commercial\gif\Icon Daikin Nintex-26.gif" />
+    <Content Include="Layouts\Daikin.Application\Assets\Non Commercial\gif\Icon Daikin Nintex-27.gif" />
     <Content Include="Layouts\Daikin.Application\Assets\Non Commercial\Icon Daikin Nintex-20.png" />
     <Content Include="Layouts\Daikin.Application\Assets\Non Commercial\Icon Daikin Nintex-21.png" />
     <Content Include="Layouts\Daikin.Application\Assets\Non Commercial\Icon Daikin Nintex-22.png" />
@@ -230,8 +269,12 @@
     <Content Include="Layouts\Daikin.Application\Assets\Non Commercial\Icon Daikin Nintex-25.png" />
     <Content Include="Layouts\Daikin.Application\Assets\Non Commercial\Icon Daikin Nintex-26.png" />
     <Content Include="Layouts\Daikin.Application\Assets\Non Commercial\Icon Daikin Nintex-27.png" />
+    <Content Include="Layouts\Daikin.Application\Assets\Task List\gif\Pending Task.gif" />
     <Content Include="Layouts\Daikin.Application\Assets\Task List\Icon Daikin Nintex-28.png" />
     <Content Include="Layouts\Daikin.Application\Assets\Task List\Icon Daikin Nintex-29.png" />
+    <Content Include="Layouts\Daikin.Application\Assets\Task List\Icon Daikin Nintex-30.png" />
+    <Content Include="Layouts\Daikin.Application\Assets\Task List\new.png" />
+    <Content Include="Layouts\Daikin.Application\Assets\Task List\new3.png" />
     <Content Include="Layouts\Daikin.Application\CSS\add-on-nintex.css" />
     <Content Include="Layouts\Daikin.Application\CSS\bootstrap.min.css" />
     <Content Include="Layouts\Daikin.Application\CSS\bootstrap.patch.css" />
@@ -274,6 +317,7 @@
     <Content Include="Layouts\Daikin.Application\JS\Modules\ClaimReimbursement.js" />
     <Content Include="Layouts\Daikin.Application\JS\Modules\Memo.js" />
     <Content Include="Layouts\Daikin.Application\JS\Modules\PendingTaskList.js" />
+    <Content Include="Layouts\Daikin.Application\JS\Modules\ReportApprovalList.js" />
     <Content Include="Layouts\Daikin.Application\JS\Modules\UnloadingFee.js" />
     <Content Include="Layouts\Daikin.Application\JS\TriggerSubmit.js" />
     <Content Include="Layouts\Daikin.Application\Modules\ClaimReimbursement\List.aspx" />
@@ -292,6 +336,7 @@
     <Content Include="Layouts\Daikin.Application\JS\ui-bootstrap-tpls-2.5.0.min.js" />
     <Content Include="Layouts\Daikin.Application\Modules\ClaimReimbursement\Memo.aspx" />
     <Content Include="Layouts\Daikin.Application\Modules\PendingTask\PendingTaskList.aspx" />
+    <Content Include="Layouts\Daikin.Application\Modules\PendingTask\ReportApprovalList.aspx" />
     <Content Include="Layouts\Daikin.Application\WebServices\PopList.asmx" />
     <Content Include="Layouts\Daikin.Application\WebServices\ClaimReimbursement.asmx" />
     <Content Include="Layouts\Daikin.Application\WebServices\PendingTask.asmx" />

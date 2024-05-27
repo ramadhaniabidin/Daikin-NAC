@@ -127,7 +127,7 @@ namespace Daikin.BusinessLogics.Apps.ClaimReimbursement.Controller
             try
             {
                 db.OpenConnection(ref conn);
-                db.cmd.CommandText = "usp_MasterModule_GetOptions";
+                db.cmd.CommandText = "usp_NWC_MasterModule_GetOptions";
                 db.cmd.CommandType = CommandType.StoredProcedure;
 
                 db.cmd.Parameters.Clear();
@@ -182,6 +182,47 @@ namespace Daikin.BusinessLogics.Apps.ClaimReimbursement.Controller
                 db.CloseConnection(ref conn);
             }
         }
+
+        public List<OptionModel> GetMasterRoleApproverCR()
+        {
+            try
+            {
+                List<OptionModel> listOption = new List<OptionModel>();
+                dt = new DataTable();
+
+                db.OpenConnection(ref conn);
+                db.cmd.CommandText = "usp_MasterRoleApproverCR_GetList";
+                db.cmd.CommandType = CommandType.StoredProcedure;
+
+                db.cmd.Parameters.Clear();
+
+                reader = db.cmd.ExecuteReader();
+                dt.Load(reader);
+                db.CloseDataReader(reader);
+
+                OptionModel data = new OptionModel();
+
+                foreach (DataRow row in dt.Rows)
+                {
+                    data = new OptionModel();
+
+                    data.Code = Utility.GetStringValue(row, "Name");
+                    data.Name = Utility.GetStringValue(row, "Name");
+                    listOption.Add(data);
+                }
+
+                return listOption.OrderBy(o => o.Name).ToList();
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+            finally
+            {
+                db.CloseConnection(ref conn);
+            }
+        }
+
 
     }
 }

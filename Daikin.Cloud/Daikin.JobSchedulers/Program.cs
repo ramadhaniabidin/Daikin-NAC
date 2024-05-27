@@ -36,7 +36,7 @@ namespace Daikin.JobSchedulers
             }
             catch
             {
-                return "https://sp3.daikin.co.id:8443";
+                return "https://sp3.daikin.co.id:3473";
             }
         }
         public static string GetFunctionCode()
@@ -63,6 +63,10 @@ namespace Daikin.JobSchedulers
                     var result = GenerateCode(siteURL);
 
                     WriteToFile(DateTime.Now.ToString("dd MMM yyyy HH:mm:ss tt") + " - Successfully Generate Code " + result + " items");
+                }
+                else if (F_Code == "5")
+                {
+                    new SyncSharePointList().Sync("https://sp3.daikin.co.id:3473");
                 }
                 else if (F_Code == "33") //Batch 1 Feedback 
                 {
@@ -121,7 +125,8 @@ namespace Daikin.JobSchedulers
             try
             {
                 db.OpenConnection(ref conn);
-                db.cmd.CommandText = "usp_AutoCodeBatch_GetList";
+                //db.cmd.CommandText = "usp_AutoCodeBatch_GetList"; //dev
+                db.cmd.CommandText = "usp_NWC_AutoCodeBatch_GetList"; //prod
                 db.cmd.CommandType = CommandType.StoredProcedure;
 
                 db.cmd.Parameters.Clear();
@@ -191,7 +196,8 @@ namespace Daikin.JobSchedulers
                     #endregion
 
                     #region Update Item
-                    db.cmd.CommandText = "usp_AutoCodeBatch_UpdateItem";
+                    db.cmd.CommandText = "usp_NWC_AutoCodeBatch_UpdateItem"; //prod
+                    //db.cmd.CommandText = "usp_AutoCodeBatch_UpdateItem"; //dev
                     db.cmd.CommandType = CommandType.StoredProcedure;
 
                     db.cmd.Parameters.Clear();
@@ -273,7 +279,7 @@ namespace Daikin.JobSchedulers
                     nwcParamModel.startData = startData;
 
                     NintexWorkflowCloud nwc = new NintexWorkflowCloud();
-                    nwc.url = "https://daikin.workflowcloud.com/api/v1/workflow/published/e13eb321-e44c-4242-a21e-ae024e620017/instances?token=CL9crPPiU0OJMX16I2Imuqm61SlxPsXNYNw4zePxxT3l0K1j5umw8PIafK5BpoYpL4fitN";
+                    nwc.url = "https://daikin.workflowcloud.com/api/v1/workflow/published/8a6eb64d-43b7-41f8-8ef8-ee7e5c90b2a4/instances?token=AMdaBAo6P3AEmS0pJ9ZAqw8l2Ieq3OjSMhTs8g0FJfYE6Vi8ztkqTyrsWQD1VERi9ycmUz";
                     nwc.param = nwcParamModel;
 
                     //StartWorkflowBySystemAccount(nwc);
@@ -355,7 +361,7 @@ namespace Daikin.JobSchedulers
 
                     //string token = Program.GetToken();
                     NintexWorkflowCloud nwc = new NintexWorkflowCloud();
-                    nwc.url = "https://au.nintex.io/workflows/v1/designs/e13eb321-e44c-4242-a21e-ae024e620017/instances";
+                    nwc.url = "https://daikin.workflowcloud.com/api/v1/workflow/published/8a6eb64d-43b7-41f8-8ef8-ee7e5c90b2a4/instances?token=AMdaBAo6P3AEmS0pJ9ZAqw8l2Ieq3OjSMhTs8g0FJfYE6Vi8ztkqTyrsWQD1VERi9ycmUz";
                     nwc.param = nwcParamModel;
 
                     //Task.Run(async () => { await new Program().StartNWC(nwc); }).Wait();

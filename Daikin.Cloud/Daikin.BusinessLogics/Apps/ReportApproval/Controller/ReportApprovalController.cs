@@ -1,0 +1,108 @@
+﻿using Daikin.BusinessLogics.Apps.ClaimReimbursement.Model;
+using Daikin.BusinessLogics.Common;
+using Daikin.BusinessLogics.Common.Model;
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Data.SqlClient;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Daikin.BusinessLogics.Apps.ReportApproval.Controller
+{
+    public class ReportApprovalController
+    {
+        DatabaseManager db = new DatabaseManager();
+        SqlConnection conn = new SqlConnection();
+        SqlDataReader reader = null;
+        DataTable dt = new DataTable();
+        public List<ListHeaderReportApproval> ListData(ListHeaderReportApproval model)
+        {
+            dt = new DataTable();
+            try
+            {
+                db.OpenConnection(ref conn);
+                db.cmd.CommandText = "dbo.usp_Approval_ListData";
+                db.cmd.CommandType = CommandType.StoredProcedure;
+
+                db.cmd.Parameters.Clear();
+                db.AddInParameter(db.cmd, "Module_Category", model.ModuleCategory);
+                db.AddInParameter(db.cmd, "Module", model.Module);
+                db.AddInParameter(db.cmd, "Branch", model.Branch);
+                db.AddInParameter(db.cmd, "StartDate", model.StartDate);
+                db.AddInParameter(db.cmd, "EndDate", model.EndDate);
+
+                reader = db.cmd.ExecuteReader();
+                dt.Load(reader);
+                db.CloseDataReader(reader);
+                db.CloseConnection(ref conn);
+                return dt.Rows.Count > 0 ? Utility.ConvertDataTableToList<ListHeaderReportApproval>(dt) : new List<ListHeaderReportApproval>();
+            }
+            catch (Exception ex)
+            {
+                db.CloseConnection(ref conn);
+                throw ex;
+            }
+        }
+
+        public List<ListHeaderReportApproval> ListDataNonCommercials(ListHeaderReportApproval model)
+        {
+            dt = new DataTable();
+            try
+            {
+                db.OpenConnection(ref conn);
+                db.cmd.CommandText = "dbo.usp_Approval_ListDataNonCommercials";
+                db.cmd.CommandType = CommandType.StoredProcedure;
+
+                db.cmd.Parameters.Clear();
+                db.AddInParameter(db.cmd, "Module_Category", model.ModuleCategory);
+                db.AddInParameter(db.cmd, "Module", model.Module);
+                db.AddInParameter(db.cmd, "Branch", model.Branch);
+                db.AddInParameter(db.cmd, "StartDate", model.StartDate);
+                db.AddInParameter(db.cmd, "EndDate", model.EndDate);
+                db.AddInParameter(db.cmd, "ProcDept", model.ProcDept);
+
+                reader = db.cmd.ExecuteReader();
+                dt.Load(reader);
+                db.CloseDataReader(reader);
+                db.CloseConnection(ref conn);
+                return dt.Rows.Count > 0 ? Utility.ConvertDataTableToList<ListHeaderReportApproval>(dt) : new List<ListHeaderReportApproval>();
+            }
+            catch (Exception ex)
+            {
+                db.CloseConnection(ref conn);
+                throw ex;
+            }
+        }
+
+        public List<ListHeaderReportApproval> ListDataCommercials(ListHeaderReportApproval model)
+        {
+            dt = new DataTable();
+            try
+            {
+                db.OpenConnection(ref conn);
+                db.cmd.CommandText = "dbo.usp_Approval_ListDataCommercials";
+                db.cmd.CommandType = CommandType.StoredProcedure;
+
+                db.cmd.Parameters.Clear();
+                db.AddInParameter(db.cmd, "Module_Category", model.ModuleCategory);
+                db.AddInParameter(db.cmd, "Module", model.Module);
+                db.AddInParameter(db.cmd, "Branch", model.Branch);
+                db.AddInParameter(db.cmd, "StartDate", model.StartDate);
+                db.AddInParameter(db.cmd, "EndDate", model.EndDate);
+
+                reader = db.cmd.ExecuteReader();
+                dt.Load(reader);
+                db.CloseDataReader(reader);
+                db.CloseConnection(ref conn);
+                return dt.Rows.Count > 0 ? Utility.ConvertDataTableToList<ListHeaderReportApproval>(dt) : new List<ListHeaderReportApproval>();
+            }
+            catch (Exception ex)
+            {
+                db.CloseConnection(ref conn);
+                throw ex;
+            }
+        }
+    }
+}

@@ -57,7 +57,7 @@ namespace Daikin.BusinessLogics.Common
             }
         }
 
-        public static List<string> ConvertDataTableToSQL(DataTable dtAttributesFilter, DefaultAttrModel attr)
+        public static List<string> ConvertDataTableToSQL(DataTable dtAttributesFilter, DefaultAttrModel attr, string vendorName)
         {
             string currProcess = "";
             string currAtt = "";
@@ -91,7 +91,14 @@ namespace Daikin.BusinessLogics.Common
                         currAtt = Utility.GetStringValue(rowAttr, "Sharepoint_Column");
                         string val = String.IsNullOrEmpty(Utility.GetStringValue(rowAttr, "Sharepoint_Column")) ? "NULL" :
                                                           Utility.GetStringValue(rowAttr, "Sharepoint_Column");
-                        xmlElementValues.Add("'" + item.Element(val).Value + "'");
+                        if (attr.TableName == "UnloadingFeeDetail" && val == "Description")
+                        {
+                            xmlElementValues.Add("'UNLOADING FEE-" + vendorName.ToUpper() + "'");
+                        }
+                        else
+                        {
+                            xmlElementValues.Add("'" + item.Element(val).Value + "'");
+                        };
                     }
 
                     #region Collect SQL Queries

@@ -56,13 +56,14 @@ app.service("svc", function ($http) {
 
 app.controller('ctrl', function ($scope, svc) {
     $scope.pageNo = 1;
-    $scope.rowlimit = 10;
+    $scope.rowlimit = 20;
     $scope.PendingTasks = [];
     $scope.Keywords = '';
 
     $scope.ddlSearchBy = [
         { Code: 'ItemTitle', Name: 'Nintex No' },
-        { Code: 'RequestorName', Name: 'Requestor' },
+        { Code: 'Requester_Name', Name: 'Requestor' },
+        { Code: 'Module', Name: 'Module' },
     ];
 
     $scope.SearchBy = $scope.ddlSearchBy[0];

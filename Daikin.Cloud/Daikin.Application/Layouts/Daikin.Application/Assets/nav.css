@@ -3,16 +3,39 @@
 }
 
 #contentRow{
-    margin-left:-200px;
+    margin-left:-170px;
+}
+
+#contentBox {
+    margin-right: 0;
+    margin-left: 200px;
+}
+
+.ms-rtestate-field {
+    padding-right: 0px !important;
+}
+
+.ms-rte-layoutszone-inner {
+    margin: 0px !important;
+    border: 0px solid transparent;
 }
 
 #pageTitle{
     display:none;
 }
 
+#O365_MainLink_Settings{
+    display:none;
+}
+
 .ms-webpart-chrome-title{
     display:none;
 }
+
+#s4-ribbonrow{
+    display:none !important;
+}
+
 
 #s4-titlerow{
     display:none !important;
@@ -119,7 +142,7 @@ nav {
     left: 0;
     right: 0;
     text-align: center;
-    margin-top: 100px;
+    margin-top: 40px;
 }
 
     nav ul {
@@ -136,9 +159,12 @@ nav {
             height: 680px;
         }
 
-            nav ul.main-nav div {
-                display: inline-block;
-            }
+        nav ul.main-nav div {
+            display: inline-block;  
+        }
+        nav ul li.first-level img { 
+            border-radius: 34px;
+        }
 
         nav ul li.first-level {
             display: inline-block;
@@ -168,7 +194,7 @@ nav {
         height: 135px;
         width: 15%;
         margin: 5px;
-        padding: 5px;
+        padding: 8px;
         padding-top: 10px;
     }
 }
@@ -178,7 +204,7 @@ nav {
 nav ul li.first-level:hover {
     background: rgba(255, 255, 255, 0.6);
     color: black;
-    outline: solid white;
+    outline: solid white 3px;
 }
 
 nav ul li.first-level span {
@@ -194,6 +220,7 @@ nav ul li.first-level span {
 }
 
 nav ul li.first-level .submenu {
+    margin-top: -3px;
     background: rgba(255, 255, 255, 1);
     width: 100%;
     position: absolute;
@@ -240,6 +267,8 @@ nav li .submenu-title {
     color: #77777D;
     font-style: italic;
     margin-bottom: 17px;
+    display: inline-block;
+
 }
 
 /* Hover Styles */
@@ -380,6 +409,30 @@ nav ul li.first-level .badge {
     margin-left: 7%;
     margin-top: 5px;
     font-style: normal;
+}
+
+@keyframes blinker {
+0% {
+    opacity: 1;
+}
+66% {
+    opacity: 1;
+}
+100% {
+    opacity: 0;
+}
+}
+     
+.blink {
+text-decoration: blink;
+animation-name: blinker;
+animation-duration: 2s; /* Total durasi animasi */
+animation-iteration-count: infinite;
+animation-timing-function: ease-in-out;
+}
+
+.header-container {
+    margin-top: -80px
 }
 
 .mb-1 {

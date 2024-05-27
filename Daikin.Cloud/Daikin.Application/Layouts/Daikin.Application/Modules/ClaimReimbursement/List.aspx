@@ -131,16 +131,16 @@
             </div>
 
             <div class="form-style-2">
-                <button type="button" class="btn btn-primary" ng-click="Received()" ng-disabled="selected.length <= 0">Document Received</button>
+                <%--<button type="button" class="btn btn-primary" ng-click="Received()" ng-disabled="selected.length <= 0">Document Received</button>--%>
                 <button type="button" class="btn btn-primary" ng-disabled="Module.Code==''" ng-click="CreateNewForm()">(+) Create New Form</button>
             </div>
 
             <table class="table">
                 <thead class="table-primary" style="font-size: 12px;">
                     <tr>
-                        <th>
+                       <%-- <th>
                             <input type="checkbox" ng-click="selectAll($event)" ng-checked="isSelectedAll()" />
-                        </th>
+                        </th>--%>
                         <th>No</th>
                         <th>Nintex number</th>
                         <th>Requester</th>
@@ -156,9 +156,9 @@
                 </thead>
                 <tbody>
                     <tr ng-repeat="i in Items" ng-class="getSelectedClass(i)">
-                        <td>
+                        <%--<td>
                             <input type="checkbox" name="selected" ng-checked="isSelected(i.Item_ID)" ng-disabled="i.Current_Index_Approver != 2"
-                                ng-click="updateSelection($event, i.Item_ID)" /></td>
+                                ng-click="updateSelection($event, i.Item_ID)" /></td>--%>
                         <td bgcolor="{{i.colorCode}}">{{i.No}}</td>
                         <td bgcolor="{{i.colorCode}}" ng-show="i.Approval_Status != '8'"><a ng-href="{{i.Form_Url}}">{{i.Form_Desc}}</a></td>
                         <td bgcolor="{{i.colorCode}}" ng-show="i.Approval_Status == '8'"><a ng-href="{{i.Form_Url}}">DRAFT</a></td>

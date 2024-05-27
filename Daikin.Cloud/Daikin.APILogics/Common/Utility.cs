@@ -20,7 +20,7 @@ namespace Daikin.APILogics.Common
     {
         public static string LevelAccessMessage = "You don't have permission to trigger this action";
         public const string SpSiteUrl = "https://sp3.daikin.co.id:8443/";
-        public const string SpSiteUrl_DEV = "http://spdev:3473/";
+        public const string SpSiteUrl_DEV = "https://sp3.daikin.co.id:3473/";
         private const string ENCRYPTION_KEY = "G21Express";
 
         #region Encryption/decryption
@@ -403,7 +403,9 @@ namespace Daikin.APILogics.Common
             }
             catch
             {
-                return "Data Source=SPDEV;Initial Catalog=Daikin_Nintex_Dev;User ID=sa;Password=7CxNsjEhHcWRgd*4FNY^";
+                //return "Data Source=SPDEV;Initial Catalog=Daikin_Nintex_Dev;User ID=sa;Password=7CxNsjEhHcWRgd*4FNY^";
+                //return "Data Source=SPDEV;Initial Catalog=Daikin_Testing;User ID=sa;Password=7CxNsjEhHcWRgd*4FNY^";
+                return "Data Source=dbs1.daikin.co.id;Initial Catalog=Daikin_Nintex;User ID=nintex;Password=Daikin#12345";
             }
         }
         #endregion

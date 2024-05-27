@@ -43,4 +43,28 @@ namespace Daikin.BusinessLogics.Common.Model
         public DateTime CreatedDate { get; set; }
         public string ApproverGroup { get; set; }
     }
+
+    public class ListHeaderReportApproval
+    {
+        public string Module { get; set; }
+        public string ModuleCategory { get; set; }
+        public string ModuleCode { get; set; }
+        public string Branch { get; set; }
+        public string BranchOther { get; set; }
+        public DateTime StartDate { get; set; }
+        public DateTime EndDate { get; set; }
+        public int No { get; set; }
+        public string FormatGenerateCode { get; set; }
+        public int Draft { get; set; }
+        public int Col1 { get; set; }
+        public int Col2 { get; set; }
+        public int Col3 { get; set; }
+        public int Col4 { get; set; }
+        public int Col5 { get; set; }
+        public int Col6 { get; set; }
+        public int Col7 { get; set; }
+        public int Col8 { get; set; }
+        public int Revise { get; set; }
+        public string ProcDept { get; set; }
+    }
 }

@@ -59,7 +59,7 @@
                 </thead>
                 <tbody>
                     <tr ng-repeat="PendingTask in PendingTasks">
-                        <td><a ng-href="{{PendingTask.ApprovalUrl}}" >{{PendingTask.ItemTitle}}</a></td>
+                        <td><a ng-href="{{PendingTask.ApprovalUrl}}" target="_blank">{{PendingTask.ItemTitle}}</a></td>
                         <td>{{PendingTask.RequestorName}}</td>
                         <td>{{PendingTask.PendingApproverRole}}</td>
                         <td>{{PendingTask.Branch}}</td>

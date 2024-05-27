@@ -1,8 +1,66 @@
 ﻿NWF.FormFiller.Events.RegisterAfterReady(function () {
     $('#' + Comment).val("")
-    if ($('#' + ItemID).val() != null && $('#' + ItemID).val() != "")
+    //NWF$("#RibbonContainer").hide();
+    NWF$("#s4-ribbonrow").hide();
+    //NWF$('.atcNewTab').click(function () {
+    //    NWF$('tbody tr td a').attr("target", "_blank");
+    //});
+    if ($('#' + ListName).val() == "Business Relation" && $('#' + ItemID).val() != null && $('#' + ItemID).val() != "") {
+        console.log("Masuk Condition Business Relation")
+        //NWF$('.atcNewTab').click(function () {
+        //    NWF$('tbody tr td a').attr("target", "_blank");
+        //});
+        setAttachmentSelfie($('#' + ItemID).val())
+    }
+    if ($('#' + ItemID).val() != null && $('#' + ItemID).val() != "") {
         getApprover($('#' + ListName).val(), $('#' + ItemID).val())
+        //NWF$('.atcNewTab').click(function () {
+        //    NWF$('tbody tr td a').attr("target", "_blank");
+        //});
+    }
+    if ($('#' + ItemID).val() != null && $('#' + ItemID).val() != "" && NWF$('#' + cvFormStatus).val() != 'Revise') {
+        NWF$('.atcNewTab').click(function () {
+            NWF$('tbody tr td a').attr("target", "_blank");
+        });
+    }
+
 });
+
+function setAttachmentSelfie(Item_ID) {
+    param = {
+        Item_ID: Item_ID,
+    };
+    console.log(param)
+    try {
+        jQuery.ajax({
+            type: "POST",
+            contentType: "application/json; charset=utf-8",
+            url: "/_layouts/15/Daikin.Application/WebServices/NACWebService.asmx/GetAttachmentSelfie",
+            data: JSON.stringify(param),
+            dataType: "json",
+            async: true,
+            success: function (data) {
+                var JSONData = JSON.parse(data.d)
+                var atc = JSONData.dataATC
+                console.log('AtcSelfie Data: ', atc)
+                atc.forEach((dataAtc) => {
+                    console.log(dataAtc, "dataperATC")
+                    var url = `<a href="https://sp3.daikin.co.id:3473/Lists/Business%20Relation/Attachments/` + Item_ID + `/` + dataAtc.Attachment_Selfie + `" target="_blank"><img width="200px" src="https://sp3.daikin.co.id:3473/Lists/Business%20Relation/Attachments/` + Item_ID + `/` + dataAtc.Attachment_Selfie + `"></a>"`
+                    console.log(url)
+                    var row = NWF$(".details .nf-repeater-row:not('.nf-repeater-row-hidden')").eq(dataAtc.No - 1);
+                    row.find(".atcselfietesting").html(url)
+                });
+            },
+            error: function (xhr) {
+                console.log('Error: ' + xhr.responseText)
+                alert(xhr.responseText);
+            }
+        })
+    }
+    catch (ex) {
+        alert(ex.message)
+    }
+}
  
 function getApprover(ListName, ListItemID) {
     param = {

@@ -1,4 +1,8 @@
-﻿using Daikin.BusinessLogics.Common;
+﻿using Daikin.BusinessLogics.Apps.ClaimReimbursement.Controller;
+using Daikin.BusinessLogics.Apps.ClaimReimbursement.Model;
+using Daikin.BusinessLogics.Common;
+using Daikin.BusinessLogics.Common.Model;
+using Daikin.BusinessLogics.Apps.ReportApproval.Controller;
 using Microsoft.SharePoint;
 using System;
 using System.Collections.Generic;
@@ -14,21 +18,74 @@ using System.Xml.Linq;
 using Daikin.BusinessLogics.Common.Model;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using Daikin.API.Areas.Common.Models;
+using Daikin.APILogics.Common;
 
 namespace Daikin.Application.Layouts.WebServices {
-    [WebService(Namespace = "http://spdev:3473/",
+    [WebService(Namespace = "https://sp3.daikin.co.id:3473/",
                 Description = "This is a demonstration WebService.")]
     [WebServiceBinding(ConformsTo = WsiProfiles.BasicProfile1_1)]
     [ScriptService]
     public class NACWebService: WebService {
         CommonLogic func = new BusinessLogics.Common.CommonLogic();
+        ReportApprovalController ctrlGen = new ReportApprovalController();
 
         [WebMethod]
-        public void SaveUpdate(string ListName, int ListItemID)
+        public string GetSPUrl()
         {
-            SPWeb web = new SPSite(Utility.SpSiteUrl_DEV).OpenWeb();
-            SPList list = web.Lists[ListName];
-            web.AllowUnsafeUpdates = true;
+            return SPContext.Current.Web.Url;
+        }
+
+        [WebMethod]
+        public string UpdateListItem(CommonUpdateModel model)
+        {
+            try
+            {
+                string SiteUrl = SPContext.Current.Web.Url;
+
+                SPSecurity.RunWithElevatedPrivileges(() =>
+                {
+                    using (SPSite site = new SPSite(SiteUrl))
+                    {
+                        using (SPWeb web = site.OpenWeb())
+                        {
+                            web.AllowUnsafeUpdates = true;
+                            SPList list = web.Lists[model.ListName];
+
+                            SPListItem oListItem = list.GetItemById(model.ListItemId);
+                            oListItem["Form_x0020_Status"] = model.FormStatus;
+                            oListItem["Workflow_x0020_Status"] = model.WorkflowStatus;
+                            oListItem["Approval_x0020_Status"] = model.ApprovalStatus;
+                            oListItem.Update();
+                            web.AllowUnsafeUpdates = false;
+
+                        }
+                    }
+                });
+
+                var result = new
+                {
+                    ProcessSuccess = true,
+                    InfoMessage = "OK"
+                };
+                return new JavaScriptSerializer().Serialize(result);
+            }
+            catch (Exception ex)
+            {
+                var result = new
+                {
+                    ProcessSuccess = false,
+                    InfoMessage = ex.Message
+                };
+                return new JavaScriptSerializer().Serialize(result);
+            }
+    
+
+        }
+
+        [WebMethod]
+        public string SaveUpdate(string ListName, int ListItemID)
+        {
             
             //string form_status = "";
             //int ID = 0;
@@ -44,6 +101,10 @@ namespace Daikin.Application.Layouts.WebServices {
             var detailQuery = "";
             try
             {
+                SPWeb web = SPContext.Current.Web;
+                SPList list = web.Lists[ListName];
+                web.AllowUnsafeUpdates = true;
+
                 SPListItem listItem = list.GetItemById(ListItemID);
 
                 DataTable dt = func.GetMappingAttributes(ListName);
@@ -52,9 +113,14 @@ namespace Daikin.Application.Layouts.WebServices {
                 //get form status && Approval Status
                 string formStatus = (String)listItem["Form_x0020_Status"];
                 string approvalStatus = (String)listItem["Approval_x0020_Status"];
-                string currentLogin = Utility.GetSPUser(listItem, "Created By").LoginName;
 
+                string currentLogin = Utility.GetSPUser(listItem, "Created By").LoginName;
                 string currentLoginName = Utility.GetSPUser(listItem, "Created By").Name;
+
+                listItem["Author"] = currentLogin;
+
+
+                string vendorName = (String)listItem["Vendor_x0020_Name"];
 
                 string sql = string.Empty;
                 List<string> values = new List<string>();
@@ -129,7 +195,7 @@ namespace Daikin.Application.Layouts.WebServices {
                     }
                     
 
-                    fullQuery = sql + " OUTPUT inserted.ID WHERE Item_ID = " + ListItemID;
+                    fullQuery = sql + " OUTPUT inserted.ID WHERE Item_ID = " + ListItemID + " And Is_New = 1";
                 }
 
                 detailQuery = fullQuery;
@@ -161,10 +227,10 @@ namespace Daikin.Application.Layouts.WebServices {
                     DataRow[] matchingRows = dtAttrDetails.Select();
                     dtAttrDetailsFilter.Clear();
 
-                    //if (!dtAttrDetails.Columns.Contains("ID"))
-                    //{
-                    //    dtAttrDetailsFilter.Rows.Add("", "ID", "ID");
-                    //}
+                    if (!dtAttrDetails.Columns.Contains("ID"))
+                    {
+                        dtAttrDetailsFilter.Rows.Add("", "ID", "ID");
+                    }
 
                     if (!dtAttrDetails.Columns.Contains("Header_ID"))
                     {
@@ -181,24 +247,24 @@ namespace Daikin.Application.Layouts.WebServices {
                     XElement root = XElement.Parse(attr.XMLString);
                     foreach (var item in root.Descendants("Item"))
                     {
-                        //if (XMLManager.GetValue(item, "ID") == "NOT EXISTS")
-                        //{
-                        //    XMLManager.AddAttribute(item, "ID", "");
-                        //}
+                        if (XMLManager.GetValue(item, "ID") == "NOT EXISTS")
+                        {
+                            XMLManager.AddAttribute(item, "ID", "");
+                        }
 
                         if (XMLManager.GetValue(item, "Header_ID") == "NOT EXISTS")
                         {
                             XMLManager.AddAttribute(item, "Header_ID", header_id.ToString());
                         }
 
-                        //if (string.IsNullOrEmpty(XMLManager.GetValue(item, "ID")))
-                        //{
-                        //    item.Element("ID").Value = Guid.NewGuid().ToString();
-                        //}
+                        if (string.IsNullOrEmpty(XMLManager.GetValue(item, "ID")))
+                        {
+                            item.Element("ID").Value = Guid.NewGuid().ToString();
+                        }
                     }
 
                     attr.XMLString = root.ToString();
-                    List<string> listQueryDetails = XMLManager.ConvertDataTableToSQL(dtAttrDetailsFilter, attr);
+                    List<string> listQueryDetails = XMLManager.ConvertDataTableToSQL(dtAttrDetailsFilter, attr, vendorName);
                     detailQuery = "DELETE " + attr.TableName + " WHERE Header_ID = " + header_id.ToString();
                     func.ExecQuery(detailQuery);
 
@@ -237,7 +303,8 @@ namespace Daikin.Application.Layouts.WebServices {
                     nwcParamModel.startData = startData;
                     //string token = Aprroval.GetToken();
                     NintexWorkflowCloud nwc = new NintexWorkflowCloud();
-                    nwc.url = "https://au.nintex.io/workflows/v1/designs/e13eb321-e44c-4242-a21e-ae024e620017/instances";
+                    nwc.url = "https://au.nintex.io/workflows/v1/designs/8a6eb64d-43b7-41f8-8ef8-ee7e5c90b2a4/instances";
+                    //nwc.url = "https://daikin.workflowcloud.com/api/v1/workflow/published/8a6eb64d-43b7-41f8-8ef8-ee7e5c90b2a4/instances?token=AMdaBAo6P3AEmS0pJ9ZAqw8l2Ieq3OjSMhTs8g0FJfYE6Vi8ztkqTyrsWQD1VERi9ycmUz";
                     nwc.param = nwcParamModel;
 
                     //StartWorkflowBySystemAccount(nwc);
@@ -250,16 +317,18 @@ namespace Daikin.Application.Layouts.WebServices {
 
                 try
                 {
+                    SPListItem UpdateList = list.GetItemById(ListItemID);
+
                     if (formStatus != "Draft" && formStatus != "Revise" && formStatus != "Reject")
                     {
-                        listItem["Form_x0020_Status"] = "Workflow";
-                        listItem.Update();
+                        UpdateList["Form_x0020_Status"] = "Workflow";
+                        UpdateList.Update();
 
                         web.AllowUnsafeUpdates = false;
                     } else if (formStatus == "Draft")
                     {
-                        listItem["Approval_x0020_Status"] = "0";
-                        listItem.Update();
+                        UpdateList["Approval_x0020_Status"] = "0";
+                        UpdateList.Update();
 
                         web.AllowUnsafeUpdates = false;
                     }
@@ -276,6 +345,8 @@ namespace Daikin.Application.Layouts.WebServices {
                     log.CompiledQuery = !string.IsNullOrWhiteSpace(detailQuery) ? detailQuery : fullQuery;
 
                     func.InsertLog(log);
+                    return new JavaScriptSerializer().Serialize(log);
+
                     #endregion
                 }
 
@@ -289,6 +360,8 @@ namespace Daikin.Application.Layouts.WebServices {
                     CompiledQuery = ""
                 };
                 func.InsertLog(successLog);
+
+                return new JavaScriptSerializer().Serialize(successLog);
             }
             catch (Exception ex)
             {
@@ -342,7 +415,7 @@ namespace Daikin.Application.Layouts.WebServices {
                 var jsonPayload = js.Serialize(payload);
                 var stringContent = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
 
-                string url = $"https://au.nintex.io/workflows/v2/tasks/{task_id}/assignments/{assignmentID}";
+                string url = "https://au.nintex.io/workflows/v2/tasks/"+task_id+"/assignments/"+assignmentID;
 
                 var request = new HttpRequestMessage(new HttpMethod("PATCH"), url);
                 request.Content = stringContent;
@@ -370,10 +443,97 @@ namespace Daikin.Application.Layouts.WebServices {
                 else if (approvalValue == "Reject")
                     ApprovalCode = 6;
 
+                new Utility().GetPendingApproverReplace(ListName, ListItemID, userName);
                 func.InsertApprovalLog(ListName, ListItemID, ApprovalCode, currentLogin, currentLoginName, currentLayer, comments);
                 #endregion
 
-                new Utility().GetPendingApproverReplace(ListName, ListItemID, userName);
+
+                var result = new
+                {
+                    ProcessSuccess = true,
+                    InfoMessage = "OK"
+                };
+                return new JavaScriptSerializer().Serialize(result);
+            }
+
+            catch (Exception ex)
+            {
+                var result = new
+                {
+                    ProcessSuccess = false,
+                    InfoMessage = ex.Message
+                };
+                return new JavaScriptSerializer().Serialize(result);
+            }
+        }
+
+        [WebMethod]
+        public string ApproveRequestBypass(string approvalValue, string ListName, int ListItemID, string comments, string email, string currentLogin, string currentLoginName)
+        {
+
+            try
+            {
+
+                //SPWeb web = new SPSite(Utility.SpSiteUrl_DEV).OpenWeb();
+                string userEmail = email;
+                //string userName = web.CurrentUser.Name;
+
+                JavaScriptSerializer js = new JavaScriptSerializer();
+                var resultDataID = Aprroval.GetListDataID(ListName, ListItemID);
+                //var dataID = DataID[0];
+                string NAC_Guid = resultDataID[0].NAC_Guid;
+                string token = Aprroval.GetToken();
+                var tasks = Aprroval.GetTasks(token, NAC_Guid);
+
+                Console.WriteLine(js.Serialize(tasks));
+                var task = tasks.FirstOrDefault(t => t["name"].Contains($"Item ID: {ListItemID}"));
+
+                string task_id = Convert.ToString(task["id"]);
+                IEnumerable<dynamic> assignments = task["taskAssignments"];
+
+                var targetAssignment = assignments.FirstOrDefault(t => t["assignee"].ToLower().Contains(userEmail));
+
+                string assignmentID = Convert.ToString(targetAssignment["id"]);
+
+                HttpClient client = new HttpClient();
+                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+                var payload = new { outcome = approvalValue };
+                var jsonPayload = js.Serialize(payload);
+                var stringContent = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
+
+                string url = "https://au.nintex.io/workflows/v2/tasks/" + task_id + "/assignments/" + assignmentID;
+
+                var request = new HttpRequestMessage(new HttpMethod("PATCH"), url);
+                request.Content = stringContent;
+
+                var response = client.SendAsync(request).Result;
+
+                var responseBody = response.Content.ReadAsStringAsync();
+
+                #region Insert Log Data
+
+                SPWeb oWeb = SPContext.Current.Web;
+                SPList list = oWeb.Lists[ListName];
+                oWeb.AllowUnsafeUpdates = true;
+
+                SPListItem listItem = list.GetItemById(ListItemID);
+                string currentLayer = listItem["Approval_x0020_Status"].ToString();
+                //string currentLogin = oWeb.CurrentUser.LoginName;
+                //string currentLoginName = oWeb.CurrentUser.Name;
+
+                int ApprovalCode = 0;
+                if (approvalValue == "Approve")
+                    ApprovalCode = 7;
+                else if (approvalValue == "Revise")
+                    ApprovalCode = 5;
+                else if (approvalValue == "Reject")
+                    ApprovalCode = 6;
+
+                //new Utility().GetPendingApproverReplace(ListName, ListItemID, userName);
+                func.InsertApprovalLog(ListName, ListItemID, ApprovalCode, currentLogin, currentLoginName, currentLayer, comments);
+                #endregion
+
 
                 var result = new
                 {
@@ -409,6 +569,20 @@ namespace Daikin.Application.Layouts.WebServices {
         }
 
         [WebMethod]
+        public string GetAttachmentSelfie(int Item_ID)
+        {
+            var data = new Attachment().GetAttachmentSelfie(Item_ID);
+            var result = new
+            {
+                ProcessSuccess = true,
+                InfoMessage = "OK",
+                dataATC = data,
+
+            };
+            return new JavaScriptSerializer().Serialize(result);
+        }
+
+        [WebMethod]
         public string GETAuthorLogin(string ListName, int ItemID)
         {
             SPWeb web = new SPSite(Utility.SpSiteUrl_DEV).OpenWeb();
@@ -420,6 +594,107 @@ namespace Daikin.Application.Layouts.WebServices {
             SPUser user = Utility.GetSPUser(Item, "Created By");
 
             return user.LoginName;
+        }
+
+        [WebMethod]
+        public String CreateBatchFile(SAPBatchModel model)
+        {
+            try
+            {
+                SAPBatchLogic ctrl = new SAPBatchLogic();
+                ctrl.CreateBatchFile(model.SAPFolderID, model.headerID, model.fileName);
+                var result = new
+                {
+                    ProcessSuccess = true,
+                    InfoMessage = "OK"
+                };
+                return new JavaScriptSerializer().Serialize(result);
+            }
+            catch (Exception ex)
+            {
+                var result = new
+                {
+                    ProcessSuccess = false,
+                    InfoMessage = ex.Message
+                };
+                return new JavaScriptSerializer().Serialize(result);
+            }
+        }
+        
+        [WebMethod]
+        public string ListData(ListHeaderReportApproval model)
+        {
+            try
+            {
+                var items = ctrlGen.ListData(model);
+
+                var result = new
+                {
+                    ProcessSuccess = true,
+                    InfoMessage = "OK",
+                    Items = items
+                };
+                return new JavaScriptSerializer().Serialize(result);
+            }
+            catch (Exception ex)
+            {
+                var result = new
+                {
+                    ProcessSuccess = false,
+                    InfoMessage = ex.Message
+                };
+                return new JavaScriptSerializer().Serialize(result);
+            }
+        }
+        [WebMethod]
+        public string ListDataNonCommercials(ListHeaderReportApproval model)
+        {
+            try
+            {
+                var items = ctrlGen.ListDataNonCommercials(model);
+
+                var result = new
+                {
+                    ProcessSuccess = true,
+                    InfoMessage = "OK",
+                    Items = items
+                };
+                return new JavaScriptSerializer().Serialize(result);
+            }
+            catch (Exception ex)
+            {
+                var result = new
+                {
+                    ProcessSuccess = false,
+                    InfoMessage = ex.Message
+                };
+                return new JavaScriptSerializer().Serialize(result);
+            }
+        }
+        [WebMethod]
+        public string ListDataCommercials(ListHeaderReportApproval model)
+        {
+            try
+            {
+                var items = ctrlGen.ListDataCommercials(model);
+
+                var result = new
+                {
+                    ProcessSuccess = true,
+                    InfoMessage = "OK",
+                    Items = items
+                };
+                return new JavaScriptSerializer().Serialize(result);
+            }
+            catch (Exception ex)
+            {
+                var result = new
+                {
+                    ProcessSuccess = false,
+                    InfoMessage = ex.Message
+                };
+                return new JavaScriptSerializer().Serialize(result);
+            }
         }
     }
 }

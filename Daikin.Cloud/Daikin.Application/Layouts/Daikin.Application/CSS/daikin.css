@@ -534,3 +534,14 @@
     transition: max-height 0.2s ease-out;
     background-color: #f1f1f1;
 }
+
+.tbodyReportTotal {
+    border-bottom-style: solid;
+    border-bottom-width: 2px;
+    border-bottom-color: darkgray;
+    font-weight: bold;
+}
+
+.tbodyReportApproval td{
+    border: none !important;
+}

@@ -14,7 +14,7 @@ using System.Web.Services;
 
 namespace Daikin.Application.Layouts.Daikin.Application.WebServices
 {
-    [WebService(Namespace = "http://spdev:3473/",
+    [WebService(Namespace = "https://sp3.daikin.co.id:3473/",
                 Description = "This is a demonstration WebService.")]
     [WebServiceBinding(ConformsTo = WsiProfiles.BasicProfile1_1)]
     [ScriptService]
@@ -23,7 +23,9 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
         ClaimReimbursementController ctrlGen = new ClaimReimbursementController();
         SharePointManager sp = new SharePointManager();
 
-        string sqlConnection = "Data Source=SPDEV;Initial Catalog=Daikin_Nintex_Dev;User ID=sa;Password=7CxNsjEhHcWRgd*4FNY^";
+        //string sqlConnection = "Data Source=SPDEV;Initial Catalog=Daikin_Nintex_Dev;User ID=sa;Password=7CxNsjEhHcWRgd*4FNY^";
+        //string sqlConnection = "Data Source=SPDEV;Initial Catalog=Daikin_Testing;User ID=sa;Password=7CxNsjEhHcWRgd*4FNY^";
+        string sqlConnection = "Data Source=dbs1.daikin.co.id;Initial Catalog=Daikin_Nintex;User ID=nintex;Password=Daikin#12345";
 
         [WebMethod]
         public string PopUpListData(PopList_Input input, PopList_Output output)

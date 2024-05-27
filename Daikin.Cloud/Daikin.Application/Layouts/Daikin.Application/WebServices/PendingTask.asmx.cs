@@ -18,7 +18,7 @@ using Daikin.BusinessLogics.Apps.PendingTask.Controller;
 using Daikin.BusinessLogics.Apps.ClaimReimbursement.Model;
 
 namespace Daikin.Application.Layouts.WebServices {
-    [WebService(Namespace = "http://spdev:3473/",
+    [WebService(Namespace = "https://sp3.daikin.co.id:3473/",
                 Description = "This is a demonstration WebService.")]
     [WebServiceBinding(ConformsTo = WsiProfiles.BasicProfile1_1)]
 
@@ -44,8 +44,9 @@ namespace Daikin.Application.Layouts.WebServices {
             string SiteUrl = SPContext.Current.Site.Url;
                 
             string CurrentLogin = oWeb.CurrentUser.Name;
+                string CurrentUsername = oWeb.CurrentUser.LoginName;
                 int RecordCount = 0;
-            var data = pta.GetPendingTaskList(SiteUrl, oWeb, CurrentLogin, model, out RecordCount);
+            var data = pta.GetPendingTaskList(SiteUrl, oWeb, CurrentLogin, CurrentUsername, model, out RecordCount);
 
             var result = new
             {
@@ -53,6 +54,7 @@ namespace Daikin.Application.Layouts.WebServices {
                 InfoMessage = "OK",
                 RecordCount = RecordCount,
                 CurrentLogin = CurrentLogin,
+                CurrentUsername = CurrentUsername,
                 SiteUrl = SiteUrl,
                 //datas = datas,
                 data = data,

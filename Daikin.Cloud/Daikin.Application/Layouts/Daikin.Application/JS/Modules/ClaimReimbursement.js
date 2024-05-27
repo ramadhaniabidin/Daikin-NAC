@@ -327,7 +327,7 @@ app.controller('ctrl', function ($scope, svc) {
                 if (br == '') {
                     $scope.Branch = data.listBranch[0];
                 } else {
-                    $scope.Branch = data.listBranch.find(o => o.Code == data.Branch);
+                    $scope.Branch = data.listBranch.find(o => o.Name == data.Branch);
                 }
                 console.log($scope.Branch, '$scope.Branch');
 
@@ -453,7 +453,7 @@ app.controller('ctrl', function ($scope, svc) {
             PostingStatus: $scope.PostingStatus.Code,
             BranchName: Branch,
             ListName: listName,
-            PendingApproverRole: $scope.PendingApprovalRole.Code == undefined ? '' : $scope.Pending_Approver_Role.Code,
+            PendingApproverRole: $scope.PendingApprovalRole.Code,
             //CurrentLogin: 'daikin\\urohman',
         }; 
          

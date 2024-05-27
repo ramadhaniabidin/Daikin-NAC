@@ -46,7 +46,7 @@ namespace Daikin.BusinessLogics.Common
             try
             {
                 db.OpenConnection(ref conn);
-                db.cmd.CommandText = "usp_GetDataByItemID";
+                db.cmd.CommandText = "usp_NWC_GetDataByItemID";
                 db.cmd.CommandType = CommandType.StoredProcedure;
 
                 db.cmd.Parameters.Clear();
