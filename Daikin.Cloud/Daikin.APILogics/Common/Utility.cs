@@ -404,8 +404,8 @@ namespace Daikin.APILogics.Common
             catch
             {
                 //return "Data Source=SPDEV;Initial Catalog=Daikin_Nintex_Dev;User ID=sa;Password=7CxNsjEhHcWRgd*4FNY^";
-                //return "Data Source=SPDEV;Initial Catalog=Daikin_Testing;User ID=sa;Password=7CxNsjEhHcWRgd*4FNY^";
-                return "Data Source=dbs1.daikin.co.id;Initial Catalog=Daikin_Nintex;User ID=nintex;Password=Daikin#12345";
+                return "Data Source=SPDEV;Initial Catalog=Daikin_Nintex_Development;User ID=sa;Password=7CxNsjEhHcWRgd*4FNY^";
+                //return "Data Source=dbs1.daikin.co.id;Initial Catalog=Daikin_Nintex;User ID=nintex;Password=Daikin#12345";
             }
         }
         #endregion

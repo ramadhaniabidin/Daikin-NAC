@@ -20,20 +20,28 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using Daikin.API.Areas.Common.Models;
 using Daikin.APILogics.Common;
+using System.IO;
 
 namespace Daikin.Application.Layouts.WebServices {
-    [WebService(Namespace = "https://sp3.daikin.co.id:3473/",
+    [WebService(Namespace = "http://spdev:3473/",
                 Description = "This is a demonstration WebService.")]
     [WebServiceBinding(ConformsTo = WsiProfiles.BasicProfile1_1)]
     [ScriptService]
     public class NACWebService: WebService {
         CommonLogic func = new BusinessLogics.Common.CommonLogic();
         ReportApprovalController ctrlGen = new ReportApprovalController();
+        List<AttachmentURLModel> list_attachment = new List<AttachmentURLModel>();
 
         [WebMethod]
         public string GetSPUrl()
         {
             return SPContext.Current.Web.Url;
+        }
+
+        [WebMethod]
+        public string HelloWorld(string user)
+        {
+            return $"Hello {user}";
         }
 
         [WebMethod]
@@ -51,11 +59,22 @@ namespace Daikin.Application.Layouts.WebServices {
                         {
                             web.AllowUnsafeUpdates = true;
                             SPList list = web.Lists[model.ListName];
-
                             SPListItem oListItem = list.GetItemById(model.ListItemId);
-                            oListItem["Form_x0020_Status"] = model.FormStatus;
-                            oListItem["Workflow_x0020_Status"] = model.WorkflowStatus;
-                            oListItem["Approval_x0020_Status"] = model.ApprovalStatus;
+                            if (model.ListName == "PO Subcon Sales Force")
+                            {
+                                oListItem["Workflow_x0020_Status"] = model.WorkflowStatus;
+                                oListItem["Approval_x0020_Status"] = model.ApprovalStatus;
+                                oListItem["Approver_x0020_Name"] = model.ApproverName;
+                                oListItem["Approver_x0020_Email"] = model.ApproverEmail;
+                                oListItem["Approver_x0020_Role"] = model.ApproverRole;
+                                oListItem["Status"] = model.FormStatus;
+                            }
+                            else
+                            {
+                                oListItem["Form_x0020_Status"] = model.FormStatus;
+                                oListItem["Workflow_x0020_Status"] = model.WorkflowStatus;
+                                oListItem["Approval_x0020_Status"] = model.ApprovalStatus;
+                            }
                             oListItem.Update();
                             web.AllowUnsafeUpdates = false;
 
@@ -81,6 +100,185 @@ namespace Daikin.Application.Layouts.WebServices {
             }
     
 
+        }
+
+        [WebMethod]
+        public string GenerateAttachmentXML(string po_number, List<string> attachmentArray, string url_site, string list_name)
+        {
+            var outputString = "";
+            try
+            {
+                string xml = "<?xml version=\"1.0\" encoding=\"utf-8\"?><RepeaterData><Version/><Items>";
+                int i = 1;
+                foreach (var att in attachmentArray)
+                {
+                    xml += "<Item><no type=\"System.Int32\">" + i.ToString() + "</no>";
+                    xml += "<po_attach type=\"System.String\">" + att + "</po_attach>";
+                    xml += "</Item>";
+                    i++;
+                }
+                xml += "</Items></RepeaterData>";
+
+                int item_id = func.GetItemID_ByPONumber(po_number);
+                SPSecurity.RunWithElevatedPrivileges(delegate ()
+                {
+                    using (SPSite site = new SPSite(url_site))
+                    {
+                        using (SPWeb web = site.OpenWeb())
+                        {
+                            web.AllowUnsafeUpdates = true;
+                            SPList list = web.Lists[list_name];
+                            SPListItem item = list.GetItemById(item_id);
+                            item["Link Attachment"] = xml;
+                            item.Update();
+                            web.AllowUnsafeUpdates = false;
+                            System.Threading.Thread.Sleep(TimeSpan.FromSeconds(10));
+                        }
+                    }
+                });
+
+                var respBody = new
+                {
+                    Success = true,
+                    Message = "OK"
+                };
+                outputString = new JavaScriptSerializer().Serialize(respBody);
+            }
+            catch(Exception ex)
+            {
+                var respBody = new
+                {
+                    Success = false,
+                    Message = $"Error: {ex.Message}"
+                };
+                outputString = new JavaScriptSerializer().Serialize(respBody);
+            }
+            return outputString;
+        }
+
+        [WebMethod]
+        public string UpdateAttachmentFromBase64String(string List_Name, int Item_ID, string Base64, 
+                                                       string File_Name, string Extension)
+        {
+            var outputString = "";
+            try
+            {
+                string Url_Site = SPContext.Current.Site.Url;
+                string File_Name_WithExt = File_Name + "." + Extension;
+                //string Full_Path = Server.MapPath("~/Subcon/") + File_Name;
+                SPSecurity.RunWithElevatedPrivileges(delegate ()
+                {
+                    using (SPSite site = new SPSite(Url_Site))
+                    {
+                        using (SPWeb web = site.OpenWeb())
+                        {
+                            web.AllowUnsafeUpdates = true;
+                            SPList list = web.Lists[List_Name];
+                            SPListItem item = list.GetItemById(Item_ID);
+                            SPAttachmentCollection attchList = item.Attachments;
+                            int countElem = attchList.Count;
+                            if (countElem > 0)
+                            {
+                                for (int i = 0; i < countElem; i++)
+                                {
+                                    string currAttch = attchList[i];
+                                    if (currAttch.ToUpper() == File_Name_WithExt.ToUpper())
+                                    {
+                                        attchList.Delete(File_Name_WithExt);
+                                        break;
+                                    }
+                                }
+                            }
+                            byte[] contentData = Convert.FromBase64String(Base64);
+                            item.Attachments.Add(File_Name_WithExt, contentData);
+                            
+                            item.Update();
+                            web.AllowUnsafeUpdates = false;
+                            //System.Threading.Thread.Sleep(TimeSpan.FromSeconds(10));
+                        }
+                    }
+                });
+
+                var respBody = new
+                {
+                    Success = true,
+                    Message = "OK",
+                    AttachmentURL = Url_Site + "/Lists/" + List_Name + "/Attachments/" + Item_ID.ToString() + "/" + File_Name_WithExt
+                };
+
+                outputString = new JavaScriptSerializer().Serialize(respBody);
+            }
+
+            catch (Exception ex)
+            {
+                var respBody = new
+                {
+                    Success = false,
+                    Message = $"Error: {ex.Message}"
+                };
+
+                outputString = new JavaScriptSerializer().Serialize(respBody);
+            }
+            return outputString;
+        }
+
+        [WebMethod]
+        public string UploadFileInCustomListFromBase64String(string List_Name, int item_ID, string Base64, string Url_Site, string File_Name)
+        {
+            var outputString = "";
+            try
+            {
+                SPSecurity.RunWithElevatedPrivileges(delegate ()
+                {
+                    using(SPSite site = new SPSite(Url_Site))
+                    {
+                        using(SPWeb web = site.OpenWeb())
+                        {
+                            web.AllowUnsafeUpdates = true;
+                            SPList list = web.Lists[List_Name];
+                            SPListItem item = list.GetItemById(item_ID);
+                            SPAttachmentCollection attchList = item.Attachments;
+                            int countElem = attchList.Count;
+                            if(countElem > 0)
+                            {
+                                for(int i = 0; i < countElem; i++)
+                                {
+                                    string currAttch = attchList[i];
+                                    if(currAttch.ToUpper() == File_Name.ToUpper())
+                                    {
+                                        attchList.Delete(File_Name);
+                                        break;
+                                    }
+                                }
+                            }
+                            byte[] contentData = Convert.FromBase64String(Base64);
+                            item.Attachments.Add(File_Name, contentData);
+                            web.AllowUnsafeUpdates = false;
+                            System.Threading.Thread.Sleep(TimeSpan.FromSeconds(10));
+                        }
+                    }
+                });
+
+                var respBody = new
+                {
+                    Success = true,
+                    Message ="OK"
+                };
+
+                outputString = new JavaScriptSerializer().Serialize(respBody);
+            }
+
+            catch(Exception ex)
+            {
+                var respBody = new
+                {
+                    Success = false,
+                    Message = $"Error: {ex.Message}"
+                };
+
+                outputString = new JavaScriptSerializer().Serialize(respBody);
+            }
+            return outputString;
         }
 
         [WebMethod]
@@ -119,8 +317,15 @@ namespace Daikin.Application.Layouts.WebServices {
 
                 listItem["Author"] = currentLogin;
 
+                string vendorName = "";
+                if (ListName == "Purchase Request GA IT")
+                {
+                    vendorName = "";
 
-                string vendorName = (String)listItem["Vendor_x0020_Name"];
+                } else
+                {
+                    vendorName = (String)listItem["Vendor_x0020_Name"];
+                }
 
                 string sql = string.Empty;
                 List<string> values = new List<string>();
@@ -383,7 +588,6 @@ namespace Daikin.Application.Layouts.WebServices {
         [WebMethod]
         public string ApproveRequest(string approvalValue, string ListName, int ListItemID, string comments)
         {
-
             try
             {
 
@@ -443,8 +647,196 @@ namespace Daikin.Application.Layouts.WebServices {
                 else if (approvalValue == "Reject")
                     ApprovalCode = 6;
 
-                new Utility().GetPendingApproverReplace(ListName, ListItemID, userName);
+                // PO subcon insert history log directly via workflow
+                if (ListName != "PO Subcon")
+                {
+                    new Utility().GetPendingApproverReplace(ListName, ListItemID, userName);
+                    func.InsertApprovalLog(ListName, ListItemID, ApprovalCode, currentLogin, currentLoginName, currentLayer, comments);
+                }
+
+                #endregion
+
+
+                var result = new
+                {
+                    ProcessSuccess = true,
+                    InfoMessage = "OK"
+                };
+                return new JavaScriptSerializer().Serialize(result);
+            }
+
+            catch (Exception ex)
+            {
+                var result = new
+                {
+                    ProcessSuccess = false,
+                    InfoMessage = ex.Message
+                };
+                return new JavaScriptSerializer().Serialize(result);
+            }
+        }
+
+        [WebMethod]
+        public string ApproveRequestNonCom(string approvalValue, string ListName, int ListItemID, int HeaderID, string comments)
+        {
+            try
+            {
+
+                SPWeb web = new SPSite(Utility.SpSiteUrl_DEV).OpenWeb();
+                string userEmail = web.CurrentUser.Email.ToLower();
+                string userName = web.CurrentUser.Name;
+
+                JavaScriptSerializer js = new JavaScriptSerializer();
+                var resultDataID = Aprroval.GetListDataIDByHeaderID(ListName, HeaderID);
+                //var dataID = DataID[0];
+                string NAC_Guid = resultDataID[0].NAC_Guid;
+                string token = Aprroval.GetToken();
+                var tasks = Aprroval.GetTasks(token, NAC_Guid);
+
+                Console.WriteLine(js.Serialize(tasks));
+                var task = tasks.FirstOrDefault(t => t["name"].Contains($"Item ID: {ListItemID}"));
+
+                string task_id = Convert.ToString(task["id"]);
+                IEnumerable<dynamic> assignments = task["taskAssignments"];
+
+                var targetAssignment = assignments.FirstOrDefault(t => t["assignee"].ToLower().Contains(userEmail));
+
+                string assignmentID = Convert.ToString(targetAssignment["id"]);
+
+                HttpClient client = new HttpClient();
+                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+                var payload = new { outcome = approvalValue };
+                var jsonPayload = js.Serialize(payload);
+                var stringContent = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
+
+                string url = "https://au.nintex.io/workflows/v2/tasks/" + task_id + "/assignments/" + assignmentID;
+
+                var request = new HttpRequestMessage(new HttpMethod("PATCH"), url);
+                request.Content = stringContent;
+
+                var response = client.SendAsync(request).Result;
+
+                var responseBody = response.Content.ReadAsStringAsync();
+
+                #region Insert Log Data
+
+                SPWeb oWeb = SPContext.Current.Web;
+                SPList list = oWeb.Lists[ListName];
+                oWeb.AllowUnsafeUpdates = true;
+
+                SPListItem listItem = list.GetItemById(ListItemID);
+                string currentLayer = listItem["Approval_x0020_Status"].ToString();
+                string currentLogin = oWeb.CurrentUser.LoginName;
+                string currentLoginName = oWeb.CurrentUser.Name;
+
+                int ApprovalCode = 0;
+                if (approvalValue == "Approve")
+                    ApprovalCode = 7;
+                else if (approvalValue == "Revise")
+                    ApprovalCode = 5;
+                else if (approvalValue == "Reject")
+                    ApprovalCode = 6;
+
+                if(ListName != "PO Subcon")
+                {
+                    new Utility().GetPendingApproverReplace(ListName, ListItemID, userName);
+                }
+                
                 func.InsertApprovalLog(ListName, ListItemID, ApprovalCode, currentLogin, currentLoginName, currentLayer, comments);
+                #endregion
+
+
+                var result = new
+                {
+                    ProcessSuccess = true,
+                    InfoMessage = "OK"
+                };
+                return new JavaScriptSerializer().Serialize(result);
+            }
+
+            catch (Exception ex)
+            {
+                var result = new
+                {
+                    ProcessSuccess = false,
+                    InfoMessage = ex.Message
+                };
+                return new JavaScriptSerializer().Serialize(result);
+            }
+        }
+
+        [WebMethod]
+        public string POSubconApprovalAction(string approvalValue, string ListName, int ListItemID, string comments, string approverRole)
+        {
+            try
+            {
+
+                SPWeb web = new SPSite(Utility.SpSiteUrl_DEV).OpenWeb();
+                string userEmail = web.CurrentUser.Email.ToLower();
+                string userName = web.CurrentUser.Name;
+
+                JavaScriptSerializer js = new JavaScriptSerializer();
+                var resultDataID = Aprroval.GetListDataID(ListName, ListItemID);
+                //var dataID = DataID[0];
+                string NAC_Guid = resultDataID[0].NAC_Guid;
+                string token = Aprroval.GetToken();
+                var tasks = Aprroval.GetTasks(token, NAC_Guid);
+
+                Console.WriteLine(js.Serialize(tasks));
+                var task = tasks.FirstOrDefault(t => t["name"].Contains($"Item ID: {ListItemID}"));
+
+                string task_id = Convert.ToString(task["id"]);
+                IEnumerable<dynamic> assignments = task["taskAssignments"];
+
+                var targetAssignment = assignments.FirstOrDefault(t => t["assignee"].ToLower().Contains(userEmail));
+
+                string assignmentID = Convert.ToString(targetAssignment["id"]);
+
+                HttpClient client = new HttpClient();
+                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+                var payload = new { outcome = approvalValue };
+                var jsonPayload = js.Serialize(payload);
+                var stringContent = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
+
+                string url = "https://au.nintex.io/workflows/v2/tasks/" + task_id + "/assignments/" + assignmentID;
+
+                var request = new HttpRequestMessage(new HttpMethod("PATCH"), url);
+                request.Content = stringContent;
+
+                var response = client.SendAsync(request).Result;
+
+                var responseBody = response.Content.ReadAsStringAsync();
+
+                #region Insert Log Data
+                ListName = ListName == "PO Subcon" ? "PO Subcon Sales Force" : ListName;
+                SPWeb oWeb = SPContext.Current.Web;
+                SPList list = oWeb.Lists[ListName];
+                oWeb.AllowUnsafeUpdates = true;
+
+                SPListItem listItem = list.GetItemById(ListItemID);
+                string currentLayer = listItem["Approval_x0020_Status"].ToString();
+                string currentLogin = oWeb.CurrentUser.LoginName;
+                string currentLoginName = oWeb.CurrentUser.Name;
+
+                int ApprovalCode = 0;
+                if (approvalValue == "Approve")
+                    ApprovalCode = 7;
+                else if (approvalValue == "Revise")
+                    ApprovalCode = 5;
+                else if (approvalValue == "Reject")
+                    ApprovalCode = 6;
+
+                // PO subcon insert history log directly via workflow
+                //if (ListName != "PO Subcon")
+                //{
+                //    new Utility().GetPendingApproverReplace(ListName, ListItemID, userName);
+                //    func.InsertApprovalLog(ListName, ListItemID, ApprovalCode, currentLogin, currentLoginName, currentLayer, comments);
+                //}
+
+                func.POSubconInsertApprovalLog(ListName, ListItemID, ApprovalCode, currentLoginName, currentLayer, comments, approverRole);
+
                 #endregion
 
 

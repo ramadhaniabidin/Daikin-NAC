@@ -7,7 +7,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Daikin.APILogics.Common
+namespace Daikin.BusinessLogics.Common
 {
     public class ConnectToSharedFolder : IDisposable
     {
@@ -111,5 +111,4 @@ namespace Daikin.APILogics.Common
             Ndscontainer = 0x0b
         }
     }
-
 }

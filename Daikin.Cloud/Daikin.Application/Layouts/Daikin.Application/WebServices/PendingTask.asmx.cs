@@ -18,7 +18,7 @@ using Daikin.BusinessLogics.Apps.PendingTask.Controller;
 using Daikin.BusinessLogics.Apps.ClaimReimbursement.Model;
 
 namespace Daikin.Application.Layouts.WebServices {
-    [WebService(Namespace = "https://sp3.daikin.co.id:3473/",
+    [WebService(Namespace = "http://spdev:3473/",
                 Description = "This is a demonstration WebService.")]
     [WebServiceBinding(ConformsTo = WsiProfiles.BasicProfile1_1)]
 

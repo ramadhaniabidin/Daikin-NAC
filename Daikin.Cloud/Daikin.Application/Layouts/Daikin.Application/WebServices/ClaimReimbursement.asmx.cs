@@ -14,7 +14,7 @@ using System.Web.Services;
 
 namespace Daikin.Application.Layouts.Daikin.Application.WebServices
 {
-    [WebService(Namespace = "https://sp3.daikin.co.id:3473/",
+    [WebService(Namespace = "http://spdev:3473/",
                 Description = "This is a demonstration WebService.")]
     [WebServiceBinding(ConformsTo = WsiProfiles.BasicProfile1_1)]
     [ScriptService]

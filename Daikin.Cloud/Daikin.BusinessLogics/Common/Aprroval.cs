@@ -68,6 +68,34 @@ namespace Daikin.BusinessLogics.Common
                 db.CloseConnection(ref conn);
             }
         }
+        public static List<ListDataID> GetListDataIDByHeaderID(string ListName, int ID)
+        {
+            dt = new DataTable();
+            try
+            {
+                db.OpenConnection(ref conn);
+                db.cmd.CommandText = "usp_NWC_GetDataByHeaderID";
+                db.cmd.CommandType = CommandType.StoredProcedure;
+
+                db.cmd.Parameters.Clear();
+                db.AddInParameter(db.cmd, "ListName", ListName);
+                db.AddInParameter(db.cmd, "HeaderID", ID);
+                reader = db.cmd.ExecuteReader();
+                dt.Load(reader);
+                db.CloseDataReader(reader);
+
+                var list = Utility.ConvertDataTableToList<ListDataID>(dt);
+                return list;
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+            finally
+            {
+                db.CloseConnection(ref conn);
+            }
+        }
 
         public static IEnumerable<dynamic> GetTasks(string token, string NAC_Guid)
         {

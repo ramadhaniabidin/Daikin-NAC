@@ -18,6 +18,27 @@ namespace Daikin.BusinessLogics.Common
 
         #region Daikin Used
 
+        public int GetItemID_ByPONumber(string po_number)
+        {
+            int item_id = new int();
+            try
+            {
+                db.OpenConnection(ref conn);
+                db.cmd.CommandText = $"SELECT ID FROM Daikin_Nintex_Development.SAP.POSubconHeader WHERE PO_No = '{po_number}'";
+                db.cmd.CommandType = CommandType.Text;
+                SqlDataReader reader = db.cmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    item_id = reader.GetInt32(0);
+                }
+                return item_id;
+            }
+            catch(Exception ex)
+            {
+                throw ex;
+            }
+        }
+
         public void InsertLog(LogModel log)
         {
             try
@@ -209,6 +230,34 @@ namespace Daikin.BusinessLogics.Common
                 db.AddInParameter(db.cmd, "currentLoginName", CurrentLoginName);
                 db.AddInParameter(db.cmd, "currentLayer", currentLayer);
                 db.AddInParameter(db.cmd, "comments", comments);
+
+                db.cmd.ExecuteNonQuery();
+                db.CloseConnection(ref conn);
+            }
+
+            catch (Exception ex)
+            {
+                db.CloseConnection(ref conn);
+                throw ex;
+            }
+        }
+
+        public void POSubconInsertApprovalLog(string listName, int listItemID, int action, string CurrentLogin, string currentLayer, string comments, string approverRole)
+        {
+            try
+            {
+                db.OpenConnection(ref conn);
+                db.cmd.CommandText = "[dbo].[usp_NWC_POSubcon_InsertHistoryLog]";
+                db.cmd.CommandType = CommandType.StoredProcedure;
+                db.cmd.Parameters.Clear();
+
+                db.AddInParameter(db.cmd, "ListName", listName);
+                db.AddInParameter(db.cmd, "ListItemID", listItemID);
+                db.AddInParameter(db.cmd, "ApprovalCode", action);
+                db.AddInParameter(db.cmd, "CurrLogin", CurrentLogin);
+                db.AddInParameter(db.cmd, "Position", approverRole);
+                db.AddInParameter(db.cmd, "CurrLayer", currentLayer);
+                db.AddInParameter(db.cmd, "Comment", comments);
 
                 db.cmd.ExecuteNonQuery();
                 db.CloseConnection(ref conn);

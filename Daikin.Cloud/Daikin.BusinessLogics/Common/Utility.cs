@@ -24,7 +24,7 @@ namespace Daikin.BusinessLogics.Common
         //public const string SpSiteUrl = "http://drc-hr/Lists/Scheduled%20Payment";
         //public const string SpSiteUrl ="https://sp3.daikin.co.id:8443/Lists/Scheduled%20Payment"; 
         public const string SpSiteUrl = "https://sp3.daikin.co.id:8443/";
-        public const string SpSiteUrl_DEV = "https://sp3.daikin.co.id:3473/";
+        public const string SpSiteUrl_DEV = "http://spdev:3473/";
         private const string ENCRYPTION_KEY = "G21Express";
 
         #region Encryption/decryption
@@ -148,6 +148,18 @@ namespace Daikin.BusinessLogics.Common
             }
         }
 
+        public static string GetValueFromArray(string[] data, int index)
+        {
+            try
+            {
+                return data[index];
+            }
+            catch
+            {
+                return "";
+            }
+        }
+
         public string GetBranchCurrentLogin(string CurrentLogin)
         {
             string Branch = string.Empty;
@@ -229,8 +241,24 @@ namespace Daikin.BusinessLogics.Common
                 throw ex;
             }
         }
-        
 
+        public string GetRequesterName(SPWeb web, string ID, string ListName)
+        {
+            string RequesterName = "";
+            SPList list = web.Lists[ListName];
+            var q = new SPQuery()
+            {
+                Query = @"<Where><Eq><FieldRef Name='ID' /><Value Type='Counter'>" + ID + "</Value></Eq></Where>"
+            };
+
+
+            var r = list.GetItems(q);
+            foreach (SPListItem i in r)
+            {
+                RequesterName = i["Requester_x0020_Name"].ToString();
+            }
+            return RequesterName;
+        }
 
 
         public List<string> GetMappingBranchCurrentLogin(string CurrentLogin)
@@ -545,8 +573,8 @@ namespace Daikin.BusinessLogics.Common
             catch
             {
                 //return "Data Source=SPDEV;Initial Catalog=Daikin_Nintex_Dev;User ID=sa;Password=7CxNsjEhHcWRgd*4FNY^";
-                //return "Data Source=SPDEV;Initial Catalog=Daikin_Testing;User ID=sa;Password=7CxNsjEhHcWRgd*4FNY^";
-                return"Data Source=dbs1.daikin.co.id;Initial Catalog=Daikin_Nintex;User ID=nintex;Password=Daikin#12345";
+                return "Data Source=SPDEV;Initial Catalog=Daikin_Nintex_Development;User ID=sa;Password=7CxNsjEhHcWRgd*4FNY^";
+                //return"Data Source=dbs1.daikin.co.id;Initial Catalog=Daikin_Nintex;User ID=nintex;Password=Daikin#12345";
             }
         }
         #endregion

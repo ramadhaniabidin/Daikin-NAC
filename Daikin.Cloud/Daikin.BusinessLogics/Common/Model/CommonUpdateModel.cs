@@ -13,5 +13,16 @@ namespace Daikin.BusinessLogics.Common.Model
         public string ApprovalStatus { get; set; }
         public string WorkflowStatus { get; set; }
         public string FormStatus { get; set; }
+        public string ApproverName { get; set; }
+        public string ApproverEmail { get; set; }
+        public string ApproverRole { get; set; }
+        public string Status { get; set; }
     }
+
+    public class AttachmentURLModel
+    {
+        public string PoNumber { get; set; }
+        public string Url { get; set; }
+    }
+
 }

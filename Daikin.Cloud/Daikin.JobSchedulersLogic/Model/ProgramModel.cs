@@ -24,7 +24,11 @@ namespace Daikin.JobSchedulersLogic.Model
     public class StartData
     {
         public int se_headerid { get; set; }
+        public int se_itemid { get; set; }
         public string se_tablename { get; set; }
+        public string se_modulecode { get; set; }
+        public string se_listname { get; set; }
+        public string se_ponumber { get; set; }
 
     }
     public class Options
@@ -32,4 +36,24 @@ namespace Daikin.JobSchedulersLogic.Model
         public string callbackUrl { get; set; }
         public string instanceToken { get; set; }
     }
+
+    #region Workflow to get attachment from SF
+
+    public class GetAttachmentFromSFParam
+    {
+        public ParamStartData startData { get; set; }
+    }
+
+    public class ParamStartData
+    {
+        public string se_ponumber { get; set; }
+    }
+
+    public class GetAttachmentFromSF
+    {
+        public string url { get; set; }
+        public GetAttachmentFromSFParam param { get; set; }
+    }
+
+    #endregion
 }

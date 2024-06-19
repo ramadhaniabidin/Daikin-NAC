@@ -1,5 +1,6 @@
 ﻿NWF.FormFiller.Events.RegisterAfterReady(function () {
     if ($('#' + ItemID).val() != null && $('#' + ItemID).val() != "")
+        console.log('Masuk', $('#' + ItemID).val())
         getApprover($('#' + ListName).val(), $('#' + ItemID).val())
 });
 

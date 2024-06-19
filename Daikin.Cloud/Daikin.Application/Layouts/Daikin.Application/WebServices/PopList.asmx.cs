@@ -24,8 +24,8 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
         SharePointManager sp = new SharePointManager();
 
         //string sqlConnection = "Data Source=SPDEV;Initial Catalog=Daikin_Nintex_Dev;User ID=sa;Password=7CxNsjEhHcWRgd*4FNY^";
-        //string sqlConnection = "Data Source=SPDEV;Initial Catalog=Daikin_Testing;User ID=sa;Password=7CxNsjEhHcWRgd*4FNY^";
-        string sqlConnection = "Data Source=dbs1.daikin.co.id;Initial Catalog=Daikin_Nintex;User ID=nintex;Password=Daikin#12345";
+        string sqlConnection = "Data Source=SPDEV;Initial Catalog=Daikin_Nintex_Development;User ID=sa;Password=7CxNsjEhHcWRgd*4FNY^";
+        //string sqlConnection = "Data Source=dbs1.daikin.co.id;Initial Catalog=Daikin_Nintex;User ID=nintex;Password=Daikin#12345";
 
         [WebMethod]
         public string PopUpListData(PopList_Input input, PopList_Output output)

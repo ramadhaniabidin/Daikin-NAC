@@ -56,11 +56,30 @@
     <Reference Include="WindowsBase" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Apps\Batch\BatchController.cs" />
     <Compile Include="Apps\ClaimReimbursement\Controller\ClaimReimbursementController.cs" />
     <Compile Include="Apps\ClaimReimbursement\Model\FilterSearchModel.cs" />
+    <Compile Include="Apps\Commercials\Controller\POSubconController.cs" />
+    <Compile Include="Apps\Commercials\Controller\SAPSubconController.cs" />
+    <Compile Include="Apps\Commercials\Controller\ServiceCostController.cs" />
+    <Compile Include="Apps\Commercials\Model\BatchModel.cs" />
+    <Compile Include="Apps\Commercials\Model\POSubconModel.cs" />
+    <Compile Include="Apps\Commercials\Model\SerciveCostModel.cs" />
+    <Compile Include="Apps\FinanceMenu\Controller\GeneralController.cs" />
+    <Compile Include="Apps\FinanceMenu\Model\GeneralModel.cs" />
+    <Compile Include="Apps\Master\Controller\GeneralController.cs" />
+    <Compile Include="Apps\Master\Controller\OptionController.cs" />
+    <Compile Include="Apps\Master\Model\OptionModel.cs" />
+    <Compile Include="Apps\Master\Model\GeneralModel.cs" />
+    <Compile Include="Apps\NonCommercials\Controller\ContractController.cs" />
+    <Compile Include="Apps\NonCommercials\Controller\POContractController.cs" />
+    <Compile Include="Apps\NonCommercials\Controller\ListController.cs" />
+    <Compile Include="Apps\NonCommercials\Model\POContractModel.cs" />
+    <Compile Include="Apps\NonCommercials\Model\ContractModel.cs" />
     <Compile Include="Apps\PendingTask\Controller\PendingTaskController.cs" />
     <Compile Include="Apps\PendingTask\Model\PendingTaskModel.cs" />
     <Compile Include="Apps\ReportApproval\Controller\ReportApprovalController.cs" />
+    <Compile Include="Apps\SubCon\Controller\SAPController.cs" />
     <Compile Include="Class1.cs" />
     <Compile Include="Common\Aprroval.cs" />
     <Compile Include="Common\Attachment.cs" />
@@ -77,6 +96,7 @@
     <Compile Include="Common\Model\PopListModel.cs" />
     <Compile Include="Common\Model\SAPBatchModel.cs" />
     <Compile Include="Common\NintexCloudManager.cs" />
+    <Compile Include="Common\NintexManager.cs" />
     <Compile Include="Common\PopListController.cs" />
     <Compile Include="Common\SAPBatchLogic.cs" />
     <Compile Include="Common\SharePointManager.cs" />
@@ -84,11 +104,19 @@
     <Compile Include="Common\XMLManager.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
-  <ItemGroup />
+  <ItemGroup>
+    <Folder Include="Apps\SubCon\Model\" />
+  </ItemGroup>
   <ItemGroup>
     <None Include="App.config" />
     <None Include="key.snk" />
     <None Include="packages.config" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Daikin.JobSchedulersLogic\Daikin.JobSchedulersLogic.csproj">
+      <Project>{74C50DF3-6B6F-422F-B509-867456EE1054}</Project>
+      <Name>Daikin.JobSchedulersLogic</Name>
+    </ProjectReference>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>
