@@ -192,7 +192,7 @@ namespace Daikin.JobSchedulersLogic.Controller
         //TriggerWorkflow and notif to Admin Service to submit documents
         public int UpdateXML_List(string xml, int ListItemId)
         {
-            SPWeb web = new SPSite(Utility.SpSiteUrl).OpenWeb();
+            SPWeb web = new SPSite(Utility.SpSiteUrl_DEV).OpenWeb();
             //SPList list = web.Lists["Commercials"];
             SPList list = web.Lists["PO Subcon Sales Force"];
 
@@ -255,8 +255,10 @@ namespace Daikin.JobSchedulersLogic.Controller
                 int item_id = 0;
                 Console.WriteLine($"Get item ID based on {form_no}");
                 db.OpenConnection(ref conn);
-                db.cmd.CommandText = $"SELECT Item_ID FROM SAP.POSubconHeader WHERE Form_No = '{form_no}'";
-                db.cmd.CommandType = CommandType.Text;
+                db.cmd.CommandText = "[SAP].[usp_SAPCommercialPOSubconHeader_GetItemId]";
+                db.cmd.CommandType = CommandType.StoredProcedure;
+                db.cmd.Parameters.Clear();
+                db.AddInParameter(db.cmd, "Purchasing_Document", form_no);
                 item_id = Convert.ToInt32(db.cmd.ExecuteScalar());
                 db.CloseConnection(ref conn);
                 Console.WriteLine($"item_id = {item_id}");
@@ -375,7 +377,7 @@ namespace Daikin.JobSchedulersLogic.Controller
                     //item["Mandatory Attachment"] = xml_rs_atc_mandatory;
                     //item["Detail Attachments"] = xml_rs_atc_optional;
 
-                    item["Status"] = "Draft";
+                    item["Status"] = "Generated";
                     item["Allow Edit"] = "1";
                     item["Current Layer"] = 0;
                     item["Grand Total"] = h.Grand_Total;
@@ -729,15 +731,6 @@ namespace Daikin.JobSchedulersLogic.Controller
 
                     #region Upload Print out PO Subcon
                     new SAPSubconController().SaveAttachmentPOSubcon(data.Form_No, Item_ID);
-                    #endregion
-
-                    #region Call Workflow Get Attachment from SF
-                    //GetAttachmentFromSF model = new GetAttachmentFromSF();
-                    //model.param = new GetAttachmentFromSFParam();
-                    //model.url = "https://daikin.workflowcloud.com/api/v1/workflow/published/7b256802-b3cf-4a65-a184-7bb069b79259/swagger.json?token=BNjvPZeRcGjBwL4OI3H4iy3VuO5JEJkfc0J35XdH3Rg3XuifQUmjliYtidNAJ9L0sqlUwb";
-                    //model.param.startData = new ParamStartData();
-                    //model.param.startData.se_ponumber = data.Form_No;
-                    //Task.Run(async () => { await GetAttachmentFromSalesForce(model); }).Wait();
                     #endregion
                 }
 

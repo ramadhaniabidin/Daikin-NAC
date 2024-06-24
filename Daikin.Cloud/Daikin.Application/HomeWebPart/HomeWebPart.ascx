@@ -135,7 +135,7 @@
               </a>
             </li>
             <li class="submenu-col">
-              <a href="https://sp3.daikin.co.id:8443/Lists/Commercials/NewForm.aspx">
+              <a href="http://spdev:3473/_layouts/15/daikin.application/commercials/List.aspx">
                 <img src="../_layouts/15/Daikin.Application/Assets/Commercial/Icon Daikin Nintex-18.png"
                     onmouseover="this.src='../_layouts/15/Daikin.Application/Assets/Commercial/gif/Icon%20Daikin%20Nintex-18.gif'" 
                     onmouseout="this.src='../_layouts/15/Daikin.Application/Assets/Commercial/Icon%20Daikin%20Nintex-18.png';" width="90px" class="mt-1">

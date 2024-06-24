@@ -680,7 +680,7 @@ namespace Daikin.JobSchedulersLogic.Common.Model
 
                         item.Attachments.Add(File_Name, imgByte);
                         string fileName = System.IO.Path.GetFileName(PathFile);
-                        if (List_Name.ToUpper() == "COMMERCIALS") item["Link Attachment"] = "/Lists/Commercials/Attachments/" + Item_ID.ToString() + "/" + fileName;
+                        if (List_Name.ToUpper() == "PO SUBCON SALES FORCE") item["Link Attachment"] = "/Lists/PO Subcon Sales Force/Attachments/" + Item_ID.ToString() + "/" + fileName;
                         item.Update();
                         Web.AllowUnsafeUpdates = false;
                     }

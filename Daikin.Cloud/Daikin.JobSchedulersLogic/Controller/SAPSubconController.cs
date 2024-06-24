@@ -41,6 +41,7 @@ namespace Daikin.JobSchedulersLogic.Controller
         public int H_IDX_SVO_No = 13;
         public int H_IDX_USER_ACCOUNT = 14;
         public int H_IDX_TAX_INVOICE_NO = 15;
+        public int H_PO_SF = 16;
         #endregion
 
         #region  Index Commercial Subcon Detail
@@ -167,6 +168,7 @@ namespace Daikin.JobSchedulersLogic.Controller
                 db.AddInParameter(db.cmd, "SVO_No", data[H_IDX_SVO_No].TrimStart().TrimEnd());
                 db.AddInParameter(db.cmd, "Requestor_Account", data[H_IDX_USER_ACCOUNT].TrimStart().TrimEnd());
                 db.AddInParameter(db.cmd, "Tax_Invoice_No", data[H_IDX_TAX_INVOICE_NO].TrimStart().TrimEnd());
+                db.AddInParameter(db.cmd, "PO_Number_Sales_Force", data[H_PO_SF].TrimStart().TrimEnd());
 
                 db.AddInParameter(db.cmd, "Item_ID", Item_ID);
 
@@ -235,7 +237,8 @@ namespace Daikin.JobSchedulersLogic.Controller
             try
             {
                 db.OpenConnection(ref conn);
-                db.cmd.CommandText = "usp_POSubconHeader_UpdateAttachment";
+                //db.cmd.CommandText = "usp_POSubconHeader_UpdateAttachment";
+                db.cmd.CommandText = "SAP.usp_POSubconHeader_UpdateAttachment";
                 db.cmd.CommandType = CommandType.StoredProcedure;
                 db.cmd.Parameters.Clear();
 
@@ -306,9 +309,9 @@ namespace Daikin.JobSchedulersLogic.Controller
                         if (file_name.ToUpper() == Purchasing_Document.ToUpper())
                         {
                             Console.WriteLine(file);
-                            new SharePointManager().UploadFileInCustomList("PO Subcon", Item_ID, file, Utility.SpSiteUrl_DEV);
+                            new SharePointManager().UploadFileInCustomList("PO Subcon Sales Force", Item_ID, file, Utility.SpSiteUrl_DEV);
                             file_name = System.IO.Path.GetFileName(file);
-                            UpdatePOSubconHeaderAttachment(Item_ID, "/Lists/Commercials/Attachments/" + Item_ID.ToString() + "/" + file_name);
+                            UpdatePOSubconHeaderAttachment(Item_ID, "/Lists/PO Subcon Sales Force/Attachments/" + Item_ID.ToString() + "/" + file_name);
 
                             string DoneFilePath = folder + "\\DONE\\" + file_name;
                             if (System.IO.File.Exists(DoneFilePath))
@@ -388,7 +391,14 @@ namespace Daikin.JobSchedulersLogic.Controller
 
                                 }
                             }
-                            #endregion  
+                            #endregion
+
+                            #region Start Approval Workflow
+                            foreach(string pd in listUniquePurchDoc)
+                            {
+                                Task.Run(async () => { await Start_Approval_Workflow(pd, moduleCode); }).Wait();
+                            }
+                            #endregion
 
                             string DoneFilePath = folder + "\\DONE\\" + file_name;
                             if (System.IO.File.Exists(DoneFilePath))
@@ -407,6 +417,8 @@ namespace Daikin.JobSchedulersLogic.Controller
                                 System.IO.File.Delete(ErrorFilePath);
                             }
                             System.IO.File.Move(folder + "\\" + file_name, ErrorFilePath);
+                            Console.WriteLine($"Error: {ex.Message}");
+                            System.Threading.Thread.Sleep(1000);
                         }
                     }
                 }
@@ -418,6 +430,70 @@ namespace Daikin.JobSchedulersLogic.Controller
             }
         }
 
+        public async Task Start_Approval_Workflow(string Form_No, string module_code)
+        {
+            try
+            {
+                dt = new DataTable();
+                Console.WriteLine("Begin triggering approval workflow");
+                db.OpenConnection(ref conn);
+                db.cmd.CommandText = "[SAP].[usp_SAPCommercialPOSubconHeader_GetItemId]";
+                db.cmd.CommandType = CommandType.StoredProcedure;
+                db.cmd.Parameters.Clear();
+                db.AddInParameter(db.cmd, "Purchasing_Document", Form_No);
+                reader = db.cmd.ExecuteReader();
+                dt.Load(reader);
+                if(dt.Rows.Count > 0)
+                {
+                    foreach(DataRow row in dt.Rows)
+                    {
+                        NintexWorkflowCloud nwc = new NintexWorkflowCloud();
+                        nwc.param = new NWCParamModel();
+                        nwc.param.startData = new StartData();
+                        nwc.param.startData.se_itemid = Convert.ToInt32(row["Item_ID"]);
+                        nwc.param.startData.se_modulecode = module_code;
+                        bool Attachment_Exists = Convert.ToBoolean(row["Attachment_Exists"]);
+                        if(Attachment_Exists == true)
+                        {
+                            Console.WriteLine($"Item ID: {Convert.ToInt32(row["Item_ID"])}");
+                            Console.WriteLine($"Module Code: {module_code}");
+                            nwc.url = "https://daikin.workflowcloud.com/api/v1/workflow/published/2be57d03-f75d-43c4-86f0-5ca07b20e97d/instances?token=98Ot7bTkwv2Rrzwk0SYe3iWU5kpKL2MXuNnKfwVC0CbICCCs8V3UnX5R7RFEoItRNpJ8jp";
+
+                            string sBody = new JavaScriptSerializer().Serialize(nwc.param);
+                            HttpClient client = new HttpClient();
+                            client.BaseAddress = new Uri(nwc.url);
+
+                            client.DefaultRequestHeaders
+                                .Accept
+                                .Add(new MediaTypeWithQualityHeaderValue("application/json")); //ACCEPT Header
+
+                            HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, nwc.url);
+
+                            request.Content = new StringContent(sBody, Encoding.UTF8, "application/json");
+
+                            using (var response = await client.SendAsync(request))
+                            {
+                                response.EnsureSuccessStatusCode();
+                                var result = await response.Content.ReadAsStringAsync();
+                                //return result; //instance guid
+                            }
+                            Console.WriteLine("Trigger Workflow Success");
+                            System.Threading.Thread.Sleep(1000);
+                        }
+
+
+                    }
+                }
+                db.CloseConnection(ref conn);
+                db.CloseDataReader(reader);
+            }
+            catch(Exception ex)
+            {
+                db.CloseConnection(ref conn);
+                Console.WriteLine(ex.Message);
+                System.Threading.Thread.Sleep(1000);
+            }
+        }
         //public void GetPrintOut(string SAPFolderID, string Nintex_No, int item_id)
         //{
         //    try
@@ -689,8 +765,6 @@ namespace Daikin.JobSchedulersLogic.Controller
                                 int item_id = SaveFeedbackMIRO(split_data);
                                 if (split_data[IDX_FM_Status].ToUpper().Contains("SUCCESS"))
                                 {
-                                    //if (item_id > 0) new POSubconController().ResumeApproval(item_id, "1", "4");
-                                    //Task.Run(async () => { await Resume_Approval_Workflow(split_data[0]); }).Wait();
                                     Task.Run(async () => { await new POSubconController().Resume_Approval_Workflow(split_data[0]); }).Wait();
                                 }
                                 Utility.SaveLog("Read Feedback MIRO Subcon", split_data[0], file, "", 1);

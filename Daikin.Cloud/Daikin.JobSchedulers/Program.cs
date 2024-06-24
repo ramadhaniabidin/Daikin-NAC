@@ -71,7 +71,7 @@ namespace Daikin.JobSchedulers
                 }
                 else if (F_Code == "1")
                 {
-                    Task.Run(async () => { await CallNWC(63); }).Wait();
+                    new JobSchedulersLogic.Controller.SAPSubconController().SaveAttachmentPOSubcon("8400007377", 57);
                 }
 
                 #region COMMERCIAL SUBCON
@@ -81,12 +81,13 @@ namespace Daikin.JobSchedulers
                     new SAPController().ReadSAPVendorData("12");
                     WriteToFile(DateTime.Now.ToString("dd MM yyyy HH:mm:ss tt") + " - Successfully Read Commercial Subcon");
 
-                    ////PO Subcon Data
+                    //PO Subcon Data
                     new JobSchedulersLogic.Controller.SAPSubconController().ReadCommercialSubcon("10");
                     WriteToFile(DateTime.Now.ToString("dd MMM yyyy HH:mm:ss tt") + " - Successfully Read Commercial Subcon");
 
-                    new JobSchedulersLogic.Controller.SAPSubconController().ReadCommercialSubconGR("11");
-                    WriteToFile(DateTime.Now.ToString("dd MMM yyyy HH:mm:ss tt") + " - Successfully Read SAP Commercial Subcon GR");
+                    // Save bulk SPList and trigger Get Attachment Workflow for the first time
+                    new JobSchedulersLogic.Controller.POSubconController().SaveBulkSPList();
+                    WriteToFile(DateTime.Now.ToString("dd MM yyyy HH:mm:ss tt") + " - Successfully Save SP List Commercial Subcon");
                 }
                 else if (F_Code == "7") //Save Attachment & Bulk PO Subcon to SharePoint List
                 {
@@ -98,12 +99,16 @@ namespace Daikin.JobSchedulers
                 {
                     new JobSchedulersLogic.Controller.SAPSubconController().ReadFeedbackMIRO("6");
                     WriteToFile(DateTime.Now.ToString("dd MMM yyyy HH:mm:ss tt") + " - Successfully Read Feedback MIRO Subcon");
-                    //Task.Run(async () => { await ReTrigger_Stopped_Approval_Workflow(); }).Wait();
                 }
                 else if (F_Code == "13") //GR Data PO Subcon (MIGO), continue to Admin Service
                 {
                     new JobSchedulersLogic.Controller.SAPSubconController().ReadCommercialSubconGR("11");
                     WriteToFile(DateTime.Now.ToString("dd MMM yyyy HH:mm:ss tt") + " - Successfully Read SAP Commercial Subcon GR");
+                    //Task.Run(async () => { await Start_Approval_Workflow(); }).Wait();
+                }
+                else if (F_Code == "14") // Retrigger Get Attachment Workflow
+                {
+                    Task.Run(async () => { await CallWF_AttachmentSF(); }).Wait();
                 }
                 #endregion
 
@@ -628,39 +633,51 @@ namespace Daikin.JobSchedulers
             
         }
 
-        public async static Task CallWF_AttachmentSF(int item_id = 2, string po_number = "M019")
+        public async static Task CallWF_AttachmentSF()
         {
-            Console.WriteLine("Begin Trigger Workflow");
+            Console.WriteLine("Begin Triggering Get Attachment Workflow");
             try
             {
-
-                NintexWorkflowCloud nwc = new NintexWorkflowCloud();
-                nwc.param = new NWCParamModel();
-                nwc.param.startData = new StartData();
-                nwc.param.startData.se_itemid = item_id;
-                nwc.param.startData.se_ponumber = po_number;
-                nwc.url = "https://daikin.workflowcloud.com/api/v1/workflow/published/7b256802-b3cf-4a65-a184-7bb069b79259/instances?token=BNjvPZeRcGjBwL4OI3H4iy3VuO5JEJkfc0J35XdH3Rg3XuifQUmjliYtidNAJ9L0sqlUwb";
-
-                string sBody = new JavaScriptSerializer().Serialize(nwc.param);
-                HttpClient client = new HttpClient();
-                client.BaseAddress = new Uri(nwc.url);
-
-                client.DefaultRequestHeaders
-                    .Accept
-                    .Add(new MediaTypeWithQualityHeaderValue("application/json")); //ACCEPT Header
-
-                HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, nwc.url);
-
-                request.Content = new StringContent(sBody, Encoding.UTF8, "application/json");
-
-                using (var response = await client.SendAsync(request))
+                db.OpenConnection(ref conn);
+                db.cmd.CommandText = "usp_POSubcon_EmptyAttachment_Data";
+                db.cmd.CommandType = CommandType.StoredProcedure;
+                db.cmd.Parameters.Clear();
+                reader = db.cmd.ExecuteReader();
+                dt.Load(reader);
+                if(dt.Rows.Count > 0)
                 {
-                    response.EnsureSuccessStatusCode();
-                    var result = await response.Content.ReadAsStringAsync();
-                    //return result; //instance guid
+                    foreach(DataRow row in dt.Rows)
+                    {
+                        NintexWorkflowCloud nwc = new NintexWorkflowCloud();
+                        nwc.param = new NWCParamModel();
+                        nwc.param.startData = new StartData();
+                        nwc.param.startData.se_itemid = Convert.ToInt32(row["Item_ID"]);
+                        nwc.param.startData.se_ponumber = Convert.ToString(row["Form_No"]);
+                        nwc.url = "https://daikin.workflowcloud.com/api/v1/workflow/published/7b256802-b3cf-4a65-a184-7bb069b79259/instances?token=BNjvPZeRcGjBwL4OI3H4iy3VuO5JEJkfc0J35XdH3Rg3XuifQUmjliYtidNAJ9L0sqlUwb";
+
+                        string sBody = new JavaScriptSerializer().Serialize(nwc.param);
+                        HttpClient client = new HttpClient();
+                        client.BaseAddress = new Uri(nwc.url);
+
+                        client.DefaultRequestHeaders
+                            .Accept
+                            .Add(new MediaTypeWithQualityHeaderValue("application/json")); //ACCEPT Header
+
+                        HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, nwc.url);
+
+                        request.Content = new StringContent(sBody, Encoding.UTF8, "application/json");
+
+                        using (var response = await client.SendAsync(request))
+                        {
+                            response.EnsureSuccessStatusCode();
+                            var result = await response.Content.ReadAsStringAsync();
+                            //return result; //instance guid
+                        }
+                        Console.WriteLine("Trigger Workflow Success");
+                        System.Threading.Thread.Sleep(5000);
+                    }
                 }
-                Console.WriteLine("Trigger Workflow Success");
-                System.Threading.Thread.Sleep(5000);
+
 
             }
             catch (Exception ex)
@@ -672,47 +689,52 @@ namespace Daikin.JobSchedulers
 
         }
 
-        public async static Task ReTrigger_Stopped_Approval_Workflow()
+        public async static Task Start_Approval_Workflow()
         {
             try
             {
                 dt = new DataTable();
-                Console.WriteLine("Begin retriggering stopped approval workflow");
+                Console.WriteLine("Begin triggering approval workflow");
                 db.OpenConnection(ref conn);
-                db.cmd.CommandText = "SELECT * FROM SAP.Approver_Stopped ORDER BY ID DESC";
-                db.cmd.CommandType = CommandType.Text;
+                db.cmd.CommandText = "dbo.usp_POSubcon_Get_PendingApproval_Data";
+                db.cmd.CommandType = CommandType.StoredProcedure;
+                db.cmd.Parameters.Clear();
                 reader = db.cmd.ExecuteReader();
                 dt.Load(reader);
-
-                foreach (DataRow row in dt.Rows)
+                if(dt.Rows.Count > 0)
                 {
-                    NintexWorkflowCloud nwc = new NintexWorkflowCloud();
-                    nwc.param = new NWCParamModel();
-                    nwc.param.startData = new StartData();
-                    nwc.param.startData.se_itemid = Convert.ToInt32(row["Item_ID"]);
-                    nwc.param.startData.se_modulecode = row["Module_Code"].ToString();
-                    nwc.url = "https://daikin.workflowcloud.com/api/v1/workflow/published/2be57d03-f75d-43c4-86f0-5ca07b20e97d/instances?token=98Ot7bTkwv2Rrzwk0SYe3iWU5kpKL2MXuNnKfwVC0CbICCCs8V3UnX5R7RFEoItRNpJ8jp";
-
-                    string sBody = new JavaScriptSerializer().Serialize(nwc.param);
-                    HttpClient client = new HttpClient();
-                    client.BaseAddress = new Uri(nwc.url);
-
-                    client.DefaultRequestHeaders
-                        .Accept
-                        .Add(new MediaTypeWithQualityHeaderValue("application/json")); //ACCEPT Header
-
-                    HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, nwc.url);
-
-                    request.Content = new StringContent(sBody, Encoding.UTF8, "application/json");
-
-                    using (var response = await client.SendAsync(request))
+                    foreach (DataRow row in dt.Rows)
                     {
-                        response.EnsureSuccessStatusCode();
-                        var result = await response.Content.ReadAsStringAsync();
-                        //return result; //instance guid
+                        NintexWorkflowCloud nwc = new NintexWorkflowCloud();
+                        nwc.param = new NWCParamModel();
+                        nwc.param.startData = new StartData();
+                        nwc.param.startData.se_itemid = Convert.ToInt32(row["Item_ID"]);
+                        nwc.param.startData.se_modulecode = ConfigurationManager.AppSettings["ModuleCode_POSubcon_SalesForce"];
+                        Console.WriteLine($"Item ID: {Convert.ToInt32(row["Item_ID"])}");
+                        Console.WriteLine($"Module Code: {ConfigurationManager.AppSettings["ModuleCode_POSubcon_SalesForce"]}");
+                        nwc.url = "https://daikin.workflowcloud.com/api/v1/workflow/published/2be57d03-f75d-43c4-86f0-5ca07b20e97d/instances?token=98Ot7bTkwv2Rrzwk0SYe3iWU5kpKL2MXuNnKfwVC0CbICCCs8V3UnX5R7RFEoItRNpJ8jp";
+
+                        string sBody = new JavaScriptSerializer().Serialize(nwc.param);
+                        HttpClient client = new HttpClient();
+                        client.BaseAddress = new Uri(nwc.url);
+
+                        client.DefaultRequestHeaders
+                            .Accept
+                            .Add(new MediaTypeWithQualityHeaderValue("application/json")); //ACCEPT Header
+
+                        HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, nwc.url);
+
+                        request.Content = new StringContent(sBody, Encoding.UTF8, "application/json");
+
+                        using (var response = await client.SendAsync(request))
+                        {
+                            response.EnsureSuccessStatusCode();
+                            var result = await response.Content.ReadAsStringAsync();
+                            //return result; //instance guid
+                        }
+                        Console.WriteLine("Trigger Workflow Success");
+                        System.Threading.Thread.Sleep(5000);
                     }
-                    Console.WriteLine("Trigger Workflow Success");
-                    System.Threading.Thread.Sleep(5000);
                 }
             }
             catch (Exception ex)

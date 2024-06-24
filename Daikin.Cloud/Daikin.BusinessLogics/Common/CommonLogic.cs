@@ -114,6 +114,32 @@ namespace Daikin.BusinessLogics.Common
             }
         }
 
+        public DataTable GetMappingAttributeDetailsNonCom(string ListName, int isMarketing)
+        {
+            try
+            {
+                DataTable dt = new DataTable();
+
+                db.OpenConnection(ref conn);
+                db.cmd.CommandText = "dbo.usp_MasterMappingColumnDetailNonCom_GetByListName";
+                db.cmd.CommandType = CommandType.StoredProcedure;
+                db.cmd.Parameters.Clear();
+                db.AddInParameter(db.cmd, "ListName", ListName);
+                db.AddInParameter(db.cmd, "isMarketing", isMarketing);
+                SqlDataReader reader = db.cmd.ExecuteReader();
+                dt.Load(reader);
+                db.CloseDataReader(reader);
+                db.CloseConnection(ref conn);
+
+                return dt;
+            }
+            catch (Exception ex)
+            {
+                db.CloseConnection(ref conn);
+                throw ex;
+            }
+        }
+
 
         #endregion
 

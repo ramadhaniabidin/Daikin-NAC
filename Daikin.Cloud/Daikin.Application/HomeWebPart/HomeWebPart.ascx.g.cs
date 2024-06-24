@@ -164,115 +164,116 @@ namespace Daikin.Application.HomeWebPart {
                     ".src=\'../_layouts/15/Daikin.Application/Assets/Commercial/Icon%20Daikin%20Nintex" +
                     "-17.png\';\" width=\"90px\" class=\"mt-1\">\r\n                <div class=\"submenu-title" +
                     "\">PIB</div>\r\n              </a>\r\n            </li>\r\n            <li class=\"subme" +
-                    "nu-col\">\r\n              <a href=\"https://sp3.daikin.co.id:8443/Lists/Commercials" +
-                    "/NewForm.aspx\">\r\n                <img src=\"../_layouts/15/Daikin.Application/Ass" +
-                    "ets/Commercial/Icon Daikin Nintex-18.png\"\r\n                    onmouseover=\"this" +
-                    ".src=\'../_layouts/15/Daikin.Application/Assets/Commercial/gif/Icon%20Daikin%20Ni" +
-                    "ntex-18.gif\'\" \r\n                    onmouseout=\"this.src=\'../_layouts/15/Daikin." +
-                    "Application/Assets/Commercial/Icon%20Daikin%20Nintex-18.png\';\" width=\"90px\" clas" +
-                    "s=\"mt-1\">\r\n                <div class=\"submenu-title\">PO Subcon</div>\r\n         " +
-                    "     </a>\r\n            </li>\r\n            <li class=\"submenu-col\">\r\n            " +
-                    "  <a href=\"https://sp3.daikin.co.id:8443/_Layouts/15/Daikin.WebApps/Commercials/" +
-                    "List.aspx\">\r\n                <img src=\"../_layouts/15/Daikin.Application/Assets/" +
-                    "Commercial/Icon Daikin Nintex-19.png\"\r\n                    onmouseover=\"this.src" +
-                    "=\'../_layouts/15/Daikin.Application/Assets/Commercial/gif/Icon%20Daikin%20Nintex" +
-                    "-19.gif\'\" \r\n                    onmouseout=\"this.src=\'../_layouts/15/Daikin.Appl" +
-                    "ication/Assets/Commercial/Icon%20Daikin%20Nintex-19.png\';\" width=\"90px\" class=\"m" +
-                    "t-1\">\r\n                <div class=\"submenu-title\">Commercial List</div>\r\n       " +
-                    "       </a>\r\n            </li>\r\n          </ul>\r\n        </li>\r\n\r\n        <li cl" +
-                    "ass=\"first-level left\">\r\n          <img src=\"../_layouts/15/Daikin.Application/A" +
-                    "ssets/Non Commercial/Icon Daikin Nintex-20.png\"\r\n            onmouseover=\"this.s" +
-                    "rc=\'../_layouts/15/Daikin.Application/Assets/Non Commercial/gif/Icon Daikin Nint" +
-                    "ex-20.gif\'\" \r\n            onmouseout=\"this.src=\'../_layouts/15/Daikin.Applicatio" +
-                    "n/Assets/Non Commercial/Icon Daikin Nintex-20.png\';\" width=\"90px\"  class=\"mt-1\">" +
-                    "\r\n          <span class=\"mb-2\">Non Commercial</span>\r\n          <ul class=\"subme" +
-                    "nu\">\r\n            <li class=\"submenu-col\">\r\n              <a href=\"https://sp3.d" +
-                    "aikin.co.id:8443/_Layouts/15/Daikin.WebApps/NonCommercials/Contract.aspx\">\r\n    " +
-                    "            <img src=\"../_layouts/15/Daikin.Application/Assets/Non Commercial/Ic" +
-                    "on Daikin Nintex-21.png\"\r\n            onmouseover=\"this.src=\'../_layouts/15/Daik" +
-                    "in.Application/Assets/Non Commercial/gif/Icon Daikin Nintex-21.gif\'\" \r\n         " +
-                    "   onmouseout=\"this.src=\'../_layouts/15/Daikin.Application/Assets/Non Commercial" +
-                    "/Icon Daikin Nintex-21.png\';\" width=\"90px\"  class=\"mt-1\">\r\n                <div " +
-                    "class=\"submenu-title\">Cotract</div>\r\n              </a>\r\n            </li>\r\n    " +
-                    "        <li class=\"submenu-col\">\r\n              <a href=\"https://sp3.daikin.co.i" +
-                    "d:8443/_Layouts/15/Daikin.WebApps/NonCommercials/POContract.aspx\">\r\n            " +
-                    "    <img src=\"../_layouts/15/Daikin.Application/Assets/Non Commercial/Icon Daiki" +
-                    "n Nintex-22.png\"\r\n            onmouseover=\"this.src=\'../_layouts/15/Daikin.Appli" +
-                    "cation/Assets/Non Commercial/gif/Icon Daikin Nintex-22.gif\'\" \r\n            onmou" +
-                    "seout=\"this.src=\'../_layouts/15/Daikin.Application/Assets/Non Commercial/Icon Da" +
-                    "ikin Nintex-22.png\';\" width=\"90px\"  class=\"mt-1\">\r\n                <div class=\"s" +
-                    "ubmenu-title\">PO Contract</div>\r\n              </a>\r\n            </li>\r\n        " +
-                    "    <li class=\"submenu-col\">\r\n              <a href=\"https://sp3.daikin.co.id:84" +
-                    "43/_layouts/15/Daikin.WebApps/Master/Display.aspx?module=M016\">\r\n               " +
-                    " <img src=\"../_layouts/15/Daikin.Application/Assets/Non Commercial/Icon Daikin N" +
-                    "intex-23.png\"\r\n            onmouseover=\"this.src=\'../_layouts/15/Daikin.Applicat" +
-                    "ion/Assets/Non Commercial/gif/Icon Daikin Nintex-23.gif\'\" \r\n            onmouseo" +
-                    "ut=\"this.src=\'../_layouts/15/Daikin.Application/Assets/Non Commercial/Icon Daiki" +
-                    "n Nintex-23.png\';\" width=\"90px\"  class=\"mt-1\">\r\n                <div class=\"subm" +
-                    "enu-title\">Purchase Request</div>\r\n              </a>\r\n            </li>\r\n      " +
-                    "      <li class=\"submenu-col\">\r\n              <a href=\"https://sp3.daikin.co.id:" +
-                    "8443/_Layouts/15/Daikin.WebApps/NonCommercials/List.aspx\">\r\n                <img" +
-                    " src=\"../_layouts/15/Daikin.Application/Assets/Non Commercial/Icon Daikin Nintex" +
-                    "-24.png\"\r\n            onmouseover=\"this.src=\'../_layouts/15/Daikin.Application/A" +
-                    "ssets/Non Commercial/gif/Icon Daikin Nintex-24.gif\'\" \r\n            onmouseout=\"t" +
-                    "his.src=\'../_layouts/15/Daikin.Application/Assets/Non Commercial/Icon Daikin Nin" +
-                    "tex-24.png\';\" width=\"90px\"  class=\"mt-1\">\r\n                <div class=\"submenu-t" +
-                    "itle\">QCF</div>\r\n              </a>\r\n            </li>\r\n            <li class=\"s" +
-                    "ubmenu-col\">\r\n              <a href=\"https://sp3.daikin.co.id:8443/_layouts/15/D" +
-                    "aikin.WebApps/Master/Display.aspx?module=M016\">\r\n                <img src=\"../_l" +
-                    "ayouts/15/Daikin.Application/Assets/Non Commercial/Icon Daikin Nintex-25.png\"\r\n " +
-                    "           onmouseover=\"this.src=\'../_layouts/15/Daikin.Application/Assets/Non C" +
-                    "ommercial/gif/Icon Daikin Nintex-25.gif\'\" \r\n            onmouseout=\"this.src=\'.." +
-                    "/_layouts/15/Daikin.Application/Assets/Non Commercial/Icon Daikin Nintex-25.png\'" +
-                    ";\" width=\"90px\"  class=\"mt-1\">\r\n                <div class=\"submenu-title\">Purch" +
-                    "ase Order</div>\r\n              </a>\r\n            </li>\r\n            <li class=\"s" +
-                    "ubmenu-col\">\r\n              <a href=\"https://sp3.daikin.co.id:8443/_Layouts/15/D" +
-                    "aikin.WebApps/NonCommercials/List.aspx\">\r\n                <img src=\"../_layouts/" +
-                    "15/Daikin.Application/Assets/Non Commercial/Icon Daikin Nintex-26.png\"\r\n        " +
-                    "    onmouseover=\"this.src=\'../_layouts/15/Daikin.Application/Assets/Non Commerci" +
-                    "al/gif/Icon Daikin Nintex-26.gif\'\" \r\n            onmouseout=\"this.src=\'../_layou" +
-                    "ts/15/Daikin.Application/Assets/Non Commercial/Icon Daikin Nintex-26.png\';\" widt" +
-                    "h=\"90px\"  class=\"mt-1\">\r\n                <div class=\"submenu-title\">PO Release</" +
-                    "div>\r\n              </a>\r\n            </li>\r\n            <li class=\"submenu-col\"" +
-                    ">\r\n              <a href=\"https://sp3.daikin.co.id:8443/_Layouts/15/Daikin.WebAp" +
-                    "ps/NonCommercials/List.aspx\">\r\n                <img src=\"../_layouts/15/Daikin.A" +
-                    "pplication/Assets/Non Commercial/Icon Daikin Nintex-27.png\"\r\n            onmouse" +
-                    "over=\"this.src=\'../_layouts/15/Daikin.Application/Assets/Non Commercial/gif/Icon" +
-                    " Daikin Nintex-27.gif\'\" \r\n            onmouseout=\"this.src=\'../_layouts/15/Daiki" +
-                    "n.Application/Assets/Non Commercial/Icon Daikin Nintex-27.png\';\" width=\"90px\"  c" +
-                    "lass=\"mt-1\">\r\n                <div class=\"submenu-title\">Non Commercial List</di" +
-                    "v>\r\n              </a>\r\n            </li>\r\n          </ul>\r\n        </li>\r\n\r\n   " +
-                    "     <li class=\"first-level right\">\r\n          <img src=\"../_layouts/15/Daikin.A" +
-                    "pplication/Assets/Finance Payment/Icon Daikin Nintex-01.png\"\r\n            onmous" +
-                    "eover=\"this.src=\'../_layouts/15/Daikin.Application/Assets/Finance Payment/gif/Ic" +
-                    "on Daikin Nintex-01.gif\'\" \r\n            onmouseout=\"this.src=\'../_layouts/15/Dai" +
-                    "kin.Application/Assets/Finance Payment/Icon Daikin Nintex-01.png\';\" width=\"90px\"" +
-                    " class=\"mt-1\">\r\n          <span class=\"mb-2\">Payment Menu</span>\r\n          <ul " +
-                    "class=\"submenu\">\r\n            <li class=\"submenu-col\">\r\n              <a href=\"h" +
-                    "ttps://sp3.daikin.co.id:8443/_layouts/15/Daikin.WebApps/FinanceMenu/List.aspx\">\r" +
-                    "\n                <img src=\"../_layouts/15/Daikin.Application/Assets/Finance Paym" +
-                    "ent/Icon Daikin Nintex-02.png\"\r\n            onmouseover=\"this.src=\'../_layouts/1" +
-                    "5/Daikin.Application/Assets/Finance Payment/gif/Icon Daikin Nintex-02.gif\'\" \r\n  " +
-                    "          onmouseout=\"this.src=\'../_layouts/15/Daikin.Application/Assets/Finance" +
-                    " Payment/Icon Daikin Nintex-02.png\';\" width=\"90px\" class=\"mt-1\">\r\n              " +
-                    "  <div class=\"submenu-title\">Finance Payment</div>\r\n              </a>\r\n        " +
-                    "    </li>\r\n            <li class=\"submenu-col\">\r\n              <a href=\"https://" +
-                    "sp3.daikin.co.id:8443/_layouts/15/Daikin.WebApps/FinanceMenu/List.aspx\">\r\n      " +
-                    "          <img src=\"../_layouts/15/Daikin.Application/Assets/Finance Payment/Ico" +
-                    "n Daikin Nintex-03.png\"\r\n            onmouseover=\"this.src=\'../_layouts/15/Daiki" +
-                    "n.Application/Assets/Finance Payment/gif/Icon Daikin Nintex-03.gif\'\" \r\n         " +
-                    "   onmouseout=\"this.src=\'../_layouts/15/Daikin.Application/Assets/Finance Paymen" +
-                    "t/Icon Daikin Nintex-03.png\';\" width=\"90px\" class=\"mt-1\">\r\n                <div " +
-                    "class=\"submenu-title\">Finance Confirmation</div>\r\n              </a>\r\n          " +
-                    "  </li>\r\n            <li class=\"submenu-col\">\r\n              <a href=\"https://sp" +
-                    "3.daikin.co.id:8443/_layouts/15/Daikin.WebApps/FinanceMenu/List.aspx\">\r\n        " +
-                    "        <img src=\"../_layouts/15/Daikin.Application/Assets/Finance Payment/Icon " +
-                    "Daikin Nintex-04.png\"\r\n            onmouseover=\"this.src=\'../_layouts/15/Daikin." +
-                    "Application/Assets/Finance Payment/gif/Icon Daikin Nintex-04.gif\'\" \r\n           " +
-                    " onmouseout=\"this.src=\'../_layouts/15/Daikin.Application/Assets/Finance Payment/" +
-                    "Icon Daikin Nintex-04.png\';\" width=\"90px\" class=\"mt-1\">\r\n                <div cl" +
-                    "ass=\"submenu-title\">Schedule Payment</div>\r\n              </a>\r\n            </li" +
-                    ">\r\n          </ul>\r\n        </li>\r\n\r\n      </ul>\r\n    </nav>\r\n</div>\r\n");
+                    "nu-col\">\r\n              <a href=\"http://spdev:3473/_layouts/15/daikin.applicatio" +
+                    "n/commercials/List.aspx\">\r\n                <img src=\"../_layouts/15/Daikin.Appli" +
+                    "cation/Assets/Commercial/Icon Daikin Nintex-18.png\"\r\n                    onmouse" +
+                    "over=\"this.src=\'../_layouts/15/Daikin.Application/Assets/Commercial/gif/Icon%20D" +
+                    "aikin%20Nintex-18.gif\'\" \r\n                    onmouseout=\"this.src=\'../_layouts/" +
+                    "15/Daikin.Application/Assets/Commercial/Icon%20Daikin%20Nintex-18.png\';\" width=\"" +
+                    "90px\" class=\"mt-1\">\r\n                <div class=\"submenu-title\">PO Subcon</div>\r" +
+                    "\n              </a>\r\n            </li>\r\n            <li class=\"submenu-col\">\r\n  " +
+                    "            <a href=\"https://sp3.daikin.co.id:8443/_Layouts/15/Daikin.WebApps/Co" +
+                    "mmercials/List.aspx\">\r\n                <img src=\"../_layouts/15/Daikin.Applicati" +
+                    "on/Assets/Commercial/Icon Daikin Nintex-19.png\"\r\n                    onmouseover" +
+                    "=\"this.src=\'../_layouts/15/Daikin.Application/Assets/Commercial/gif/Icon%20Daiki" +
+                    "n%20Nintex-19.gif\'\" \r\n                    onmouseout=\"this.src=\'../_layouts/15/D" +
+                    "aikin.Application/Assets/Commercial/Icon%20Daikin%20Nintex-19.png\';\" width=\"90px" +
+                    "\" class=\"mt-1\">\r\n                <div class=\"submenu-title\">Commercial List</div" +
+                    ">\r\n              </a>\r\n            </li>\r\n          </ul>\r\n        </li>\r\n\r\n    " +
+                    "    <li class=\"first-level left\">\r\n          <img src=\"../_layouts/15/Daikin.App" +
+                    "lication/Assets/Non Commercial/Icon Daikin Nintex-20.png\"\r\n            onmouseov" +
+                    "er=\"this.src=\'../_layouts/15/Daikin.Application/Assets/Non Commercial/gif/Icon D" +
+                    "aikin Nintex-20.gif\'\" \r\n            onmouseout=\"this.src=\'../_layouts/15/Daikin." +
+                    "Application/Assets/Non Commercial/Icon Daikin Nintex-20.png\';\" width=\"90px\"  cla" +
+                    "ss=\"mt-1\">\r\n          <span class=\"mb-2\">Non Commercial</span>\r\n          <ul cl" +
+                    "ass=\"submenu\">\r\n            <li class=\"submenu-col\">\r\n              <a href=\"htt" +
+                    "ps://sp3.daikin.co.id:8443/_Layouts/15/Daikin.WebApps/NonCommercials/Contract.as" +
+                    "px\">\r\n                <img src=\"../_layouts/15/Daikin.Application/Assets/Non Com" +
+                    "mercial/Icon Daikin Nintex-21.png\"\r\n            onmouseover=\"this.src=\'../_layou" +
+                    "ts/15/Daikin.Application/Assets/Non Commercial/gif/Icon Daikin Nintex-21.gif\'\" \r" +
+                    "\n            onmouseout=\"this.src=\'../_layouts/15/Daikin.Application/Assets/Non " +
+                    "Commercial/Icon Daikin Nintex-21.png\';\" width=\"90px\"  class=\"mt-1\">\r\n           " +
+                    "     <div class=\"submenu-title\">Cotract</div>\r\n              </a>\r\n            <" +
+                    "/li>\r\n            <li class=\"submenu-col\">\r\n              <a href=\"https://sp3.d" +
+                    "aikin.co.id:8443/_Layouts/15/Daikin.WebApps/NonCommercials/POContract.aspx\">\r\n  " +
+                    "              <img src=\"../_layouts/15/Daikin.Application/Assets/Non Commercial/" +
+                    "Icon Daikin Nintex-22.png\"\r\n            onmouseover=\"this.src=\'../_layouts/15/Da" +
+                    "ikin.Application/Assets/Non Commercial/gif/Icon Daikin Nintex-22.gif\'\" \r\n       " +
+                    "     onmouseout=\"this.src=\'../_layouts/15/Daikin.Application/Assets/Non Commerci" +
+                    "al/Icon Daikin Nintex-22.png\';\" width=\"90px\"  class=\"mt-1\">\r\n                <di" +
+                    "v class=\"submenu-title\">PO Contract</div>\r\n              </a>\r\n            </li>" +
+                    "\r\n            <li class=\"submenu-col\">\r\n              <a href=\"https://sp3.daiki" +
+                    "n.co.id:8443/_layouts/15/Daikin.WebApps/Master/Display.aspx?module=M016\">\r\n     " +
+                    "           <img src=\"../_layouts/15/Daikin.Application/Assets/Non Commercial/Ico" +
+                    "n Daikin Nintex-23.png\"\r\n            onmouseover=\"this.src=\'../_layouts/15/Daiki" +
+                    "n.Application/Assets/Non Commercial/gif/Icon Daikin Nintex-23.gif\'\" \r\n          " +
+                    "  onmouseout=\"this.src=\'../_layouts/15/Daikin.Application/Assets/Non Commercial/" +
+                    "Icon Daikin Nintex-23.png\';\" width=\"90px\"  class=\"mt-1\">\r\n                <div c" +
+                    "lass=\"submenu-title\">Purchase Request</div>\r\n              </a>\r\n            </l" +
+                    "i>\r\n            <li class=\"submenu-col\">\r\n              <a href=\"https://sp3.dai" +
+                    "kin.co.id:8443/_Layouts/15/Daikin.WebApps/NonCommercials/List.aspx\">\r\n          " +
+                    "      <img src=\"../_layouts/15/Daikin.Application/Assets/Non Commercial/Icon Dai" +
+                    "kin Nintex-24.png\"\r\n            onmouseover=\"this.src=\'../_layouts/15/Daikin.App" +
+                    "lication/Assets/Non Commercial/gif/Icon Daikin Nintex-24.gif\'\" \r\n            onm" +
+                    "ouseout=\"this.src=\'../_layouts/15/Daikin.Application/Assets/Non Commercial/Icon " +
+                    "Daikin Nintex-24.png\';\" width=\"90px\"  class=\"mt-1\">\r\n                <div class=" +
+                    "\"submenu-title\">QCF</div>\r\n              </a>\r\n            </li>\r\n            <l" +
+                    "i class=\"submenu-col\">\r\n              <a href=\"https://sp3.daikin.co.id:8443/_la" +
+                    "youts/15/Daikin.WebApps/Master/Display.aspx?module=M016\">\r\n                <img " +
+                    "src=\"../_layouts/15/Daikin.Application/Assets/Non Commercial/Icon Daikin Nintex-" +
+                    "25.png\"\r\n            onmouseover=\"this.src=\'../_layouts/15/Daikin.Application/As" +
+                    "sets/Non Commercial/gif/Icon Daikin Nintex-25.gif\'\" \r\n            onmouseout=\"th" +
+                    "is.src=\'../_layouts/15/Daikin.Application/Assets/Non Commercial/Icon Daikin Nint" +
+                    "ex-25.png\';\" width=\"90px\"  class=\"mt-1\">\r\n                <div class=\"submenu-ti" +
+                    "tle\">Purchase Order</div>\r\n              </a>\r\n            </li>\r\n            <l" +
+                    "i class=\"submenu-col\">\r\n              <a href=\"https://sp3.daikin.co.id:8443/_La" +
+                    "youts/15/Daikin.WebApps/NonCommercials/List.aspx\">\r\n                <img src=\".." +
+                    "/_layouts/15/Daikin.Application/Assets/Non Commercial/Icon Daikin Nintex-26.png\"" +
+                    "\r\n            onmouseover=\"this.src=\'../_layouts/15/Daikin.Application/Assets/No" +
+                    "n Commercial/gif/Icon Daikin Nintex-26.gif\'\" \r\n            onmouseout=\"this.src=" +
+                    "\'../_layouts/15/Daikin.Application/Assets/Non Commercial/Icon Daikin Nintex-26.p" +
+                    "ng\';\" width=\"90px\"  class=\"mt-1\">\r\n                <div class=\"submenu-title\">PO" +
+                    " Release</div>\r\n              </a>\r\n            </li>\r\n            <li class=\"su" +
+                    "bmenu-col\">\r\n              <a href=\"https://sp3.daikin.co.id:8443/_Layouts/15/Da" +
+                    "ikin.WebApps/NonCommercials/List.aspx\">\r\n                <img src=\"../_layouts/1" +
+                    "5/Daikin.Application/Assets/Non Commercial/Icon Daikin Nintex-27.png\"\r\n         " +
+                    "   onmouseover=\"this.src=\'../_layouts/15/Daikin.Application/Assets/Non Commercia" +
+                    "l/gif/Icon Daikin Nintex-27.gif\'\" \r\n            onmouseout=\"this.src=\'../_layout" +
+                    "s/15/Daikin.Application/Assets/Non Commercial/Icon Daikin Nintex-27.png\';\" width" +
+                    "=\"90px\"  class=\"mt-1\">\r\n                <div class=\"submenu-title\">Non Commercia" +
+                    "l List</div>\r\n              </a>\r\n            </li>\r\n          </ul>\r\n        </" +
+                    "li>\r\n\r\n        <li class=\"first-level right\">\r\n          <img src=\"../_layouts/1" +
+                    "5/Daikin.Application/Assets/Finance Payment/Icon Daikin Nintex-01.png\"\r\n        " +
+                    "    onmouseover=\"this.src=\'../_layouts/15/Daikin.Application/Assets/Finance Paym" +
+                    "ent/gif/Icon Daikin Nintex-01.gif\'\" \r\n            onmouseout=\"this.src=\'../_layo" +
+                    "uts/15/Daikin.Application/Assets/Finance Payment/Icon Daikin Nintex-01.png\';\" wi" +
+                    "dth=\"90px\" class=\"mt-1\">\r\n          <span class=\"mb-2\">Payment Menu</span>\r\n    " +
+                    "      <ul class=\"submenu\">\r\n            <li class=\"submenu-col\">\r\n              " +
+                    "<a href=\"https://sp3.daikin.co.id:8443/_layouts/15/Daikin.WebApps/FinanceMenu/Li" +
+                    "st.aspx\">\r\n                <img src=\"../_layouts/15/Daikin.Application/Assets/Fi" +
+                    "nance Payment/Icon Daikin Nintex-02.png\"\r\n            onmouseover=\"this.src=\'../" +
+                    "_layouts/15/Daikin.Application/Assets/Finance Payment/gif/Icon Daikin Nintex-02." +
+                    "gif\'\" \r\n            onmouseout=\"this.src=\'../_layouts/15/Daikin.Application/Asse" +
+                    "ts/Finance Payment/Icon Daikin Nintex-02.png\';\" width=\"90px\" class=\"mt-1\">\r\n    " +
+                    "            <div class=\"submenu-title\">Finance Payment</div>\r\n              </a>" +
+                    "\r\n            </li>\r\n            <li class=\"submenu-col\">\r\n              <a href" +
+                    "=\"https://sp3.daikin.co.id:8443/_layouts/15/Daikin.WebApps/FinanceMenu/List.aspx" +
+                    "\">\r\n                <img src=\"../_layouts/15/Daikin.Application/Assets/Finance P" +
+                    "ayment/Icon Daikin Nintex-03.png\"\r\n            onmouseover=\"this.src=\'../_layout" +
+                    "s/15/Daikin.Application/Assets/Finance Payment/gif/Icon Daikin Nintex-03.gif\'\" \r" +
+                    "\n            onmouseout=\"this.src=\'../_layouts/15/Daikin.Application/Assets/Fina" +
+                    "nce Payment/Icon Daikin Nintex-03.png\';\" width=\"90px\" class=\"mt-1\">\r\n           " +
+                    "     <div class=\"submenu-title\">Finance Confirmation</div>\r\n              </a>\r\n" +
+                    "            </li>\r\n            <li class=\"submenu-col\">\r\n              <a href=\"" +
+                    "https://sp3.daikin.co.id:8443/_layouts/15/Daikin.WebApps/FinanceMenu/List.aspx\">" +
+                    "\r\n                <img src=\"../_layouts/15/Daikin.Application/Assets/Finance Pay" +
+                    "ment/Icon Daikin Nintex-04.png\"\r\n            onmouseover=\"this.src=\'../_layouts/" +
+                    "15/Daikin.Application/Assets/Finance Payment/gif/Icon Daikin Nintex-04.gif\'\" \r\n " +
+                    "           onmouseout=\"this.src=\'../_layouts/15/Daikin.Application/Assets/Financ" +
+                    "e Payment/Icon Daikin Nintex-04.png\';\" width=\"90px\" class=\"mt-1\">\r\n             " +
+                    "   <div class=\"submenu-title\">Schedule Payment</div>\r\n              </a>\r\n      " +
+                    "      </li>\r\n          </ul>\r\n        </li>\r\n\r\n      </ul>\r\n    </nav>\r\n</div>\r\n" +
+                    "");
         }
         
         [GeneratedCodeAttribute("Microsoft.VisualStudio.SharePoint.ProjectExtensions.CodeGenerators.SharePointWebP" +

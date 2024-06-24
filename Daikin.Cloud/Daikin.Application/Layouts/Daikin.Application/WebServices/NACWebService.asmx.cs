@@ -318,11 +318,12 @@ namespace Daikin.Application.Layouts.WebServices {
                 listItem["Author"] = currentLogin;
 
                 string vendorName = "";
-                if (ListName == "Purchase Request GA IT")
+                if (ListName == "Purchase Request GA IT" || ListName == "Purchase Request MKT")
                 {
                     vendorName = "";
 
-                } else
+                }
+                else
                 {
                     vendorName = (String)listItem["Vendor_x0020_Name"];
                 }
@@ -584,6 +585,384 @@ namespace Daikin.Application.Layouts.WebServices {
                 throw ex;
             }
         }
+
+
+        [WebMethod]
+        public string SaveUpdateNonCommercials(string ListName, int ListItemID, int isMarketingTable)
+        {
+
+            //string form_status = "";
+            //int ID = 0;
+
+            string fullQuery = string.Empty;
+            int lastloop = 0;
+            string lastcol = "";
+            string tblType = "";
+            int header_id = 0;
+            string actionType = "";
+
+            // temp var utk query Details yg sedang dijalankan
+            var detailQuery = "";
+            try
+            {
+                SPWeb web = SPContext.Current.Web;
+                SPList list = web.Lists[ListName];
+                web.AllowUnsafeUpdates = true;
+
+                SPListItem listItem = list.GetItemById(ListItemID);
+
+                DataTable dt = func.GetMappingAttributes(ListName);
+                DataTable dtAttrDetails = func.GetMappingAttributeDetails(ListName);
+                DataTable dtAttrDetailsMarketing = func.GetMappingAttributeDetailsNonCom(ListName, isMarketingTable);
+
+                //get form status && Approval Status
+                string formStatus = (String)listItem["Form_x0020_Status"];
+                string approvalStatus = (String)listItem["Approval_x0020_Status"];
+
+                string currentLogin = Utility.GetSPUser(listItem, "Created By").LoginName;
+                string currentLoginName = Utility.GetSPUser(listItem, "Created By").Name;
+
+                listItem["Author"] = currentLogin;
+
+                string vendorName = "";
+
+
+                string sql = string.Empty;
+                List<string> values = new List<string>();
+
+                int i = 0;
+                tblType = "Table Header";
+                if ((formStatus == "Start" || formStatus == "Draft") && (approvalStatus == "" || approvalStatus == null))
+                {
+                    actionType = "ItemAdded";
+                    foreach (DataRow row in dt.Rows)
+                    {
+                        lastloop = i;
+                        lastcol = Utility.GetStringValue(row, "Sharepoint_Column_Name");
+
+                        int SPColumnType = Utility.GetIntValue(row, "Sharepoint_Column_Type");
+                        if (i == 0)
+                        {
+                            string SQLTableName = Utility.GetStringValue(row, "Table_Header");
+                            sql = "insert into " + SQLTableName;
+                            sql += "(" + Utility.GetStringValue(row, "Database_Column_Name");
+                        }
+                        else
+                        {
+                            sql += "," + Utility.GetStringValue(row, "Database_Column_Name");
+                        }
+
+                        values.Add(Utility.getColumnValue(SPColumnType, row, listItem));
+
+                        i++;
+                    }
+
+                    sql += ", Approval_Status";
+                    if (formStatus == "Start")
+                    {
+                        values.Add("2");
+                    }
+                    else if (formStatus == "Draft")
+                    {
+                        values.Add("8");
+                    }
+
+                    sql += ", PIC_Team";
+                    values.Add("'" + currentLogin + "'");
+
+                    sql += ")";
+
+                    string combineValues = string.Join(",", values);
+
+                    fullQuery = sql + " OUTPUT inserted.ID VALUES (" + combineValues + ")";
+                }
+                else
+                {
+                    actionType = "ItemUpdated";
+                    foreach (DataRow row in dt.Rows)
+                    {
+                        lastloop = i;
+                        lastcol = Utility.GetStringValue(row, "Sharepoint_Column_Name");
+
+                        int SPColumnType = Utility.GetIntValue(row, "Sharepoint_Column_Type");
+                        if (i == 0)
+                        {
+                            string SQLTableName = Utility.GetStringValue(row, "Table_Header");
+                            sql = "update " + SQLTableName;
+                            sql += " set " + Utility.GetStringValue(row, "Database_Column_Name") + "=" + Utility.getColumnValue(SPColumnType, row, listItem);
+                        }
+                        else
+                        {
+                            sql += ", " + Utility.GetStringValue(row, "Database_Column_Name") + "=" + Utility.getColumnValue(SPColumnType, row, listItem);
+                        }
+
+                        i++;
+                    }
+
+
+                    fullQuery = sql + " OUTPUT inserted.ID WHERE Item_ID = " + ListItemID + " And Is_New = 1";
+                }
+
+                detailQuery = fullQuery;
+
+                lastloop = 0;
+                tblType = "Execute Query Header";
+                if (i > 0)
+                {
+                    header_id = func.ExecQueryWithReturnID(fullQuery);
+                }
+
+                #region Save XMl Repeationg Section to Table Details
+                tblType = "Generating Query Detail";
+                i = 0;
+                if (dtAttrDetails.Rows.Count > 0)
+                {
+                    DataView view = new DataView(dtAttrDetails);
+                    DataTable distinctValues = view.ToTable(true, "Sharepoint_Column", "Database_Column", "Table_Detail"); //distint berdasarkan SPColumnName & TableName
+                    DataTable dtAttrDetailsFilter = dtAttrDetails.Clone(); //clone table distint, nnti buat store data specific DetailCode
+
+                    DefaultAttrModel attr = new DefaultAttrModel();
+                    attr.code = listItem["Title"].ToString();
+                    attr.item_id = listItem.ID;
+                    attr.TableName = Utility.GetStringValue(distinctValues.Rows[1], "Table_Detail");
+                    attr.SPColumnName = "Details";
+                    attr.XMLString = listItem["Details"].ToString();
+
+                    // dia ngematching di table mapping/filter berdasarkan defined data (TableName, SPColumnname)
+                    DataRow[] matchingRows = dtAttrDetails.Select();
+                    dtAttrDetailsFilter.Clear();
+
+                    if (!dtAttrDetails.Columns.Contains("ID"))
+                    {
+                        dtAttrDetailsFilter.Rows.Add("", "ID", "ID");
+                    }
+
+                    if (!dtAttrDetails.Columns.Contains("Header_ID"))
+                    {
+                        dtAttrDetailsFilter.Rows.Add("", "Header_ID", "Header_ID");
+                    }
+
+                    //dtAttrDetailsFilter.
+                    foreach (DataRow matchingRow in matchingRows)
+                    {
+                        // dimasukkin ke cloning table di atas, jd isi cloning table itu sama kaya table mappingan cuman udh filtern
+                        dtAttrDetailsFilter.ImportRow(matchingRow);
+                    }
+
+                    XElement root = XElement.Parse(attr.XMLString);
+                    foreach (var item in root.Descendants("Item"))
+                    {
+                        if (XMLManager.GetValue(item, "ID") == "NOT EXISTS")
+                        {
+                            XMLManager.AddAttribute(item, "ID", "");
+                        }
+
+                        if (XMLManager.GetValue(item, "Header_ID") == "NOT EXISTS")
+                        {
+                            XMLManager.AddAttribute(item, "Header_ID", header_id.ToString());
+                        }
+
+                        if (string.IsNullOrEmpty(XMLManager.GetValue(item, "ID")))
+                        {
+                            item.Element("ID").Value = Guid.NewGuid().ToString();
+                        }
+                    }
+
+                    attr.XMLString = root.ToString();
+                    List<string> listQueryDetails = XMLManager.ConvertDataTableToSQL(dtAttrDetailsFilter, attr, vendorName);
+                    detailQuery = "DELETE " + attr.TableName + " WHERE Header_ID = " + header_id.ToString();
+                    func.ExecQuery(detailQuery);
+
+                    tblType = "Executing Query Detail";
+                    foreach (string query in listQueryDetails)
+                    {
+                        lastloop = i;
+                        detailQuery = query;
+                        fullQuery = query; //Save Log
+                        func.ExecQuery(query);
+
+                        i++;
+                        //perlu create log untuk simpen row detail mana yg fail 
+                    }
+                    detailQuery = "";
+                }
+
+                #endregion
+
+                #region Save XMl Repeationg Section to Table Details Marketing
+                tblType = "Generating Query Detail Marketing";
+                i = 0;
+                if (dtAttrDetailsMarketing.Rows.Count > 0)
+                {
+                    DataView view = new DataView(dtAttrDetailsMarketing);
+                    DataTable distinctValues = view.ToTable(true, "Sharepoint_Column", "Database_Column", "Table_Detail"); //distint berdasarkan SPColumnName & TableName
+                    DataTable dtAttrDetailsMKTFilter = dtAttrDetailsMarketing.Clone(); //clone table distint, nnti buat store data specific DetailCode
+
+                    DefaultAttrModel attr = new DefaultAttrModel();
+                    attr.code = listItem["Title"].ToString();
+                    attr.item_id = listItem.ID;
+                    attr.TableName = Utility.GetStringValue(distinctValues.Rows[1], "Table_Detail");
+                    attr.SPColumnName = "MKT Details";
+                    attr.XMLString = listItem["MKT Details"].ToString();
+
+                    // dia ngematching di table mapping/filter berdasarkan defined data (TableName, SPColumnname)
+                    DataRow[] matchingRows = dtAttrDetailsMarketing.Select();
+                    dtAttrDetailsMKTFilter.Clear();
+
+                    if (!dtAttrDetailsMarketing.Columns.Contains("ID"))
+                    {
+                        dtAttrDetailsMKTFilter.Rows.Add("", "ID", "ID");
+                    }
+
+                    if (!dtAttrDetailsMarketing.Columns.Contains("Header_ID"))
+                    {
+                        dtAttrDetailsMKTFilter.Rows.Add("", "Header_ID", "Header_ID");
+                    }
+
+                    //dtAttrDetailsFilter.
+                    foreach (DataRow matchingRow in matchingRows)
+                    {
+                        // dimasukkin ke cloning table di atas, jd isi cloning table itu sama kaya table mappingan cuman udh filtern
+                        dtAttrDetailsMKTFilter.ImportRow(matchingRow);
+                    }
+
+                    XElement root = XElement.Parse(attr.XMLString);
+                    foreach (var item in root.Descendants("Item"))
+                    {
+                        if (XMLManager.GetValue(item, "ID") == "NOT EXISTS")
+                        {
+                            XMLManager.AddAttribute(item, "ID", "");
+                        }
+
+                        if (XMLManager.GetValue(item, "Header_ID") == "NOT EXISTS")
+                        {
+                            XMLManager.AddAttribute(item, "Header_ID", header_id.ToString());
+                        }
+
+                        if (string.IsNullOrEmpty(XMLManager.GetValue(item, "ID")))
+                        {
+                            item.Element("ID").Value = Guid.NewGuid().ToString();
+                        }
+                    }
+
+                    attr.XMLString = root.ToString();
+                    List<string> listQueryDetails = XMLManager.ConvertDataTableToSQL(dtAttrDetailsMKTFilter, attr, vendorName);
+                    detailQuery = "DELETE " + attr.TableName + " WHERE Header_ID = " + header_id.ToString();
+                    func.ExecQuery(detailQuery);
+
+                    tblType = "Executing Query Detail";
+                    foreach (string query in listQueryDetails)
+                    {
+                        lastloop = i;
+                        detailQuery = query;
+                        fullQuery = query; //Save Log
+                        func.ExecQuery(query);
+
+                        i++;
+                        //perlu create log untuk simpen row detail mana yg fail 
+                    }
+                    detailQuery = "";
+                }
+
+                #endregion
+
+                #region InsertAutoCodeBatch
+                if (formStatus == "Start" && (approvalStatus == "" || approvalStatus == null || approvalStatus == "0"))
+                {
+                    func.AutoCodeBatch(ListName, ListItemID, header_id);
+                }
+                else if (formStatus == "Start")
+                {
+                    #region Start Workflow
+
+                    var Module_Code = func.GetModuleCode(ListName);
+
+                    StartData startData = new StartData();
+                    startData.se_headerid = (int)ListItemID;
+                    startData.se_tablename = Module_Code;
+
+                    NWCParamModel nwcParamModel = new NWCParamModel();
+                    nwcParamModel.startData = startData;
+                    //string token = Aprroval.GetToken();
+                    NintexWorkflowCloud nwc = new NintexWorkflowCloud();
+                    nwc.url = "https://au.nintex.io/workflows/v1/designs/8a6eb64d-43b7-41f8-8ef8-ee7e5c90b2a4/instances";
+                    //nwc.url = "https://daikin.workflowcloud.com/api/v1/workflow/published/8a6eb64d-43b7-41f8-8ef8-ee7e5c90b2a4/instances?token=AMdaBAo6P3AEmS0pJ9ZAqw8l2Ieq3OjSMhTs8g0FJfYE6Vi8ztkqTyrsWQD1VERi9ycmUz";
+                    nwc.param = nwcParamModel;
+
+                    //StartWorkflowBySystemAccount(nwc);
+                    Task.Run(async () => { await new Aprroval().StartNWC(nwc); }).Wait();
+                    #endregion
+
+                    func.InsertApprovalLog(ListName, ListItemID, 19, currentLogin, currentLoginName, "0", "");
+                }
+                #endregion
+
+                try
+                {
+                    SPListItem UpdateList = list.GetItemById(ListItemID);
+
+                    if (formStatus != "Draft" && formStatus != "Revise" && formStatus != "Reject")
+                    {
+                        UpdateList["Form_x0020_Status"] = "Workflow";
+                        UpdateList.Update();
+
+                        web.AllowUnsafeUpdates = false;
+                    }
+                    else if (formStatus == "Draft")
+                    {
+                        UpdateList["Approval_x0020_Status"] = "0";
+                        UpdateList.Update();
+
+                        web.AllowUnsafeUpdates = false;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    #region Catch Log Errors
+                    var inner = ex.InnerException;
+                    LogModel log = new LogModel();
+                    log.EventName = actionType;
+                    log.ListItemId = ListItemID;
+                    log.ListName = ListName;
+                    log.SysMessage = ex.GetType().Name + " : " + ex.Message + " | Error Occurred at Updating Form Status Column";
+                    log.CompiledQuery = !string.IsNullOrWhiteSpace(detailQuery) ? detailQuery : fullQuery;
+
+                    func.InsertLog(log);
+                    return new JavaScriptSerializer().Serialize(log);
+
+                    #endregion
+                }
+
+
+                var successLog = new LogModel()
+                {
+                    EventName = actionType,
+                    ListItemId = ListItemID,
+                    ListName = ListName,
+                    SysMessage = actionType == "ItemAdded" ? ("Insert data success" + ((dtAttrDetails.Rows.Count > 0) ? ", with details." : ".")) : "Update data success",
+                    CompiledQuery = ""
+                };
+                func.InsertLog(successLog);
+
+                return new JavaScriptSerializer().Serialize(successLog);
+            }
+            catch (Exception ex)
+            {
+                #region Log EventReceivers
+                var inner = ex.InnerException;
+                LogModel log = new LogModel();
+                log.EventName = actionType;
+                log.ListItemId = ListItemID;
+                log.ListName = ListName;
+                log.SysMessage = ex.GetType().Name + " : " + ex.Message + " | Stopped at " + (tblType == "Table Header" ? ("column " + lastcol + " at ") : "") + tblType + " (loop: " + lastloop + ")";
+                log.CompiledQuery = !string.IsNullOrWhiteSpace(detailQuery) ? detailQuery : fullQuery;
+
+                func.InsertLog(log);
+                #endregion
+                throw ex;
+            }
+        }
+
 
         [WebMethod]
         public string ApproveRequest(string approvalValue, string ListName, int ListItemID, string comments)
