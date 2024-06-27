@@ -372,6 +372,7 @@ namespace Daikin.JobSchedulersLogic.Controller
                     item["Tax Invoice No"] = h.Tax_Invoice_No;
                     //item["Form Type"] = "SUBCON";
                     item["Nintex No"] = h.Form_No;
+                    item["PO Number Sales Force"] = h.PO_Number_Sales_Force;
 
                     item["Details"] = xml;
                     //item["Mandatory Attachment"] = xml_rs_atc_mandatory;

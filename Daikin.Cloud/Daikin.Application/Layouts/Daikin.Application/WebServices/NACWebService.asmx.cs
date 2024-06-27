@@ -325,7 +325,8 @@ namespace Daikin.Application.Layouts.WebServices {
                 }
                 else
                 {
-                    vendorName = (String)listItem["Vendor_x0020_Name"];
+                    //vendorName = (String)listItem["Vendor_x0020_Name"];
+                    vendorName = "";
                 }
 
                 string sql = string.Empty;

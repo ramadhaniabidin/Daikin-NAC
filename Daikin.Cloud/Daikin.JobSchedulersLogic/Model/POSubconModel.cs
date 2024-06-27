@@ -71,6 +71,7 @@ namespace Daikin.JobSchedulersLogic.Model
         public string Subcon_Category_Name { get; set; }
         public string Posting_Date { get; set; }
         public string Tax_Invoice_No { get; set; }
+        public string PO_Number_Sales_Force { get; set; }
     }
 
     public class VendorSubconModel
