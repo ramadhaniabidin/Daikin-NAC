@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Daikin.BusinessLogics.Common.Model;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
@@ -70,6 +71,44 @@ namespace Daikin.BusinessLogics.Common
             catch (Exception ex)
             {
                 throw ex;
+            }
+        }
+
+        public async Task NonCommercial_StartWorkflow(int Item_ID, int Header_ID, string Module_Code, string List_Name)
+        {
+            try
+            {
+                NintexWorkflowCloud nwc = new NintexWorkflowCloud();
+                nwc.param = new NWCParamModel();
+                nwc.param.startData = new StartData();
+                nwc.param.startData.se_itemid = Item_ID;
+                nwc.param.startData.se_headerid = Header_ID;
+                nwc.param.startData.se_modulecode = Module_Code;
+                nwc.param.startData.se_listname = List_Name;
+
+                nwc.url = System.Configuration.ConfigurationManager.AppSettings["NonCommWokrflowURL"].ToString();
+                string token = GetToken();
+                string requestBody = new JavaScriptSerializer().Serialize(nwc.param);
+                HttpClient client = new HttpClient();
+                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                client.BaseAddress = new Uri(nwc.url);
+
+                client.DefaultRequestHeaders
+                    .Accept
+                    .Add(new MediaTypeWithQualityHeaderValue("application/json"));
+                HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, nwc.url);
+                request.Content = new StringContent(requestBody, Encoding.UTF8, "application/json");
+                using (var response = await client.SendAsync(request))
+                {
+                    response.EnsureSuccessStatusCode();
+                    var result = await response.Content.ReadAsStringAsync();
+                    //return result; //instance guid
+                }
+                Console.WriteLine("Trigger workflow success");
+            }
+            catch(Exception ex)
+            {
+                Console.WriteLine(ex.Message);
             }
         }
 

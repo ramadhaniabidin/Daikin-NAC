@@ -74,8 +74,17 @@ namespace Daikin.JobSchedulers
                     new JobSchedulersLogic.Controller.SAPSubconController().SaveAttachmentPOSubcon("8400007377", 57);
                 }
 
+                #region NON COMMERCIAL
+                else if(F_Code == "18") // Read Feedback SAP PO Release
+                {
+                    new BusinessLogics.Apps.NonCommercials.Controller.SAPController().ReadFeedbackPORelease("17");
+                    WriteToFile(DateTime.Now.ToString("dd MMM yyyy HH:mm:ss tt") + " - Successfully Read Feedback SAP PO Release");
+                }
+                #endregion
+
+
                 #region COMMERCIAL SUBCON
-                else if(F_Code == "6")
+                else if (F_Code == "6")
                 {
                     //PO Subcon Vendor Data
                     new SAPController().ReadSAPVendorData("12");

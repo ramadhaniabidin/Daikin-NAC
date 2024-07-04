@@ -159,16 +159,33 @@
 
                         <td bgcolor="{{i.colorCode}}" ng-show="Param.Module.Code == 'M014'"><a ng-href="/_Layouts/15/Daikin.WebApps/NonCommercials/Contract.aspx?ID={{i.Form_No}}" target="_blank">{{i.Form_No}}</a></td>
                         <td bgcolor="{{i.colorCode}}" ng-show="['M015','M016','M017','M018'].indexOf(Param.Module.Code)>=0">
-                            <a ng-show="['1','2','6','7','4','10'].indexOf(i.Approval_Status) >= 0 && i.Procurement_Department.includes('General Affair') " ng-href="/Lists/QCF GA IT/DispForm.aspx?ID={{i.Item_ID}}" target="_blank">{{i.Form_No}}</a>
-                            <a ng-show="['1','2','6','7','4','10'].indexOf(i.Approval_Status) >= 0 && !(i.Procurement_Department.includes('General Affair')) " ng-href="/Lists/QCF MKT/DispForm.aspx?ID={{i.Item_ID}}" target="_blank">{{i.Form_No}}</a>
+                            <%--QCF Module--%>
+                            <a ng-show="['1','2','6','7','4','10','19'].indexOf(i.Approval_Status) >= 0 && i.Procurement_Department.includes('General Affair') && Param.Module.Code == 'M017'" ng-href="/Lists/QCF GA IT/DispForm.aspx?ID={{i.Item_ID}}" target="_blank">{{i.Form_No}}</a>
+                            <a ng-show="['1','2','6','7','4','10','19'].indexOf(i.Approval_Status) >= 0 && !(i.Procurement_Department.includes('General Affair')) && Param.Module.Code == 'M017'" ng-href="/Lists/QCF MKT/DispForm.aspx?ID={{i.Item_ID}}" target="_blank">{{i.Form_No}}</a>
+                            <%--End region--%>
+
+                            <%--Purchase Request--%>
+                            <a ng-show="['1','2','6','7','4','10','19'].indexOf(i.Approval_Status) >= 0 && i.Procurement_Department.includes('General Affair') && Param.Module.Code == 'M016'" ng-href="/Lists/Purchase Request GA IT/DispForm.aspx?ID={{i.Item_ID}}" target="_blank">{{i.Form_No}}</a>
+                            <a ng-show="['1','2','6','7','4','10','19'].indexOf(i.Approval_Status) >= 0 && !(i.Procurement_Department.includes('General Affair')) && Param.Module.Code == 'M016'" ng-href="/Lists/Purchase Request GA IT/DispForm.aspx?ID={{i.Item_ID}}" target="_blank">{{i.Form_No}}</a>
+                            <%--End region--%>
+
+                            <%--PO GA IT--%>
+                            <a ng-show="['1','2','6','7','4','10','19'].indexOf(i.Approval_Status) >= 0 && Param.Module.Code == 'M015'" ng-href="/Lists/PO GA IT/DispForm.aspx?ID={{i.Item_ID}}" target="_blank">{{i.Form_No}}</a>
+                            <%--End region--%>
 
                             <a ng-show="['3','5'].indexOf(i.Approval_Status)>=0" ng-href="https://sp3.daikin.co.id:8443/Lists/Non%20Commercials/EditForm.aspx?ID={{i.Item_ID}}" target="_blank">{{i.Form_No}}</a>
                             <a ng-show="['8'].indexOf(i.Approval_Status)>=0 && ['M016'].indexOf(Param.Module.Code)>=0" ng-href="https://sp3.daikin.co.id:8443/Lists/Non%20Commercials/EditForm.aspx?ID={{i.Item_ID}}" target="_blank">DRAFT</a>
                         </td>
                         <td bgcolor="{{i.colorCode}}" ng-show="Param.Module.Code == 'M020'"><a ng-href="/_Layouts/15/Daikin.WebApps/NonCommercials/POContract.aspx?ID={{i.Form_No}}" target="_blank">{{i.Form_No}}</a></td>
 
-                        <td bgcolor="{{i.colorCode}}" ng-show="Param.Module.Code == 'M015'"><a ng-href="/Lists/Non Commercials/DispForm.aspx?ID={{i.PR_Item_ID}}" target="_blank">{{i.PR_No}}</a></td>
-                        <td bgcolor="{{i.colorCode}}" ng-show="Param.Module.Code == 'M015'"><a ng-href="/Lists/Non Commercials/DispForm.aspx?ID={{i.QCF_Item_ID}}" target="_blank">{{i.QCF_No}}</a></td>
+                        <td bgcolor="{{i.colorCode}}" ng-show="Param.Module.Code == 'M015'">
+                            <a ng-show="i.Procurement_Department.includes('General Affair')" ng-href="/Lists/Purchase Request GA IT/DispForm.aspx?ID={{i.PR_Item_ID}}" target="_blank">{{i.PR_No}}</a>
+                            <a ng-show="!(i.Procurement_Department.includes('General Affair'))" ng-href="/Lists/Purchase Request MKT/DispForm.aspx?ID={{i.PR_Item_ID}}" target="_blank">{{i.PR_No}}</a>
+                        </td>
+                        <td bgcolor="{{i.colorCode}}" ng-show="Param.Module.Code == 'M015'">
+                            <a ng-show="i.Procurement_Department.includes('General Affair')" ng-href="/Lists/QCF GA IT/DispForm.aspx?ID={{i.QCF_Item_ID}}" target="_blank">{{i.QCF_No}}</a>
+                            <a ng-show="!(i.Procurement_Department.includes('General Affair'))" ng-href="/Lists/QCF MKT/DispForm.aspx?ID={{i.QCF_Item_ID}}" target="_blank">{{i.QCF_No}}</a>
+                        </td>
                         <td bgcolor="{{i.colorCode}}" ng-show="['M015','M020', 'M018'].indexOf(Param.Module.Code)>=0"><a ng-href="{{i.DigiSign}}" target="_blank">{{i.Purchasing_Document}}</a></td>
 
                         <td bgcolor="{{i.colorCode}}" ng-show="Param.Module.Code == 'M016'"><a ng-href="/Lists/Non Commercials/DispForm.aspx?ID={{i.QCF_Item_ID}}" target="_blank">{{i.QCF_No}}</a></td>

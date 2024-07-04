@@ -74,6 +74,8 @@
     <Compile Include="Apps\NonCommercials\Controller\ContractController.cs" />
     <Compile Include="Apps\NonCommercials\Controller\POContractController.cs" />
     <Compile Include="Apps\NonCommercials\Controller\ListController.cs" />
+    <Compile Include="Apps\NonCommercials\Controller\POReleaseController.cs" />
+    <Compile Include="Apps\NonCommercials\Controller\SAPController.cs" />
     <Compile Include="Apps\NonCommercials\Model\POContractModel.cs" />
     <Compile Include="Apps\NonCommercials\Model\ContractModel.cs" />
     <Compile Include="Apps\PendingTask\Controller\PendingTaskController.cs" />
@@ -94,6 +96,7 @@
     <Compile Include="Common\Model\NACWebServiceModel.cs" />
     <Compile Include="Common\Model\OptionModel.cs" />
     <Compile Include="Common\Model\PopListModel.cs" />
+    <Compile Include="Common\Model\ProgramModel.cs" />
     <Compile Include="Common\Model\SAPBatchModel.cs" />
     <Compile Include="Common\NintexCloudManager.cs" />
     <Compile Include="Common\NintexManager.cs" />

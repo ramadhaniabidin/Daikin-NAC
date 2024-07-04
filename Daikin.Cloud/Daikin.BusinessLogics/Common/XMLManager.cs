@@ -116,7 +116,7 @@ namespace Daikin.BusinessLogics.Common
 
 
                 }
-
+                Console.WriteLine(listQuery);
 
                 return listQuery;
             }
