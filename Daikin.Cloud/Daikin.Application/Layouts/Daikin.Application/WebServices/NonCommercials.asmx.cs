@@ -239,5 +239,114 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
                 return new JavaScriptSerializer().Serialize(result);
             }
         }
+
+        [WebMethod]
+        public string POWithContractGetData()
+        {
+            try
+            {
+                var UserProcDepts = cc.GetMasterUserProcDept();
+
+                OptionModel contractdata = new OptionModel();
+                contractdata.Code = "";
+                contractdata.Name = "Please Select";
+                contractdata.Selected = true;
+                var ContractUserProcDepts = pocc.GetContractUserProcDepts();
+                ContractUserProcDepts.Insert(0, contractdata);
+
+                string CurrentLoginName = SPContext.Current.Web.CurrentUser.Name;
+                string CurrentLoginEmail = SPContext.Current.Web.CurrentUser.Email;
+
+                var result = new
+                {
+                    ProcessSuccess = true,
+                    InfoMessage = "OK",
+
+                    CurrentLoginName = CurrentLoginName,
+                    CurrentLoginEmail = CurrentLoginEmail,
+                    UserProcDepts = UserProcDepts,
+                    ContractUserProcDepts = ContractUserProcDepts,
+                };
+                return new JavaScriptSerializer().Serialize(result);
+
+            }
+            catch (Exception ex)
+            {
+                var result = new
+                {
+                    ProcessSuccess = false,
+                    InfoMessage = ex.Message,
+                };
+                return new JavaScriptSerializer().Serialize(result);
+            }
+        }
+
+        [WebMethod]
+        public string POWithContractGetVendor(string ProcurementDepartment)
+        {
+            try
+            {
+                OptionModel data = new OptionModel();
+                data.Code = "";
+                data.Name = "Please Select";
+                data.Selected = true;
+
+                var Vendors = pocc.GetVendor(ProcurementDepartment);
+                Vendors.Insert(0, data);
+
+                var result = new
+                {
+                    ProcessSuccess = true,
+                    InfoMessage = "OK",
+
+                    Vendors = Vendors,
+                };
+                return new JavaScriptSerializer().Serialize(result);
+
+            }
+            catch (Exception ex)
+            {
+                var result = new
+                {
+                    ProcessSuccess = false,
+                    InfoMessage = ex.Message,
+                };
+                return new JavaScriptSerializer().Serialize(result);
+            }
+        }
+
+        [WebMethod]
+        public string POWithContractGetMarketingCategory()
+        {
+            try
+            {
+                OptionModel data = new OptionModel();
+                data.Code = "";
+                data.Name = "Please Select";
+                data.Selected = true;
+
+                var MarketingCategories = pocc.GetMarketingCategories();
+                MarketingCategories.Insert(0, data);
+
+                var result = new
+                {
+                    ProcessSuccess = true,
+                    InfoMessage = "OK",
+
+                    MarketingCategories = MarketingCategories,
+                };
+                return new JavaScriptSerializer().Serialize(result);
+
+            }
+            catch (Exception ex)
+            {
+                var result = new
+                {
+                    ProcessSuccess = false,
+                    InfoMessage = ex.Message,
+                };
+                return new JavaScriptSerializer().Serialize(result);
+            }
+        }
     }
 }

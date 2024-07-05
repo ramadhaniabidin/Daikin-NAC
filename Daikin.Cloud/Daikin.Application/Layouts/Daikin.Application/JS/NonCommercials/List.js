@@ -527,13 +527,13 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
                 proc.then(function (response) {
                     var data = JSON.parse(response.data.d);
                     if (data.ProcessSuccess) {
-                        //console.log(data);
+                        console.log(data);
 
                         var objIndex = data.ProcDept.findIndex(o => o.Code == $scope.Param.Module.Code);
                         if (objIndex !== -1) {
                             location.href = data.ProcDept[objIndex].Module_Url;
                         }
-                        //console.log(data.ProcDept[objIndex].Module_Url);
+                        console.log(data.ProcDept[objIndex].Module_Url);
                     } else {
                         alert(data.InfoMessage);
                     }

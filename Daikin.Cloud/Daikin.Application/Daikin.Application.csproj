@@ -119,12 +119,26 @@
     <Compile Include="Layouts\Daikin.Application\Modules\PendingTask\ReportApprovalList.aspx.designer.cs">
       <DependentUpon>ReportApprovalList.aspx.cs</DependentUpon>
     </Compile>
+    <Compile Include="Layouts\Daikin.Application\NonCommercials\Contract.aspx.cs">
+      <DependentUpon>Contract.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Layouts\Daikin.Application\NonCommercials\Contract.aspx.designer.cs">
+      <DependentUpon>Contract.aspx.cs</DependentUpon>
+    </Compile>
     <Compile Include="Layouts\Daikin.Application\NonCommercials\List.aspx.cs">
       <DependentUpon>List.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="Layouts\Daikin.Application\NonCommercials\List.aspx.designer.cs">
       <DependentUpon>List.aspx.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Layouts\Daikin.Application\NonCommercials\POContract.aspx.cs">
+      <DependentUpon>POContract.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Layouts\Daikin.Application\NonCommercials\POContract.aspx.designer.cs">
+      <DependentUpon>POContract.aspx.cs</DependentUpon>
     </Compile>
     <Compile Include="Layouts\Daikin.Application\NonCommercials\Testing.aspx.cs">
       <DependentUpon>Testing.aspx</DependentUpon>
@@ -360,6 +374,7 @@
     <Content Include="Layouts\Daikin.Application\JS\Modules\ReportApprovalList.js" />
     <Content Include="Layouts\Daikin.Application\JS\Modules\UnloadingFee.js" />
     <Content Include="Layouts\Daikin.Application\JS\NonCommercials\List.js" />
+    <Content Include="Layouts\Daikin.Application\JS\NonCommercials\POContract.js" />
     <Content Include="Layouts\Daikin.Application\JS\TriggerSubmit.js" />
     <Content Include="Layouts\Daikin.Application\Modules\ClaimReimbursement\List.aspx" />
     <Content Include="Layouts\Daikin.Application\JS\angular.min.js" />
@@ -378,7 +393,9 @@
     <Content Include="Layouts\Daikin.Application\Modules\ClaimReimbursement\Memo.aspx" />
     <Content Include="Layouts\Daikin.Application\Modules\PendingTask\PendingTaskList.aspx" />
     <Content Include="Layouts\Daikin.Application\Modules\PendingTask\ReportApprovalList.aspx" />
+    <Content Include="Layouts\Daikin.Application\NonCommercials\Contract.aspx" />
     <Content Include="Layouts\Daikin.Application\NonCommercials\List.aspx" />
+    <Content Include="Layouts\Daikin.Application\NonCommercials\POContract.aspx" />
     <Content Include="Layouts\Daikin.Application\NonCommercials\Testing.aspx" />
     <Content Include="Layouts\Daikin.Application\WebServices\Batch.asmx" />
     <Content Include="Layouts\Daikin.Application\WebServices\NonCommercials.asmx" />
