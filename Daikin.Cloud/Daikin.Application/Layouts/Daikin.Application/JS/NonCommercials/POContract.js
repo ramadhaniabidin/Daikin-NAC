@@ -199,7 +199,7 @@ app.service("svc", function ($http) {
         };
         var response = $http({
             method: "post",
-            url: "/_layouts/15/WebServices/NonCommercials.asmx/POWithContractGetBranches",
+            url: "/_layouts/15/Daikin.Application/WebServices/NonCommercials.asmx/POWithContractGetBranches",
             data: JSON.stringify(param),
             dataType: "json",
         });
@@ -213,7 +213,7 @@ app.service("svc", function ($http) {
     ) {
         var response = $http({
             method: "post",
-            url: "/_layouts/15/WebServices/NonCommercials.asmx/POWithContractGetRemarks",
+            url: "/_layouts/15/Daikin.Application/WebServices/NonCommercials.asmx/POWithContractGetRemarks",
             data: {
                 Vendor_Code: Vendor_Code,
                 Branch: Branch,
@@ -234,7 +234,7 @@ app.service("svc", function ($http) {
         console.log('Branch', Branch);
         var response = $http({
             method: "post",
-            url: "/_layouts/15/WebServices/NonCommercials.asmx/POWithContractGetContract",
+            url: "/_layouts/15/Daikin.Application/WebServices/NonCommercials.asmx/POWithContractGetContract",
             data: {
                 Vendor_Code: Vendor_Code,
                 Branch: Branch,

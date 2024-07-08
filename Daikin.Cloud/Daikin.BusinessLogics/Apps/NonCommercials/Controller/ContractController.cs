@@ -291,7 +291,7 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
                 if (ch.ID == 0)
                 {
                     ch.Form_No = GetDataHeaderFormNo("ContractHeader", "CT");
-                    ch.Item_ID = SaveSPList(SiteUrl, ch, cd.Count, "-"); //1 Trigger WF
+                    ch.Item_ID = SaveSPListContract(SiteUrl, ch, cd.Count, "-"); //1 Trigger WF
                 }
                 #endregion
 
@@ -439,7 +439,7 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
                     #endregion
 
                     #region Trigger WF
-                    ch.Item_ID = SaveSPList(SiteUrl, ch, cd.Count, "1"); //1 Trigger WF
+                    //ch.Item_ID = SaveSPList(SiteUrl, ch, cd.Count, "1"); //1 Trigger WF
                     #endregion
                 }
 
@@ -493,6 +493,64 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
                     item = list.GetItemById(Item_ID);
                     if (ch.ID > 0) item["Transaction ID"] = ch.ID;
                     item["Procurement_x0020_Department0"] = ch.Procurement_Department;
+                    item["Grand Total"] = ch.Grand_Total;
+                    item["Approval Status"] = "Generated";
+                    item["Form Status"] = Status;
+                }
+
+                item.Update();
+                Item_ID = item.ID;
+                web.AllowUnsafeUpdates = false;
+
+                return Item_ID;
+            }
+            catch (Exception ex)
+            {
+                db.CloseConnection(ref conn);
+                throw ex;
+            }
+        }
+
+        public int SaveSPListContract(string SiteUrl, ContractHeader ch, int TotalItems, string Status)
+        {
+            try
+            {
+                int Item_ID = Convert.ToInt32(ch.Item_ID);
+                SPWeb web = new SPSite(SiteUrl).OpenWeb();
+                SPList list = web.Lists["Contract"];
+                //SPContentType ct = list.ContentTypes["Contract"];
+                //SPContentTypeId ctId = ct.Id;
+                web.AllowUnsafeUpdates = true;
+
+                string Requester_Account = sp.GetCurrentUserLogin(SiteUrl);
+
+                SPListItem item;
+
+                if (Item_ID == 0)
+                {
+                    item = list.Items.Add();
+                    item["Title"] = ch.Form_No;
+                    item["Contract Remarks"] = ch.Remarks;
+                    item["Request Date"] = ch.Request_Date;
+                    item["Requester Branch"] = ch.Branch;
+                    item["Requester Department"] = ch.Requester_Department;
+                    item["Requester Name"] = ch.Requester_Name;
+                    item["Requester Email"] = ch.Requester_Email;
+                    item["Requester Account"] = Requester_Account;
+                    item["Contract Type"] = ch.Contract_Type_ID;
+                    item["Module"] = "M014";
+                    item["Grand Total"] = ch.Grand_Total;
+                    //item["ContentTypeId"] = ctId;
+                    item["Procurement Department"] = ch.Procurement_Department;
+                    item["Workflow Status"] = "Generated";
+                    item["Approval Status"] = "Generated";
+                    item["Form Status"] = Status;
+                }
+                else
+                {
+                    item = list.GetItemById(Item_ID);
+                    if (ch.ID > 0) item["Transaction ID"] = ch.ID;
+                    item["Procuremenr Department"] = ch.Procurement_Department;
                     item["Grand Total"] = ch.Grand_Total;
                     item["Approval Status"] = "Generated";
                     item["Form Status"] = Status;

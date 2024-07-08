@@ -11,5 +11,23 @@ namespace Daikin.Application.Layouts.Daikin.Application.NonCommercials {
     
     
     public partial class Contract {
+        
+        /// <summary>
+        /// Loading control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.UserControl Loading;
+        
+        /// <summary>
+        /// ApprovalHistoryLog control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.UserControl ApprovalHistoryLog;
     }
 }

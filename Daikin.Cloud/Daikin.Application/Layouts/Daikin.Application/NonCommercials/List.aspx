@@ -157,7 +157,7 @@
                     <tr ng-repeat="i in Items" ng-class="getSelectedClass(i)">
                         <td bgcolor="{{i.colorCode}}">{{i.No}}</td>
 
-                        <td bgcolor="{{i.colorCode}}" ng-show="Param.Module.Code == 'M014'"><a ng-href="/_Layouts/15/Daikin.WebApps/NonCommercials/Contract.aspx?ID={{i.Form_No}}" target="_blank">{{i.Form_No}}</a></td>
+                        <td bgcolor="{{i.colorCode}}" ng-show="Param.Module.Code == 'M014'"><a ng-href="/_Layouts/15/Daikin.Application/NonCommercials/Contract.aspx?ID={{i.Form_No}}" target="_blank">{{i.Form_No}}</a></td>
                         <td bgcolor="{{i.colorCode}}" ng-show="['M015','M016','M017','M018'].indexOf(Param.Module.Code)>=0">
                             <%--QCF Module--%>
                             <a ng-show="['1','2','6','7','4','10','19'].indexOf(i.Approval_Status) >= 0 && i.Procurement_Department.includes('General Affair') && Param.Module.Code == 'M017'" ng-href="/Lists/QCF GA IT/DispForm.aspx?ID={{i.Item_ID}}" target="_blank">{{i.Form_No}}</a>

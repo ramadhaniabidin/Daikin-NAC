@@ -91,6 +91,9 @@
     <Compile Include="Layouts\Daikin.Application\Commercials\List.aspx.designer.cs">
       <DependentUpon>List.aspx.cs</DependentUpon>
     </Compile>
+    <Compile Include="Layouts\Daikin.Application\Handler\PostUploadHandler.ashx.cs">
+      <DependentUpon>PostUploadHandler.ashx</DependentUpon>
+    </Compile>
     <Compile Include="Layouts\Daikin.Application\Modules\ClaimReimbursement\List.aspx.cs">
       <DependentUpon>List.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -149,6 +152,10 @@
     </Compile>
     <Compile Include="Layouts\Daikin.Application\WebServices\Batch.asmx.cs">
       <DependentUpon>Batch.asmx</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Layouts\Daikin.Application\WebServices\Handler.asmx.cs">
+      <DependentUpon>Handler.asmx</DependentUpon>
       <SubType>Component</SubType>
     </Compile>
     <Compile Include="Layouts\Daikin.Application\WebServices\NonCommercials.asmx.cs">
@@ -230,6 +237,7 @@
     <None Include="Layouts\Daikin.Application\CSS\font-awesome\scss\_screen-reader.scss" />
     <None Include="Layouts\Daikin.Application\CSS\font-awesome\scss\_stacked.scss" />
     <None Include="Layouts\Daikin.Application\CSS\font-awesome\scss\_variables.scss" />
+    <None Include="Layouts\Daikin.Application\Handler\PostUploadHandler.ashx" />
     <None Include="Layouts\Daikin.Application\JS\angular.min.js.map" />
     <None Include="Layouts\Daikin.Application\JS\bootstrap.min.js.map" />
     <None Include="Layouts\SharePointProjectItem.spdata">
@@ -373,6 +381,7 @@
     <Content Include="Layouts\Daikin.Application\JS\Modules\POSubcon.js" />
     <Content Include="Layouts\Daikin.Application\JS\Modules\ReportApprovalList.js" />
     <Content Include="Layouts\Daikin.Application\JS\Modules\UnloadingFee.js" />
+    <Content Include="Layouts\Daikin.Application\JS\NonCommercials\Contract.js" />
     <Content Include="Layouts\Daikin.Application\JS\NonCommercials\List.js" />
     <Content Include="Layouts\Daikin.Application\JS\NonCommercials\POContract.js" />
     <Content Include="Layouts\Daikin.Application\JS\TriggerSubmit.js" />
@@ -398,6 +407,7 @@
     <Content Include="Layouts\Daikin.Application\NonCommercials\POContract.aspx" />
     <Content Include="Layouts\Daikin.Application\NonCommercials\Testing.aspx" />
     <Content Include="Layouts\Daikin.Application\WebServices\Batch.asmx" />
+    <Content Include="Layouts\Daikin.Application\WebServices\Handler.asmx" />
     <Content Include="Layouts\Daikin.Application\WebServices\NonCommercials.asmx" />
     <Content Include="Layouts\Daikin.Application\WebServices\Commercials.asmx" />
     <Content Include="Layouts\Daikin.Application\WebServices\Master.asmx" />
