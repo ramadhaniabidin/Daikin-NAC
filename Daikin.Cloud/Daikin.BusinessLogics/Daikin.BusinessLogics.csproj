@@ -43,9 +43,15 @@
       <Private>True</Private>
     </Reference>
     <Reference Include="Microsoft.SharePoint, Version=16.0.0.0, Culture=neutral, PublicKeyToken=71e9bce111e9429c, processorArchitecture=MSIL" />
+    <Reference Include="Nintex.Workflow, Version=1.0.0.0, Culture=neutral, PublicKeyToken=913f6bae0ca5ae12, processorArchitecture=MSIL">
+      <HintPath>..\packages\Nintex.Workflow.2016.4.0.0\lib\Nintex.Workflow\Nintex.Workflow.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
     <Reference Include="System" />
     <Reference Include="System.Configuration" />
     <Reference Include="System.Core" />
+    <Reference Include="System.DirectoryServices" />
+    <Reference Include="System.Web" />
     <Reference Include="System.Web.Extensions" />
     <Reference Include="System.Xml.Linq" />
     <Reference Include="System.Data.DataSetExtensions" />
@@ -56,31 +62,56 @@
     <Reference Include="WindowsBase" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="Apps\Batch\BatchController.cs" />
+    <Compile Include="Apps\Batch\Controller\BatchController.cs" />
+    <Compile Include="Apps\Batch\Model\BatchFilePathModel.cs" />
+    <Compile Include="Apps\Batch\Model\BatchModel.cs" />
+    <Compile Include="Apps\Batch\Model\SAPPaymentVoucherModel.cs" />
+    <Compile Include="Apps\Batch\Repository\BatchRepository.cs" />
     <Compile Include="Apps\ClaimReimbursement\Controller\ClaimReimbursementController.cs" />
     <Compile Include="Apps\ClaimReimbursement\Model\FilterSearchModel.cs" />
+    <Compile Include="Apps\Commercials\Controller\FOBController.cs" />
+    <Compile Include="Apps\Commercials\Controller\InvoiceCommercialNumberController.cs" />
+    <Compile Include="Apps\Commercials\Controller\PIBController.cs" />
     <Compile Include="Apps\Commercials\Controller\POSubconController.cs" />
+    <Compile Include="Apps\Commercials\Controller\SalesForceController.cs" />
+    <Compile Include="Apps\Commercials\Controller\SAPController.cs" />
+    <Compile Include="Apps\Commercials\Controller\SAPPIBController.cs" />
     <Compile Include="Apps\Commercials\Controller\SAPSubconController.cs" />
     <Compile Include="Apps\Commercials\Controller\ServiceCostController.cs" />
     <Compile Include="Apps\Commercials\Model\BatchModel.cs" />
+    <Compile Include="Apps\Commercials\Model\FOBModel.cs" />
+    <Compile Include="Apps\Commercials\Model\ICNModel.cs" />
+    <Compile Include="Apps\Commercials\Model\InvoiceCommercialNumber.cs" />
+    <Compile Include="Apps\Commercials\Model\PIBModel.cs" />
     <Compile Include="Apps\Commercials\Model\POSubconModel.cs" />
-    <Compile Include="Apps\Commercials\Model\SerciveCostModel.cs" />
+    <Compile Include="Apps\Commercials\Model\SAPModel.cs" />
+    <Compile Include="Apps\Commercials\Model\ServiceCostModel.cs" />
     <Compile Include="Apps\FinanceMenu\Controller\GeneralController.cs" />
+    <Compile Include="Apps\FinanceMenu\Controller\TaxPaymentController.cs" />
     <Compile Include="Apps\FinanceMenu\Model\GeneralModel.cs" />
+    <Compile Include="Apps\FinanceMenu\Model\TaxPaymentHeaderModel.cs" />
+    <Compile Include="Apps\FinanceMenu\Repository\TaxPaymentRepository.cs" />
+    <Compile Include="Apps\FinanceMenu\SharePointService\TaxPaymentSharePointService.cs" />
+    <Compile Include="Apps\FinanceMenu\WorkflowHandler\TaxPaymentWorkflowHandler.cs" />
     <Compile Include="Apps\Master\Controller\GeneralController.cs" />
     <Compile Include="Apps\Master\Controller\OptionController.cs" />
-    <Compile Include="Apps\Master\Model\OptionModel.cs" />
+    <Compile Include="Apps\Master\Model\GeneralLedgerModel.cs" />
     <Compile Include="Apps\Master\Model\GeneralModel.cs" />
+    <Compile Include="Apps\Master\Model\OptionModel.cs" />
+    <Compile Include="Apps\Master\Repository\GeneralRepository.cs" />
+    <Compile Include="Apps\Master\Repository\OptionRepository.cs" />
     <Compile Include="Apps\NonCommercials\Controller\ContractController.cs" />
-    <Compile Include="Apps\NonCommercials\Controller\POContractController.cs" />
     <Compile Include="Apps\NonCommercials\Controller\ListController.cs" />
-    <Compile Include="Apps\NonCommercials\Controller\POReleaseController.cs" />
-    <Compile Include="Apps\NonCommercials\Controller\SAPController.cs" />
-    <Compile Include="Apps\NonCommercials\Model\POContractModel.cs" />
+    <Compile Include="Apps\NonCommercials\Controller\POContractController.cs" />
     <Compile Include="Apps\NonCommercials\Model\ContractModel.cs" />
+    <Compile Include="Apps\NonCommercials\Model\NonComWFStartEvent.cs" />
+    <Compile Include="Apps\NonCommercials\Model\POContractModel.cs" />
+    <Compile Include="Apps\NonCommercials\Repository\ListRepository.cs" />
     <Compile Include="Apps\PendingTask\Controller\PendingTaskController.cs" />
     <Compile Include="Apps\PendingTask\Model\PendingTaskModel.cs" />
     <Compile Include="Apps\ReportApproval\Controller\ReportApprovalController.cs" />
+    <Compile Include="Apps\ScheduledPayment\Controller\ScheduledPaymentController.cs" />
+    <Compile Include="Apps\ScheduledPayment\Model\ScheduledPaymentHeader.cs" />
     <Compile Include="Apps\SubCon\Controller\SAPController.cs" />
     <Compile Include="Class1.cs" />
     <Compile Include="Common\Aprroval.cs" />
@@ -93,11 +124,16 @@
     <Compile Include="Common\Model\ApproverRoleModel.cs" />
     <Compile Include="Common\Model\Attachment.cs" />
     <Compile Include="Common\Model\CommonUpdateModel.cs" />
+    <Compile Include="Common\Model\ConfigModel.cs" />
+    <Compile Include="Common\Model\Invoice.cs" />
     <Compile Include="Common\Model\NACWebServiceModel.cs" />
+    <Compile Include="Common\Model\NintexApprovalModel.cs" />
     <Compile Include="Common\Model\OptionModel.cs" />
     <Compile Include="Common\Model\PopListModel.cs" />
     <Compile Include="Common\Model\ProgramModel.cs" />
+    <Compile Include="Common\Model\Quote.cs" />
     <Compile Include="Common\Model\SAPBatchModel.cs" />
+    <Compile Include="Common\Model\TransactionHeaderModel.cs" />
     <Compile Include="Common\NintexCloudManager.cs" />
     <Compile Include="Common\NintexManager.cs" />
     <Compile Include="Common\PopListController.cs" />
@@ -105,21 +141,88 @@
     <Compile Include="Common\SharePointManager.cs" />
     <Compile Include="Common\Utility.cs" />
     <Compile Include="Common\XMLManager.cs" />
+    <Compile Include="obj\Debug\TemporaryGeneratedFile_036C0B5B-1481-4323-8D20-8F5ADCB23D92.cs" />
+    <Compile Include="obj\Debug\TemporaryGeneratedFile_5937a670-0e60-4077-877b-f7221da3dda1.cs" />
+    <Compile Include="obj\Debug\TemporaryGeneratedFile_E7A71F73-0F8D-4B9B-B56E-8E70B10BC5D3.cs" />
+    <Compile Include="obj\Release\TemporaryGeneratedFile_036C0B5B-1481-4323-8D20-8F5ADCB23D92.cs" />
+    <Compile Include="obj\Release\TemporaryGeneratedFile_5937a670-0e60-4077-877b-f7221da3dda1.cs" />
+    <Compile Include="obj\Release\TemporaryGeneratedFile_E7A71F73-0F8D-4B9B-B56E-8E70B10BC5D3.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>
-    <Folder Include="Apps\SubCon\Model\" />
+    <Content Include="bin\Debug\Daikin.BusinessLogics.dll" />
+    <Content Include="bin\Debug\Daikin.BusinessLogics.pdb" />
+    <Content Include="bin\Debug\Daikin.JobSchedulersLogic.dll" />
+    <Content Include="bin\Debug\Daikin.JobSchedulersLogic.pdb" />
+    <Content Include="bin\Debug\DocumentFormat.OpenXml.dll" />
+    <Content Include="bin\Debug\DocumentFormat.OpenXml.xml" />
+    <Content Include="bin\Debug\Microsoft.AnalysisServices.AdomdClient.dll" />
+    <Content Include="bin\Debug\Microsoft.BusinessData.dll" />
+    <Content Include="bin\Debug\Microsoft.BusinessData.xml" />
+    <Content Include="bin\Debug\Microsoft.IdentityModel.Extensions.dll" />
+    <Content Include="bin\Debug\Microsoft.mshtml.dll" />
+    <Content Include="bin\Debug\Microsoft.Office.DocumentManagement.dll" />
+    <Content Include="bin\Debug\Microsoft.Office.DocumentManagement.xml" />
+    <Content Include="bin\Debug\Microsoft.Office.Policy.dll" />
+    <Content Include="bin\Debug\Microsoft.Office.Policy.xml" />
+    <Content Include="bin\Debug\Microsoft.Office.SecureStoreService.Server.Security.dll" />
+    <Content Include="bin\Debug\Microsoft.Office.Server.dll" />
+    <Content Include="bin\Debug\Microsoft.Office.Server.Search.Applications.dll" />
+    <Content Include="bin\Debug\Microsoft.Office.Server.Search.Connector.dll" />
+    <Content Include="bin\Debug\Microsoft.Office.Server.Search.Connector.xml" />
+    <Content Include="bin\Debug\Microsoft.Office.Server.Search.dll" />
+    <Content Include="bin\Debug\Microsoft.Office.Server.Search.xml" />
+    <Content Include="bin\Debug\Microsoft.Office.Server.UserProfiles.dll" />
+    <Content Include="bin\Debug\Microsoft.Office.Server.UserProfiles.xml" />
+    <Content Include="bin\Debug\Microsoft.Office.Server.xml" />
+    <Content Include="bin\Debug\Microsoft.SharePoint.Client.Directory.dll" />
+    <Content Include="bin\Debug\Microsoft.SharePoint.Client.dll" />
+    <Content Include="bin\Debug\Microsoft.SharePoint.Client.Runtime.dll" />
+    <Content Include="bin\Debug\Microsoft.SharePoint.Client.Runtime.xml" />
+    <Content Include="bin\Debug\Microsoft.SharePoint.Client.Search.dll" />
+    <Content Include="bin\Debug\Microsoft.SharePoint.Client.ServerRuntime.dll" />
+    <Content Include="bin\Debug\Microsoft.SharePoint.Client.Taxonomy.dll" />
+    <Content Include="bin\Debug\Microsoft.SharePoint.Client.UserProfiles.dll" />
+    <Content Include="bin\Debug\Microsoft.SharePoint.Client.xml" />
+    <Content Include="bin\Debug\Microsoft.SharePoint.dll" />
+    <Content Include="bin\Debug\Microsoft.SharePoint.Portal.dll" />
+    <Content Include="bin\Debug\Microsoft.SharePoint.Portal.xml" />
+    <Content Include="bin\Debug\Microsoft.SharePoint.Publishing.dll" />
+    <Content Include="bin\Debug\Microsoft.SharePoint.Publishing.xml" />
+    <Content Include="bin\Debug\Microsoft.SharePoint.Search.dll" />
+    <Content Include="bin\Debug\Microsoft.SharePoint.Search.Extended.Administration.Common.dll" />
+    <Content Include="bin\Debug\Microsoft.SharePoint.Search.Extended.Administration.dll" />
+    <Content Include="bin\Debug\Microsoft.SharePoint.Search.Extended.Administration.ResourceStorage.dll" />
+    <Content Include="bin\Debug\Microsoft.SharePoint.Search.xml" />
+    <Content Include="bin\Debug\Microsoft.SharePoint.Security.dll" />
+    <Content Include="bin\Debug\Microsoft.SharePoint.Security.xml" />
+    <Content Include="bin\Debug\Microsoft.SharePoint.Taxonomy.dll" />
+    <Content Include="bin\Debug\Microsoft.SharePoint.Taxonomy.xml" />
+    <Content Include="bin\Debug\Microsoft.SharePoint.xml" />
+    <Content Include="bin\Debug\Microsoft.Web.CommandUI.dll" />
+    <Content Include="bin\Debug\Newtonsoft.Json.dll" />
+    <Content Include="bin\Debug\Newtonsoft.Json.xml" />
   </ItemGroup>
   <ItemGroup>
     <None Include="App.config" />
+    <None Include="bin\Debug\Daikin.BusinessLogics.dll.config" />
     <None Include="key.snk" />
+    <None Include="obj\Release\DesignTimeResolveAssemblyReferencesInput.cache" />
     <None Include="packages.config" />
+  </ItemGroup>
+  <ItemGroup>
+    <Folder Include="Apps\SubCon\Model\" />
+    <Folder Include="bin\Release\" />
+    <Folder Include="obj\Release\TempPE\" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Daikin.JobSchedulersLogic\Daikin.JobSchedulersLogic.csproj">
       <Project>{74C50DF3-6B6F-422F-B509-867456EE1054}</Project>
       <Name>Daikin.JobSchedulersLogic</Name>
     </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <WCFMetadata Include="Service References\" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

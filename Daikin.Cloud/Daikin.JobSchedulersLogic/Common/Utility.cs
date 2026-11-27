@@ -18,70 +18,12 @@ namespace Daikin.JobSchedulersLogic.Common.Model
 {
     public class Utility
     {
-        public static string LevelAccessMessage = "You don't have permission to trigger this action";
         //public const string SpSiteUrl = "http://drc-hr/Lists/Scheduled%20Payment";
         //public const string SpSiteUrl ="https://sp3.daikin.co.id:8443/Lists/Scheduled%20Payment"; 
-        public const string SpSiteUrl = "https://sp3.daikin.co.id:8443/";
-        public const string SpSiteUrl_DEV = "http://spdev:3473";
+        public const string SpSiteUrl = "https://sp3.daikin.co.id:3473";
+        public const string OldSpSiteUrl = "https://sp3.daikin.co.id:8443";
+        public const string SpSiteUrl_DEV = "https://spdev:3473/";
         private const string ENCRYPTION_KEY = "G21Express";
-
-        #region Encryption/decryption
-        /// <summary>
-        /// The salt value used to strengthen the encryption.
-        /// </summary>
-        private static readonly byte[] Salt = Encoding.ASCII.GetBytes(ENCRYPTION_KEY.Length.ToString());
-
-        /// <summary>
-        /// Encrypts any string using the Rijndael algorithm.
-        /// </summary>
-        /// <param name="inputText">The string to encrypt.</param>
-        /// <returns>A Base64 encrypted string.</returns>
-        public static string Encrypt(string inputText)
-        {
-            var rijndaelCipher = new RijndaelManaged();
-            byte[] plainText = Encoding.Unicode.GetBytes(inputText.Replace(" ", "+"));
-            //Rfc2898DeriveBytes secretKey1 = new Rfc2898DeriveBytes(ENCRYPTION_KEY, SALT);
-            var SecretKey = new PasswordDeriveBytes(ENCRYPTION_KEY, Salt);
-            using (
-            ICryptoTransform encryptor = rijndaelCipher.CreateEncryptor(SecretKey.GetBytes(32),
-            SecretKey.GetBytes(16)))
-            using (var memoryStream = new MemoryStream())
-            {
-                using (var cryptoStream = new CryptoStream(memoryStream, encryptor, CryptoStreamMode.Write))
-                {
-                    cryptoStream.Write(plainText, 0, plainText.Length);
-                    cryptoStream.FlushFinalBlock();
-                    return Convert.ToBase64String(memoryStream.ToArray());
-                }
-            }
-        }
-
-        /// <summary>
-        /// Decrypts a previously encrypted string.
-        /// </summary>
-        /// <param name="inputText">The encrypted string to decrypt.</param>
-        /// <returns>A decrypted string.</returns>
-        public static string Decrypt(string inputText)
-        {
-            var rijndaelCipher = new RijndaelManaged();
-            byte[] encryptedData = Convert.FromBase64String(inputText);
-            //Rfc2898DeriveBytes secretKey1 = new Rfc2898DeriveBytes(ENCRYPTION_KEY, SALT);
-            var secretKey = new PasswordDeriveBytes(ENCRYPTION_KEY, Salt);
-            using (ICryptoTransform decryptor = rijndaelCipher.CreateDecryptor(secretKey.GetBytes(32), secretKey.GetBytes(16)))
-            {
-                using (var memoryStream = new MemoryStream(encryptedData))
-                {
-                    using (var cryptoStream = new CryptoStream(memoryStream, decryptor, CryptoStreamMode.Read))
-                    {
-                        var plainText = new byte[encryptedData.Length];
-                        int decryptedCount = cryptoStream.Read(plainText, 0, plainText.Length);
-                        return Encoding.Unicode.GetString(plainText, 0, decryptedCount).Replace("+", " ");
-                    }
-                }
-            }
-        }
-
-        #endregion
 
         public static void WriteToFile(string Message, bool timestampPrefix = true)
         {
@@ -112,16 +54,30 @@ namespace Daikin.JobSchedulersLogic.Common.Model
             }
         }
 
-        public static string GetValueFromArray(string[] data, int index)
+        public static List<T> MapReaderToList<T>(SqlDataReader _reader) where T : new()
         {
-            try
+            List<T> list = new List<T>();
+            PropertyInfo[] props = typeof(T).GetProperties();
+            var propertyMap = props.Select(p => new { Prop = p, Ordinal = Utility.SafeGetOrdinal(_reader, p.Name) }).Where(x => x.Ordinal != -1).ToList();
+            while (_reader.Read())
             {
-                return data[index];
+                var item = new T();
+                foreach (var mapp in propertyMap)
+                {
+                    if (!_reader.IsDBNull(mapp.Ordinal)) mapp.Prop.SetValue(item, _reader.GetValue(mapp.Ordinal));
+                }
+                list.Add(item);
             }
-            catch
+            return list;
+        }
+
+        public static int SafeGetOrdinal(SqlDataReader reader, string columnName)
+        {
+            for (int i = 0; i < reader.FieldCount; i++)
             {
-                return "";
+                if (reader.GetName(i).Equals(columnName, StringComparison.OrdinalIgnoreCase)) return i;
             }
+            return -1;
         }
 
         public string CutOffInputSystem(string ModuleCode)
@@ -436,24 +392,35 @@ namespace Daikin.JobSchedulersLogic.Common.Model
 
         public static void SaveLog(string Process_Name, string Nintex_No, string Source_File, string Sys_Message, int Status)
         {
-            DatabaseManager db = new DatabaseManager();
-            SqlConnection conn = new SqlConnection();
-            db.OpenConnection(ref conn);
-            db.cmd.CommandText = "usp_BatchProcessLog_Save";
-            db.cmd.CommandType = CommandType.StoredProcedure;
-            db.cmd.Parameters.Clear();
-
-            db.AddInParameter(db.cmd, "Process_Name", Process_Name);
-            db.AddInParameter(db.cmd, "Nintex_No", Nintex_No);
-            db.AddInParameter(db.cmd, "Source_File", Source_File);
-            db.AddInParameter(db.cmd, "Sys_Message", Sys_Message);
-            db.AddInParameter(db.cmd, "Status", Status);
-
-            db.cmd.ExecuteNonQuery();
-
-            db.CloseConnection(ref conn);
+            using (var con = new SqlConnection(GetSqlConnection()))
+            using (var cmd = new SqlCommand("usp_BatchProcessLog_Save", con))
+            {
+                con.Open();
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.Add(new SqlParameter { ParameterName = "Process_Name", Value = Process_Name, Direction = ParameterDirection.Input });
+                cmd.Parameters.Add(new SqlParameter { ParameterName = "Nintex_No", Value = Nintex_No, Direction = ParameterDirection.Input });
+                cmd.Parameters.Add(new SqlParameter { ParameterName = "Source_File", Value = Source_File, Direction = ParameterDirection.Input });
+                cmd.Parameters.Add(new SqlParameter { ParameterName = "Sys_Message", Value = Sys_Message, Direction = ParameterDirection.Input });
+                cmd.Parameters.Add(new SqlParameter { ParameterName = "Status", Value = Status, Direction = ParameterDirection.Input });
+                cmd.ExecuteNonQuery();
+            }
         }
-        
+
+        public static void SaveLog(string Process_Name, string Nintex_No, string Source_File, string Sys_Message, int Status, SqlConnection _conn)
+        {
+            DatabaseManager db = new DatabaseManager();
+            using (var cmd = new SqlCommand("usp_BatchProcessLog_Save", _conn))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+                db.AddInParameter(cmd, "Process_Name", Process_Name);
+                db.AddInParameter(cmd, "Nintex_No", Nintex_No);
+                db.AddInParameter(cmd, "Source_File", Source_File);
+                db.AddInParameter(cmd, "Sys_Message", Sys_Message);
+                db.AddInParameter(cmd, "Status", Status);
+                cmd.ExecuteNonQuery();
+            }
+        }
+
         #endregion
 
         #region Get App.Config
@@ -503,18 +470,9 @@ namespace Daikin.JobSchedulersLogic.Common.Model
             return cred;
         }
 
-        public string GetSqlConnection()
+        public static string GetSqlConnection()
         {
-            try
-            {
-                return ConfigurationManager.ConnectionStrings["cnstr"].ToString();
-            }
-            catch
-            {
-                //return "Data Source=SPDEV;Initial Catalog=Daikin_Nintex_Dev;User ID=sa;Password=7CxNsjEhHcWRgd*4FNY^";
-                return "Data Source=SPDEV;Initial Catalog=Daikin_Nintex_Development;User ID=sa;Password=7CxNsjEhHcWRgd*4FNY^";
-                //return "Data Source=dbs1.daikin.co.id;Initial Catalog=Daikin_Nintex;User ID=nintex;Password=Daikin#12345";
-            }
+            return ConfigurationManager.AppSettings["cnstr"];
         }
         #endregion
 
@@ -1105,18 +1063,26 @@ namespace Daikin.JobSchedulersLogic.Common.Model
             return _mappings.TryGetValue(extension, out mime) ? mime : "application/octet-stream";
         }
 
-        public string ConvertDatatableToXML(DataTable dt)
+        public static string GetValueFromArray(string[] data, int index)
         {
-            MemoryStream str = new MemoryStream();
-            dt.WriteXml(str, true);
-            str.Seek(0, SeekOrigin.Begin);
-            StreamReader sr = new StreamReader(str);
-            string xmlstr;
-            xmlstr = sr.ReadToEnd();
-            return (xmlstr);
+            try
+            {
+                return data[index];
+            }
+            catch
+            {
+                return "";
+            }
         }
 
-
+        public static void MoveFile(string source, string destination)
+        {
+            if (File.Exists(destination))
+            {
+                File.Delete(destination);
+            }
+            File.Move(source, destination);
+        }
 
     }
 }

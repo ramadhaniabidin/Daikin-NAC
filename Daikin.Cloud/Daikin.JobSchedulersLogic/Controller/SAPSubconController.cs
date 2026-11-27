@@ -1,5 +1,4 @@
-﻿using Daikin.JobSchedulersLogic.Common;
-using Daikin.JobSchedulersLogic.Common.Model;
+﻿using Daikin.JobSchedulersLogic.Common.Model;
 using Daikin.JobSchedulersLogic.Model;
 using System;
 using System.Collections.Generic;
@@ -41,7 +40,11 @@ namespace Daikin.JobSchedulersLogic.Controller
         public int H_IDX_SVO_No = 13;
         public int H_IDX_USER_ACCOUNT = 14;
         public int H_IDX_TAX_INVOICE_NO = 15;
-        public int H_PO_SF = 16;
+        public int H_IDX_REMARKS1 = 16;
+        public int H_IDX_REMARKS2 = 17;
+        public int H_IDX_REMARKS3 = 18;
+        public int H_IDX_REMARKS4 = 19;
+        public int H_PO_SF = 20;
         #endregion
 
         #region  Index Commercial Subcon Detail
@@ -108,10 +111,9 @@ namespace Daikin.JobSchedulersLogic.Controller
         {
             try
             {
-                //usp_SAPCommercialPOSubconGR_Save
                 db.OpenConnection(ref conn);
-                //db.cmd.CommandText = "usp_SAPCommercialPOSubconGR_Save";
-                db.cmd.CommandText = "SAP.usp_SAPCommercialPOSubconGR_Save";
+                db.cmd.CommandText = "usp_SAPCommercialPOSubconGR_Save";
+                //db.cmd.CommandText = "SAP.usp_SAPCommercialPOSubconGR_Save";
                 db.cmd.CommandType = CommandType.StoredProcedure;
                 db.cmd.Parameters.Clear();
 
@@ -148,8 +150,8 @@ namespace Daikin.JobSchedulersLogic.Controller
             try
             {
                 db.OpenConnection(ref conn);
-                //db.cmd.CommandText = "usp_SAPCommercialPOSubconHeader_Save";
-                db.cmd.CommandText = "[SAP].usp_SAPCommercialPOSubconHeader_Save";
+                db.cmd.CommandText = "usp_SAPCommercialPOSubconHeader_Save";
+                //db.cmd.CommandText = "[SAP].usp_SAPCommercialPOSubconHeader_Save";
                 db.cmd.CommandType = CommandType.StoredProcedure;
                 db.cmd.Parameters.Clear();
                 db.AddInParameter(db.cmd, "Purchasing_Document", data[H_IDX_PurchasingDoc].TrimStart().TrimEnd());
@@ -169,6 +171,10 @@ namespace Daikin.JobSchedulersLogic.Controller
                 db.AddInParameter(db.cmd, "Requestor_Account", data[H_IDX_USER_ACCOUNT].TrimStart().TrimEnd());
                 db.AddInParameter(db.cmd, "Tax_Invoice_No", data[H_IDX_TAX_INVOICE_NO].TrimStart().TrimEnd());
                 db.AddInParameter(db.cmd, "PO_Number_Sales_Force", data[H_PO_SF].TrimStart().TrimEnd());
+                db.AddInParameter(db.cmd, "Remarks1", data[H_IDX_REMARKS1].TrimStart().TrimEnd());
+                db.AddInParameter(db.cmd, "Remarks2", data[H_IDX_REMARKS2].TrimStart().TrimEnd());
+                db.AddInParameter(db.cmd, "Remarks3", data[H_IDX_REMARKS3].TrimStart().TrimEnd());
+                db.AddInParameter(db.cmd, "Remarks4", data[H_IDX_REMARKS4].TrimStart().TrimEnd());
 
                 db.AddInParameter(db.cmd, "Item_ID", Item_ID);
 
@@ -195,8 +201,8 @@ namespace Daikin.JobSchedulersLogic.Controller
             try
             {
                 db.OpenConnection(ref conn);
-                //db.cmd.CommandText = "usp_SAPCommercialPOSubconDetail_Save";
-                db.cmd.CommandText = "SAP.usp_SAPCommercialPOSubconDetail_Save";
+                db.cmd.CommandText = "usp_SAPCommercialPOSubconDetail_Save";
+                //db.cmd.CommandText = "SAP.usp_SAPCommercialPOSubconDetail_Save";
                 db.cmd.CommandType = CommandType.StoredProcedure;
                 db.cmd.Parameters.Clear();
 
@@ -237,8 +243,8 @@ namespace Daikin.JobSchedulersLogic.Controller
             try
             {
                 db.OpenConnection(ref conn);
-                //db.cmd.CommandText = "usp_POSubconHeader_UpdateAttachment";
-                db.cmd.CommandText = "SAP.usp_POSubconHeader_UpdateAttachment";
+                db.cmd.CommandText = "usp_POSubconHeader_UpdateAttachment";
+                //db.cmd.CommandText = "SAP.usp_POSubconHeader_UpdateAttachment";
                 db.cmd.CommandType = CommandType.StoredProcedure;
                 db.cmd.Parameters.Clear();
 
@@ -268,19 +274,30 @@ namespace Daikin.JobSchedulersLogic.Controller
                     foreach (string file in System.IO.Directory.EnumerateFiles(folder, "*.pdf"))
                     {
                         string file_name = System.IO.Path.GetFileNameWithoutExtension(file);
-
-                        Console.WriteLine(file);
                         int Item_ID = new POSubconController().GetItemId(file_name);
-                        new SharePointManager().UploadFileInCustomList("Commercials", Item_ID, file, Utility.SpSiteUrl);
-                        file_name = System.IO.Path.GetFileName(file);
-                        UpdatePOSubconHeaderAttachment(Item_ID, "/Lists/Commercials/Attachments/" + Item_ID.ToString() + "/" + file_name);
-
-                        string DoneFilePath = folder + "\\DONE\\" + file_name;
+                        if(Item_ID <= 0)
+                        {
+                            continue;
+                        }
+                        bool isNewData = IsNewPOSubcon(file_name);
+                        if (isNewData)
+                        {
+                            new SharePointManager().UploadFileInCustomList("PO Subcon", Item_ID, file, Utility.SpSiteUrl);
+                            UpdatePOSubconHeaderAttachment(Item_ID, "/Lists/PO Subcon/Attachments/" + Item_ID.ToString() + "/" + file_name + ".pdf");
+                            new POSubconController().CallWorkflow_GetAttachment(Item_ID, file_name);
+                        }
+                        else
+                        {
+                            new SharePointManager().UploadFileInCustomList("Commercials", Item_ID, file, Utility.OldSpSiteUrl);
+                            UpdatePOSubconHeaderAttachment(Item_ID, "/Lists/Commercials/Attachments/" + Item_ID.ToString() + "/" + file_name + ".pdf");
+                        }
+                        string DoneFilePath = folder + "\\DONE\\" + file_name + ".pdf";
+                        Console.WriteLine($"Done file path: {DoneFilePath}");
                         if (System.IO.File.Exists(DoneFilePath))
                         {
                             System.IO.File.Delete(DoneFilePath);
                         }
-                        System.IO.File.Move(folder + "\\" + file_name, DoneFilePath);
+                        System.IO.File.Move(folder + "\\" + file_name + ".pdf", DoneFilePath);
                     }
                 }
             }
@@ -291,13 +308,95 @@ namespace Daikin.JobSchedulersLogic.Controller
             }
         }
 
+        public bool IsNewPOSubcon(string Purchasing_Document)
+        {
+            string connString = Utility.GetSqlConnection();
+            using(SqlConnection connection = new SqlConnection(connString))
+            {
+                connection.Open();
+                string query = $"SELECT TOP 1 ISNULL(Is_New, 0) FROM POSubconHeader WHERE Purchasing_Document = @purchasing_doc";
+                using(SqlCommand command = new SqlCommand(query, connection))
+                {
+                    command.CommandType = CommandType.Text;
+                    command.Parameters.Clear();
+                    command.Parameters.AddWithValue("@purchasing_doc", Purchasing_Document);
+                    bool isNew = Convert.ToBoolean(command.ExecuteScalar());
+                    return isNew;
+                }
+            }
+        }
+
+        public void POSubcon3473_SaveAttachment(string purchasingDocument, int itemID)
+        {
+            Console.WriteLine("Save Attachment to 3473 SharePoint site");
+            dt = new BatchController().GetFolderLocation("7");      // Folder ID = 35 for testing, 7 for production
+            foreach(DataRow row in dt.Rows)
+            {
+                string moduleCode = Utility.GetStringValue(row, "Module_Code");
+                string folder = Utility.GetStringValue(row, "Path_Location");
+                foreach(string file in System.IO.Directory.EnumerateFiles(folder, "*.pdf"))
+                {
+                    string file_name = System.IO.Path.GetFileNameWithoutExtension(file);
+                    if(file_name.ToUpper() == purchasingDocument.ToUpper())
+                    {
+                        file_name = System.IO.Path.GetFileName(file);
+                        sp.UploadFileInCustomList("PO Subcon", itemID, file, Utility.SpSiteUrl);
+                        UpdatePOSubconHeaderAttachment(itemID, $"/Lists/PO Subcon/Attachments/{itemID.ToString()}/{file_name}");
+                        string DoneFilePath = folder + "\\DONE\\" + file_name;
+                        if (System.IO.File.Exists(DoneFilePath))
+                        {
+                            System.IO.File.Delete(DoneFilePath);
+                        }
+                        System.IO.File.Move(folder + "\\" + file_name, DoneFilePath);
+                        Console.WriteLine("Save attachment to 3473 SharePoint site success!");
+                    }
+                }
+            }
+        }
+
+        public void POSubcon8443_SaveAttachment(string purchasingDocument, int itemID)
+        {
+            Console.WriteLine("Save Attachment to 8443 SharePoint site");
+            dt = new DataTable();
+            dt = new BatchController().GetFolderLocation("7");      // Folder ID = 35 for testing, 7 for production
+            foreach (DataRow row in dt.Rows)
+            {
+                string moduleCode = Utility.GetStringValue(row, "Module_Code");
+                string folder = Utility.GetStringValue(row, "Path_Location");
+                foreach (string file in System.IO.Directory.EnumerateFiles(folder, "*.pdf"))
+                {
+                    string file_name = System.IO.Path.GetFileNameWithoutExtension(file);
+                    //if (!file_name.StartsWith("840", StringComparison.OrdinalIgnoreCase))
+                    //{
+                    //    Console.WriteLine("This Attahcment does not belong to 8443 SharePoint site! Skipping...");
+                    //    continue;
+                    //}
+                    if (file_name.ToUpper() == purchasingDocument.ToUpper())
+                    {
+                        file_name = System.IO.Path.GetFileName(file);
+                        sp.UploadFileInCustomList("Commercials", itemID, file, Utility.OldSpSiteUrl);
+                        UpdatePOSubconHeaderAttachment(itemID, $"/Lists/Commercials/Attachments/{itemID.ToString()}/{file_name}");
+                        string DoneFilePath = folder + "\\DONE\\" + file_name;
+                        if (System.IO.File.Exists(DoneFilePath))
+                        {
+                            System.IO.File.Delete(DoneFilePath);
+                        }
+                        System.IO.File.Move(folder + "\\" + file_name, DoneFilePath);
+                        Console.WriteLine("Save Attachment to 8443 SharePoint site success!");
+                    }
+                }
+            }
+        }
 
         public void SaveAttachmentPOSubcon(string Purchasing_Document, int Item_ID)
         {
             try
             {
                 dt = new DataTable();
-                dt = new BatchController().GetFolderLocation("7");
+                dt = new BatchController().GetFolderLocation("35");     // Folder ID = 35 for testing, 7 for production
+                Console.WriteLine("Begin Save attachment PO Subcon");                
+                bool isNewData = IsNewPOSubcon(Purchasing_Document);
+                Console.WriteLine($"Is {Purchasing_Document} a new data? {isNewData}");
                 foreach (DataRow row in dt.Rows)
                 {
                     string moduleCode = Utility.GetStringValue(row, "Module_Code");
@@ -305,13 +404,23 @@ namespace Daikin.JobSchedulersLogic.Controller
                     foreach (string file in System.IO.Directory.EnumerateFiles(folder, "*.pdf"))
                     {
                         string file_name = System.IO.Path.GetFileNameWithoutExtension(file);
-
+                        Console.WriteLine(file);
+                        Console.WriteLine(file_name);
                         if (file_name.ToUpper() == Purchasing_Document.ToUpper())
                         {
                             Console.WriteLine(file);
-                            new SharePointManager().UploadFileInCustomList("PO Subcon Sales Force", Item_ID, file, Utility.SpSiteUrl_DEV);
                             file_name = System.IO.Path.GetFileName(file);
-                            UpdatePOSubconHeaderAttachment(Item_ID, "/Lists/PO Subcon Sales Force/Attachments/" + Item_ID.ToString() + "/" + file_name);
+                            if (isNewData)
+                            {
+                                new SharePointManager().UploadFileInCustomList("PO Subcon", Item_ID, file, Utility.SpSiteUrl);
+                                UpdatePOSubconHeaderAttachment(Item_ID, "/Lists/PO Subcon/Attachments/" + Item_ID.ToString() + "/" + file_name);
+                            }
+                            else
+                            {
+                                new SharePointManager().UploadFileInCustomList("Commercials", Item_ID, file, Utility.OldSpSiteUrl);
+                                UpdatePOSubconHeaderAttachment(Item_ID, "/Lists/Commercials/Attachments/" + Item_ID.ToString() + "/" + file_name);
+                            }
+                            
 
                             string DoneFilePath = folder + "\\DONE\\" + file_name;
                             if (System.IO.File.Exists(DoneFilePath))
@@ -330,12 +439,41 @@ namespace Daikin.JobSchedulersLogic.Controller
                 throw ex;
             }
         }
+
+        public void Update_XML_Subcon(string List_Form_No)
+        {
+            try
+            {
+                foreach(var Form_No in List_Form_No.Split(';'))
+                {
+                    Console.WriteLine($"Form No: {Form_No}");
+                    List<POSubconDetailModel> listDetail = new POSubconController().listDetailByNintexNo(Form_No);
+                    if (listDetail.Count > 0)
+                    {
+                        string xml_RS = new POSubconController().GenerateXML_RS(listDetail, false);
+                        int ListItemId = new POSubconController().GetItemId(Form_No);
+                        //Trigger Workflow and Continue to Finance Receiver
+                        if (ListItemId > 0)
+                        {
+                            bool isNewData = !(Form_No.StartsWith("840") || Form_No.StartsWith("739"));
+                            //new POSubconController().UpdateXML_List(xml_RS, ListItemId);
+                            new POSubconController().UpdateXML_List_New(xml_RS, ListItemId, isNewData);
+                            Console.WriteLine("Update XML success!");
+                        }
+                    }
+                }
+
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+        }
+
         public void ReadCommercialSubconGR(string SAPFolderID)
         {
             try
             {
-                //string folder = util.GetConfigValue("NetworkPath");
-                //folder += @"\Subcon\GR";
                 dt = new DataTable();
                 dt = new BatchController().GetFolderLocation(SAPFolderID);
                 foreach (DataRow row in dt.Rows)
@@ -345,14 +483,22 @@ namespace Daikin.JobSchedulersLogic.Controller
                     string Purchasing_Document = string.Empty;
                     List<string> listPurchDoc = new List<string>();
                     List<string> listUniquePurchDoc = new List<string>();
+                    int count = 0;
+                    #region Loop for each file
                     foreach (string file in System.IO.Directory.EnumerateFiles(folder, "*.txt"))
                     {
+                        if(count == 20)
+                        {
+                            return;
+                        }
                         string file_name = System.IO.Path.GetFileName(file);
                         try
                         {
                             string[] lines = System.IO.File.ReadAllLines(file);
+                            
                             foreach (string line in lines)
                             {
+                                Console.WriteLine(line);
                                 string[] split_data = line.Split(';');
                                 //Save GR
 
@@ -361,17 +507,11 @@ namespace Daikin.JobSchedulersLogic.Controller
                                     listPurchDoc.Add(split_data[0]);
                                     SaveCommercialSubconSAP_GR(split_data);
                                     Utility.SaveLog("Read Commercial Subcon GR", split_data[0], file, "", 1);
-                                    Console.WriteLine("Success reading Subcon GR data");
-                                    System.Threading.Thread.Sleep(1000);
                                 }
                                 catch (Exception ex)
                                 {
                                     Utility.SaveLog("Fail Commercial Subcon GR", split_data[0], file, ex.Message, 0);
-                                    Console.WriteLine($"Error reading Subcon GR data: {ex.Message}");
-                                    System.Threading.Thread.Sleep(1000);
                                 }
-                                Console.WriteLine(line);
-
                             }
 
                             #region Update Delivery Date
@@ -386,19 +526,18 @@ namespace Daikin.JobSchedulersLogic.Controller
 
                                     int ListItemId = new POSubconController().GetItemId(pd);
                                     //Trigger Workflow and Continue to Finance Receiver
-                                    if (ListItemId > 0) new POSubconController().UpdateXML_List(xml_RS, ListItemId);
+                                    if (ListItemId > 0)
+                                    {
+                                        bool isNewData = !(pd.StartsWith("300"));
+                                        //new POSubconController().UpdateXML_List(xml_RS, ListItemId);
+                                        new POSubconController().UpdateXML_List_New(xml_RS, ListItemId, isNewData);
+                                    } 
                                     else Utility.SaveLog("Read Commercial Subcon GR", pd, file, "Item Id not found", 0);
 
                                 }
                             }
                             #endregion
 
-                            #region Start Approval Workflow
-                            foreach(string pd in listUniquePurchDoc)
-                            {
-                                Task.Run(async () => { await Start_Approval_Workflow(pd, moduleCode); }).Wait();
-                            }
-                            #endregion
 
                             string DoneFilePath = folder + "\\DONE\\" + file_name;
                             if (System.IO.File.Exists(DoneFilePath))
@@ -417,16 +556,46 @@ namespace Daikin.JobSchedulersLogic.Controller
                                 System.IO.File.Delete(ErrorFilePath);
                             }
                             System.IO.File.Move(folder + "\\" + file_name, ErrorFilePath);
-                            Console.WriteLine($"Error: {ex.Message}");
-                            System.Threading.Thread.Sleep(1000);
                         }
+                        count++;
                     }
+                    #endregion
+                    #region Start Approval Workflow
+                    //foreach (string pd in listUniquePurchDoc)
+                    //{
+                    //    if (!(pd.StartsWith("840") || pd.StartsWith("739")))
+                    //    {
+                    //        new POSubconController().CallWorkflow_Approval(pd);
+                    //    }
+                    //}
+                    #endregion
                 }
             }
             catch (Exception ex)
             {
 
                 throw ex;
+            }
+        }
+
+        public void ReadCommercialSubconGR_New(string SAPFolderID)
+        {
+            try
+            {
+                dt = new DataTable();
+                dt = new BatchController().GetFolderLocation(SAPFolderID);
+                foreach(DataRow row in dt.Rows)
+                {
+                    string moduleCode = Utility.GetStringValue(row, "Module_Code");
+                    string folder = Utility.GetStringValue(row, "Path_Location");
+                    string Purchasing_Document = string.Empty;
+                    List<string> listPurchDoc = new List<string>();
+                    List<string> listUniquePurchDoc = new List<string>();
+                }
+            }
+            catch (Exception)
+            {
+                throw;
             }
         }
 
@@ -443,9 +612,9 @@ namespace Daikin.JobSchedulersLogic.Controller
                 db.AddInParameter(db.cmd, "Purchasing_Document", Form_No);
                 reader = db.cmd.ExecuteReader();
                 dt.Load(reader);
-                if(dt.Rows.Count > 0)
+                if (dt.Rows.Count > 0)
                 {
-                    foreach(DataRow row in dt.Rows)
+                    foreach (DataRow row in dt.Rows)
                     {
                         NintexWorkflowCloud nwc = new NintexWorkflowCloud();
                         nwc.param = new NWCParamModel();
@@ -453,7 +622,7 @@ namespace Daikin.JobSchedulersLogic.Controller
                         nwc.param.startData.se_itemid = Convert.ToInt32(row["Item_ID"]);
                         nwc.param.startData.se_modulecode = module_code;
                         bool Attachment_Exists = Convert.ToBoolean(row["Attachment_Exists"]);
-                        if(Attachment_Exists == true)
+                        if (Attachment_Exists == true)
                         {
                             Console.WriteLine($"Item ID: {Convert.ToInt32(row["Item_ID"])}");
                             Console.WriteLine($"Module Code: {module_code}");
@@ -487,7 +656,7 @@ namespace Daikin.JobSchedulersLogic.Controller
                 db.CloseConnection(ref conn);
                 db.CloseDataReader(reader);
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 db.CloseConnection(ref conn);
                 Console.WriteLine(ex.Message);
@@ -558,34 +727,36 @@ namespace Daikin.JobSchedulersLogic.Controller
                     string Purchasing_Document = string.Empty;
                     string Nintex_No = "";
                     int Header_ID = 0;
+                    int i = 0;
                     foreach (string file in System.IO.Directory.EnumerateFiles(folder, "*.txt"))
                     {
                         string file_name = System.IO.Path.GetFileName(file);
                         try
                         {
-                            string[] lines = System.IO.File.ReadAllLines(file);
+                            string[] lines = System.IO.File.ReadAllLines(file);                            
                             foreach (string line in lines)
                             {
                                 string[] split_data = line.Split(';');
-                                if (Nintex_No != split_data[0])
+                                Console.WriteLine($"Line {i + 1}, Split data length: {split_data.Length}");
+                                if(split_data.Length > 1)
                                 {
-                                    Nintex_No = split_data[0];
-                                    //Save Header
-                                    Header_ID = SaveCommercialSubconSAP_Header(split_data, 0);
-                                    Console.WriteLine("Insert Commercial Subcon Header - Success");
-                                }
-                                else
-                                {
-                                    //Save Detail
-                                    SaveCommercialSubconSAP_Detail(split_data, Header_ID, Nintex_No);
-                                    Console.WriteLine("Insert Commercial Subcon Detail - Success\n");
-                                }
+                                    if (Nintex_No != split_data[0])
+                                    {
+                                        Nintex_No = split_data[0];
+                                        //Save Header
+                                        Header_ID = SaveCommercialSubconSAP_Header(split_data, 0);
+                                        Console.WriteLine("Insert Commercial Subcon Header - Success");
+                                    }
+                                    else
+                                    {
+                                        //Save Detail
+                                        SaveCommercialSubconSAP_Detail(split_data, Header_ID, Nintex_No);
+                                        Console.WriteLine("Insert Commercial Subcon Detail - Success\n");
+                                    }
 
-                                Utility.SaveLog("Read Commercial Subcon", split_data[0], file, "", 1);
-                                //Console.WriteLine(line);
-                                
-                                //Thread.Sleep(5000);
-
+                                    Utility.SaveLog("Read Commercial Subcon", split_data[0], file, "", 1);
+                                }
+                                i++;
                             }
                             string DoneFilePath = folder + "\\DONE\\" + file_name;
                             if (System.IO.File.Exists(DoneFilePath))
@@ -707,7 +878,7 @@ namespace Daikin.JobSchedulersLogic.Controller
                             int item_id = SaveFeedbackRelease(split_data);
                             if (split_data[IDX_FR_Status].ToUpper().Contains("SUCCESS"))
                             {
-                                if (item_id > 0) new POSubconController().ResumeApproval(item_id, "1", "2");
+                                if (item_id > 0) new POSubconController().ResumeApproval8443(item_id, "1", "2");
                                 string DoneFilePath = folder + "\\DONE\\" + file_name;
                                 if (System.IO.File.Exists(DoneFilePath))
                                 {
@@ -765,7 +936,18 @@ namespace Daikin.JobSchedulersLogic.Controller
                                 int item_id = SaveFeedbackMIRO(split_data);
                                 if (split_data[IDX_FM_Status].ToUpper().Contains("SUCCESS"))
                                 {
-                                    Task.Run(async () => { await new POSubconController().Resume_Approval_Workflow(split_data[0]); }).Wait();
+                                    if(item_id > 0)
+                                    {
+                                        bool isNewData = IsNewPOSubcon(split_data[0]);
+                                        if (isNewData)
+                                        {
+                                            new POSubconController().Resume_Commercial_Workflow(split_data[0]);
+                                        }
+                                        else
+                                        {
+                                            new POSubconController().ResumeApproval8443(item_id, "1", "4");
+                                        }
+                                    }
                                 }
                                 Utility.SaveLog("Read Feedback MIRO Subcon", split_data[0], file, "", 1);
                                 Console.WriteLine(line);

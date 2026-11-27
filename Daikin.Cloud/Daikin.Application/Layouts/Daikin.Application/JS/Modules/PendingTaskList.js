@@ -62,8 +62,7 @@ app.controller('ctrl', function ($scope, svc) {
 
     $scope.ddlSearchBy = [
         { Code: 'ItemTitle', Name: 'Nintex No' },
-        { Code: 'Requester_Name', Name: 'Requestor' },
-        { Code: 'Module', Name: 'Module' },
+        { Code: 'RequestorName', Name: 'Requestor' },
     ];
 
     $scope.SearchBy = $scope.ddlSearchBy[0];
@@ -127,6 +126,10 @@ app.controller('ctrl', function ($scope, svc) {
 
             return format;
         } else return null;
+    }
+
+    $scope.Excel = function () {
+        location.href = '/_layouts/15/Daikin.Application/Reports/PendingTasks.aspx?searchby=' + $scope.SearchBy.Code + '&keywords=' + $scope.Keywords;
     }
 
     $scope.TaskApprovalGetPendingTaskApproval = (pageNo) => {

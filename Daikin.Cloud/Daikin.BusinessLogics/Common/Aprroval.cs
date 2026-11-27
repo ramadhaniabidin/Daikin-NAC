@@ -40,7 +40,7 @@ namespace Daikin.BusinessLogics.Common
             return accessToken;
         }
 
-        public static List<ListDataID> GetListDataID(string ListName, int ItemID)
+        public static List<ListDataID> GetListDataID(string ListName, int ItemID, string currentLoginName)
         {
             dt = new DataTable();
             try
@@ -52,6 +52,7 @@ namespace Daikin.BusinessLogics.Common
                 db.cmd.Parameters.Clear();
                 db.AddInParameter(db.cmd, "ListName", ListName);
                 db.AddInParameter(db.cmd, "ItemID", ItemID);
+                db.AddInParameter(db.cmd, "CurrenLoginName", currentLoginName);
                 reader = db.cmd.ExecuteReader();
                 dt.Load(reader);
                 db.CloseDataReader(reader);
@@ -68,38 +69,31 @@ namespace Daikin.BusinessLogics.Common
                 db.CloseConnection(ref conn);
             }
         }
-        public static List<ListDataID> GetListDataIDByHeaderID(string ListName, int ID)
+
+        public static List<ListDataID> GetListDataID_New(string ListName, int ItemID, string currentLoginName)
         {
-            dt = new DataTable();
-            try
+            using (var _conn = new SqlConnection(new Utility().GetSqlConnection()))
             {
-                db.OpenConnection(ref conn);
-                db.cmd.CommandText = "usp_NWC_GetDataByHeaderID";
-                db.cmd.CommandType = CommandType.StoredProcedure;
-
-                db.cmd.Parameters.Clear();
-                db.AddInParameter(db.cmd, "ListName", ListName);
-                db.AddInParameter(db.cmd, "HeaderID", ID);
-                reader = db.cmd.ExecuteReader();
-                dt.Load(reader);
-                db.CloseDataReader(reader);
-
-                var list = Utility.ConvertDataTableToList<ListDataID>(dt);
-                return list;
-            }
-            catch (Exception ex)
-            {
-                throw ex;
-            }
-            finally
-            {
-                db.CloseConnection(ref conn);
+                _conn.Open();
+                using (var cmd = new SqlCommand("usp_NWC_GetDataByItemID", _conn))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.AddWithValue("@ListName", ListName);
+                    cmd.Parameters.AddWithValue("@ItemID", ItemID);
+                    cmd.Parameters.AddWithValue("@CurrenLoginName", currentLoginName);
+                    using (var reader = cmd.ExecuteReader())
+                    {
+                        dt = new DataTable();
+                        dt.Load(reader);
+                        return Utility.ConvertDataTableToList<ListDataID>(dt);
+                    }
+                }
             }
         }
 
         public static IEnumerable<dynamic> GetTasks(string token, string NAC_Guid)
         {
-            string url = "https://au.nintex.io/workflows/v2/tasks?status=active" + "&workflowInstanceId=" + NAC_Guid;
+            string url = "https://au.nintex.io/workflows/v2/tasks?from=2024-10-01&status=active&workflowInstanceId=" + NAC_Guid;
 
             HttpClient client = new HttpClient();
             client.DefaultRequestHeaders.Add("Authorization", $"Bearer {token}");
@@ -141,6 +135,96 @@ namespace Daikin.BusinessLogics.Common
 
         }
 
+        public static List<ListDataID> GetListDataIDByHeaderID(string ListName, int ID)
+        {
+            dt = new DataTable();
+            db.CloseConnection(ref conn);
+            try
+            {
+                db.OpenConnection(ref conn);
+                db.cmd.CommandText = "usp_NWC_GetDataByHeaderID";
+                db.cmd.CommandType = CommandType.StoredProcedure;
 
+                db.cmd.Parameters.Clear();
+                db.AddInParameter(db.cmd, "ListName", ListName);
+                db.AddInParameter(db.cmd, "HeaderID", ID);
+                reader = db.cmd.ExecuteReader();
+                dt.Load(reader);
+                db.CloseDataReader(reader);
+                db.CloseConnection(ref conn);
+
+                var list = Utility.ConvertDataTableToList<ListDataID>(dt);
+                return list;
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+            finally
+            {
+                db.CloseConnection(ref conn);
+            }
+        }
+        public static List<ListDataID> GetListDataID_New(string ListName, int ItemID)
+        {
+            dt = new DataTable();
+            string connString = new Utility().GetSqlConnection();
+            try
+            {
+                using(SqlConnection connection = new SqlConnection(connString))
+                {
+                    connection.Open();
+                    using(SqlCommand command = new SqlCommand("usp_NWC_GetDataByItemID", connection))
+                    {
+                        command.CommandType = CommandType.StoredProcedure;
+                        command.Parameters.Clear();
+                        command.Parameters.AddWithValue("@ListName", ListName);
+                        command.Parameters.AddWithValue("@ItemID", ItemID);
+                        using(SqlDataReader dataReader = command.ExecuteReader())
+                        {
+                            dt.Load(dataReader);
+                        }
+                    }
+                }
+                var list = Utility.ConvertDataTableToList<ListDataID>(dt);
+                return list;
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
+        public static List<ListDataID> GetListDataIDByHeaderID_New(string ListName, int ID)
+        {
+            dt = new DataTable();
+            string connString = new Utility().GetSqlConnection();
+            try
+            {
+                using(SqlConnection conn = new SqlConnection(connString))
+                {
+                    conn.Open();
+                    using(SqlCommand cmd = new SqlCommand("usp_NWC_GetDataByHeaderID", conn))
+                    {
+                        cmd.CommandType = CommandType.StoredProcedure;
+                        cmd.Parameters.Clear();
+
+                        cmd.Parameters.AddWithValue("@ListName", ListName);
+                        cmd.Parameters.AddWithValue("@HeaderID", ID);
+
+                        using (SqlDataReader dataReader = cmd.ExecuteReader())
+                        {
+                            dt.Load(dataReader);
+                        }
+                    }
+                }
+                var list = Utility.ConvertDataTableToList<ListDataID>(dt);
+                return list;
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
     }
 }

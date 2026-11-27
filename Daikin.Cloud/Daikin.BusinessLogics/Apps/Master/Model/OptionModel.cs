@@ -42,6 +42,8 @@ namespace Daikin.BusinessLogics.Apps.Master.Model
             get;
             set;
         } = false;
+
+        public string New_Code { get; set; }
     }
 
     public class MasterModuleOptionModel
@@ -77,5 +79,42 @@ namespace Daikin.BusinessLogics.Apps.Master.Model
 
         public string Module_Url { get; set; }
 
+    }
+
+    public class VendorAffiliateModel : OptionModel
+    {
+        public string Display_Name { get; set; }
+        public string Recon_Account { get; set; }
+    }
+
+    public class VendorBankAffiliateModel
+    {
+        public int ID { get; set; }
+        public string Vendor_Name { get; set; }
+        public string Vendor_Number { get; set; }
+        public string Bank_Name { get; set; }
+        public string Bank_Account_No { get; set; }
+        public string Bank_Account_Name { get; set; }
+        public string Partner_Bank { get; set; }
+    }
+
+    public class BussPlaceModel : OptionModel
+    {
+        public int Business_Area_Item_ID { get; set; }
+    }
+
+    public class TaxTypeModel
+    {
+        public int ID { get; set; }
+        public string Code { get; set; }
+        public string Description { get; set; }
+    }
+
+    public class TaxCodeModel : TaxTypeModel
+    {
+        public int TaxTypeId { get; set; }
+        public string TaxTypeCode { get; set; }
+        public string GL_Code { get; set; }
+        public string GL_Description { get; set; }
     }
 }

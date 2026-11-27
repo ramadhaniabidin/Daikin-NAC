@@ -17,7 +17,7 @@ namespace Daikin.BusinessLogics.Common.Model
         {
             get; set;
         }
-        
+        public string Form_No { get; set; }
     }
     public class ApproverRoleModel
     {
@@ -33,6 +33,7 @@ namespace Daikin.BusinessLogics.Common.Model
     public class NintexWorkflowCloud
     {
         public string url { get; set; }
+        public string endpoint { get; set; }
         public NWCParamModel param { get; set; }
     }
 
@@ -49,6 +50,12 @@ namespace Daikin.BusinessLogics.Common.Model
         public string se_modulecode { get; set; }
         public string se_listname { get; set; }
         public string se_ponumber { get; set; }
+    }
 
+    public class CurrentApproverModel
+    {
+        public string UserName { get; set; }
+        public string FullName { get; set; }
+        public string Email { get; set; }
     }
 }

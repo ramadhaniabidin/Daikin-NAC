@@ -2,6 +2,7 @@
 using Daikin.BusinessLogics.Apps.Master.Model;
 using Daikin.BusinessLogics.Apps.NonCommercials.Model;
 using Daikin.BusinessLogics.Common;
+using Daikin.BusinessLogics.Common.Model;
 using Microsoft.SharePoint;
 using System;
 using System.Collections.Generic;
@@ -9,8 +10,11 @@ using System.Data;
 using System.Data.SqlClient;
 using System.Diagnostics;
 using System.Linq;
+using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
+using System.Web.Script.Serialization;
 
 namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
 {
@@ -18,14 +22,41 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
     {
         DatabaseManager db = new DatabaseManager();
         SqlConnection conn = new SqlConnection();
+
         SqlDataReader reader = null;
         DataTable dt = new DataTable();
         SharePointManager sp = new SharePointManager();
-        public string SPList = "Non Commercials";
+        //public string SPList = "Non Commercials";
+        public string SPList = "Contract";
 
-        public List<OptionModel> BindingMasterSPList(string ListName, string codeColumn, string displayColumn)
+        public object NonCom_StartWorkflowNAC { get; private set; }
+
+        public int GetAppointedTask(string CurrLogin, string CurrUsername, string FormNo)
         {
-            List<OptionModel> listOptions = new List<OptionModel>();
+            try
+            {
+                int ID = new int();
+                db.OpenConnection(ref conn);
+                db.cmd.Parameters.Clear();
+                db.AddInParameter(db.cmd, "CurrentUserLogin", CurrLogin);
+                db.AddInParameter(db.cmd, "CurrentUserName", CurrUsername);
+                db.AddInParameter(db.cmd, "Form_No", FormNo);
+                db.cmd.CommandText = "usp_GetAppointedTask";
+
+                ID = db.cmd.ExecuteNonQuery();
+                db.CloseConnection(ref conn);
+                return ID;
+            }
+            catch (Exception ex)
+            {
+                db.CloseConnection(ref conn);
+                throw ex;
+            }
+        }
+
+        public List<Master.Model.OptionModel> BindingMasterSPList(string ListName, string codeColumn, string displayColumn)
+        {
+            List<Master.Model.OptionModel> listOptions = new List<Master.Model.OptionModel>();
             try
             {
                 SPWeb web = SPContext.Current.Web;
@@ -39,12 +70,12 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
                 });
 
 
-                OptionModel data = new OptionModel();
+                Master.Model.OptionModel data = new Master.Model.OptionModel();
                 if (dt.Rows.Count > 0)
                 {
                     foreach (DataRow row in dt.Rows)
                     {
-                        data = new OptionModel();
+                        data = new Master.Model.OptionModel();
 
                         if (ListName.Equals("Master Material Anaplan"))
                         {
@@ -67,7 +98,7 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
                     //listOptions.OrderBy(x => x.Name).ToList();
                     listOptions.Sort((x, y) => x.Name.CompareTo(y.Name));
                 }
-                OptionModel listOption = new OptionModel();
+                Master.Model.OptionModel listOption = new Master.Model.OptionModel();
                 listOption.Code = "";
                 listOption.Name = "Please Select";
                 listOption.Selected = true;
@@ -286,7 +317,7 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
             try
             {
                 string SiteUrl = SPContext.Current.Site.Url;
-
+                bool isNew = SiteUrl.Contains("3473");
                 #region GET Last Form No
                 if (ch.ID == 0)
                 {
@@ -319,6 +350,7 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
                 db.AddInParameter(db.cmd, "Contract_Type_Name", ch.Contract_Type_Name);
                 db.AddInParameter(db.cmd, "Cost_Center", ch.Cost_Center);
                 db.AddInParameter(db.cmd, "Created_By", Created_By);
+                db.AddInParameter(db.cmd, "PIC_Team", Created_By);                              // This is for PIC_Team
                 db.AddInParameter(db.cmd, "Form_No", ch.Form_No);
                 db.AddInParameter(db.cmd, "Internal_Order_Code", ch.Internal_Order_Code);
                 db.AddInParameter(db.cmd, "Internal_Order_Name", ch.Internal_Order_Name);
@@ -337,6 +369,7 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
                 db.AddInParameter(db.cmd, "Requester_Name", ch.Requester_Name);
                 db.AddInParameter(db.cmd, "Vendor_Code", ch.Vendor_Code);
                 db.AddInParameter(db.cmd, "Vendor_Name", ch.Vendor_Name);
+                db.AddInParameter(db.cmd, "Is_New", isNew);
 
                 reader = db.cmd.ExecuteReader();
                 dt.Load(reader);
@@ -434,14 +467,53 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
                         db.cmd.ExecuteNonQuery();
 
                         var dPathFile = ServerPath + contractattachment.Attachment_FileName;
-                        sp.UploadFileInCustomList(SPList, Item_ID, dPathFile, SiteUrl);
+                        //sp.UploadFileInCustomList(SPList, Item_ID, dPathFile, SiteUrl);
+                        sp.UploadFileInCustomList("Contract", Item_ID, dPathFile, SiteUrl);
                     }
                     #endregion
 
                     #region Trigger WF
-                    //ch.Item_ID = SaveSPList(SiteUrl, ch, cd.Count, "1"); //1 Trigger WF
+                    #region Old and riskier way
+                    //ch.Item_ID = SaveSPList(SiteUrl, ch, cd.Count, "1"); //1 Trigger WF                  
+                    //startNACNonComWorkflow("Contract", "M014", ch.ID, (int)ch.Item_ID);
+                    //StartData startData = new StartData();
+                    //startData.se_itemid = (int)ch.Item_ID;
+                    //startData.se_listname = "Contract";
+                    //startData.se_headerid = ch.ID;
+                    //startData.se_modulecode = "M014";
+                    //NWCParamModel nwcParamModel = new NWCParamModel();
+                    //nwcParamModel.startData = startData;
+                    //NintexWorkflowCloud nwc = new NintexWorkflowCloud();
+                    ////nwc.url = "https://daikin.workflowcloud.com/api/v1/workflow/published/8a6eb64d-43b7-41f8-8ef8-ee7e5c90b2a4/instances?token=AMdaBAo6P3AEmS0pJ9ZAqw8l2Ieq3OjSMhTs8g0FJfYE6Vi8ztkqTyrsWQD1VERi9ycmUz";
+                    //nwc.url = "https://daikin.workflowcloud.com/api/v1/workflow/published/a8091cb6-6bd4-42e8-b8b9-be00e066574f/instances?token=GniSz54QFGNBeRa6c0suYL33oZkRFX44jF0hglrl6t5P55STREgkm1kvBG93IpY8MPxCCX";
+                    //nwc.param = nwcParamModel;
+                    //Task.Run(async () => { await StartNWC(nwc); }).Wait();
                     #endregion
+
+                    #region New and better way
+                    Task.Run(async () =>
+                    {
+                        await new NintexCloudManager().NonCommercial_StartWorkflow_V2((int)ch.Item_ID, ch.ID, "M014", "Contract");
+                    }).Wait();
+                    #endregion
+                    #endregion
+
+                    #region Insert History Log First Submit
+                    db.cmd.CommandText = "[dbo].[usp_NonComm_InsertApprovalLog]";
+                    db.cmd.CommandType = CommandType.StoredProcedure;
+                    db.cmd.Parameters.Clear();
+
+                    db.AddInParameter(db.cmd, "ListName", "Contract");
+                    db.AddInParameter(db.cmd, "ListItemID", Item_ID);
+                    db.AddInParameter(db.cmd, "Action", 1);
+                    db.AddInParameter(db.cmd, "CurrentLogin", Created_By);
+                    db.AddInParameter(db.cmd, "CurrLoginName", sp.GetCurrentLoginFullName(SiteUrl));
+                    db.AddInParameter(db.cmd, "Comment", "");
+                    db.cmd.ExecuteNonQuery();
+                    #endregion
+                    
                 }
+
 
                 db.CloseConnection(ref conn);
                 return listOption;
@@ -451,6 +523,59 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
                 db.CloseConnection(ref conn);
                 throw ex;
             }
+        }
+
+        public async Task StartNWC(NintexWorkflowCloud nwc)
+        {
+
+            string sBody = new JavaScriptSerializer().Serialize(nwc.param);
+
+            HttpClient client = new HttpClient();
+            client.BaseAddress = new Uri(nwc.url);
+
+            client.DefaultRequestHeaders
+                .Accept
+                .Add(new MediaTypeWithQualityHeaderValue("application/json")); //ACCEPT Header
+            //string token = Program.GetToken();
+            //client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+            HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, nwc.url);
+
+            request.Content = new StringContent(sBody, Encoding.UTF8, "application/json");
+
+            using (var response = await client.SendAsync(request))
+            {
+                response.EnsureSuccessStatusCode();
+                var result = await response.Content.ReadAsStringAsync();
+                //return result; //instance guid
+            }
+
+        }
+
+        private string startNACNonComWorkflow(string listName, string moduleCode, int headerID, int listItemID)
+        {
+            string response = "";
+            try
+            {
+                NintexCloudManager nintexCloudManager = new NintexCloudManager();
+                Task.Run(async () => { await nintexCloudManager.NonCommercial_StartWorkflow(listItemID, headerID, moduleCode, listName); }).Wait();
+                var respBody = new
+                {
+                    Success = true,
+                    Message = "OK"
+                };
+                response = new JavaScriptSerializer().Serialize(respBody);
+            }
+            catch (Exception ex)
+            {
+                var respBody = new
+                {
+                    Success = false,
+                    Message = $"{ex.Message}"
+                };
+                response = new JavaScriptSerializer().Serialize(respBody);
+            }
+            return response;
         }
 
         public int SaveSPList(string SiteUrl, ContractHeader ch, int TotalItems, string Status)

@@ -47,5 +47,22 @@ namespace Daikin.BusinessLogics.Common
                 db.CloseConnection(ref conn);
             }
         }
+
+        public async Task<List<AttachmentBRModel>> GetAttachmentSelfieAsync(int Item_ID)
+        {
+            using (var _conn = new SqlConnection(db.GetSQLConnectionString()))
+            using (var cmd = new SqlCommand("usp_NWC_GetAttachmentSelfie", _conn))
+            {
+                await _conn.OpenAsync().ConfigureAwait(false);
+                cmd.CommandType = CommandType.StoredProcedure;
+                db.AddInParameter(cmd, "Item_ID", Item_ID);
+                using (var reader = await cmd.ExecuteReaderAsync().ConfigureAwait(false))
+                {
+                    var dt = new DataTable();
+                    dt.Load(reader);
+                    return Utility.ConvertDataTableToList<AttachmentBRModel>(dt);
+                }
+            }
+        }
     }
 }

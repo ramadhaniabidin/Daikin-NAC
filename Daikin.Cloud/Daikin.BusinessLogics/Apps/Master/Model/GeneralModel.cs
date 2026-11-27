@@ -19,10 +19,12 @@ namespace Daikin.BusinessLogics.Apps.Master.Model
         public string TableName { get; set; }
 
         public string FilterBy { get; set; }
+        public int BillingMonth { get; set; }
 
         public DateTime StartDate { get; set; }
 
         public DateTime EndDate { get; set; }
+        public string FilterDate { get; set; }
 
         public int PendingApproverRoleID { get; set; } = 0;
 
@@ -74,6 +76,10 @@ namespace Daikin.BusinessLogics.Apps.Master.Model
         public bool check { get; set; }
 
         public int Is_Revise { get; set; }
+
+        public bool Is_New { get; set; }
+
+        public string Str_Is_New { get; set; }
 
         public int No { get; set; }
 
@@ -157,5 +163,8 @@ namespace Daikin.BusinessLogics.Apps.Master.Model
         public string Currency { get; set; }
         public string Procurement_Department { get; set; }
         public string Material_Anaplan { get; set; }
+        public int Rev_Item_ID { get; set; }
+        public decimal All_Grand_Total { get; set; }
+        public int RecordCount { get; set; }
     }
 }

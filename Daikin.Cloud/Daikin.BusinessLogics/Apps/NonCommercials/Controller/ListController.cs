@@ -8,17 +8,31 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Daikin.BusinessLogics.Apps.Master.Model;
+using Microsoft.SharePoint;
+using System.Web.Script.Serialization;
+using Daikin.BusinessLogics.Apps.NonCommercials.Repository;
 
 namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
 {
     public class ListController
     {
-        DatabaseManager db = new DatabaseManager();
+        private readonly DatabaseManager db;
         SqlConnection conn = new SqlConnection();
         SqlDataReader reader = null;
         DataTable dt = new DataTable();
         SharePointManager sp = new SharePointManager();
         public string SPList = "Non Commercials";
+        private readonly ListRepository repo;
+        private readonly JavaScriptSerializer serializer = new JavaScriptSerializer();
+        private readonly string connString;
+
+        public ListController()
+        {
+            db = new DatabaseManager();
+            connString = db.GetSQLConnectionString();
+            repo = new ListRepository(db);
+        }
+
 
         public List<MasterModuleOptionModel> GetModules(string List_Name)
         {
@@ -59,6 +73,19 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
             {
                 db.CloseConnection(ref conn);
                 throw ex;
+            }
+        }
+
+        public async Task<string> GetCTNumber(string RC_Number)
+        {
+            using (var _con = new SqlConnection(db.GetSQLConnectionString()))
+            using (var _cmd = new SqlCommand("usp_Utility_GetCTNumber_ByReleaseNumber", _con))
+            {
+                await _con.OpenAsync();
+                _cmd.CommandType = CommandType.StoredProcedure;
+                db.AddInParameter(_cmd, "Release_Number", RC_Number);
+                object result = await _cmd.ExecuteScalarAsync();
+                return result.ToString() ?? string.Empty;
             }
         }
 
@@ -175,6 +202,30 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
             }
         }
 
+        public string ListData(FilterHeaderSearchModel model)
+        {
+            decimal GrandTotal = 0;
+            int RecordCount = 0;
+            var items = repo.ListData(model);
+            if (items.Any())
+            {
+                GrandTotal = items[0].All_Grand_Total;
+                RecordCount = items[0].RecordCount;
+            }
+            return serializer.Serialize(new
+            {
+                ProcessSuccess = true,
+                InfoMessage = "OK",
+                Items = items,
+                RecordCount = RecordCount,
+                GrandTotal = GrandTotal,
+                PageIndex = model.PageIndex,
+                PageSize = model.PageSize,
+                CurrentLogin = model.CurrentLogin,
+                UserLogin = model.CurrentLogin.Replace(@"\\", @"\"),
+            });
+        }
+
         public List<MasterModuleOptionModel> CreateNewFormGetUrl(int Procurement_Department_ID, string Module_Code)
         {
             dt = new DataTable();
@@ -202,6 +253,84 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
             {
                 db.CloseConnection(ref conn);
             }
+        }
+
+        public string GetNonCommVendorBankName(string Bank_Key)
+        {
+            string Bank_Name = "";
+            using(var con = new SqlConnection(new Utility().GetSqlConnection()))
+            {
+                con.Open();
+                string query = $"SELECT TOP 1 [Description] FROM MasterBank WHERE Code = '{Bank_Key}'";
+                using(SqlCommand cmd = new SqlCommand(query, con))
+                {
+                    cmd.CommandType = CommandType.Text;
+                    Bank_Name = cmd.ExecuteScalar().ToString();
+                }
+                con.Close();
+                return Bank_Name;
+            }
+        }
+
+        public void NonCommercial_InsertHistoryLog(int Item_ID, string List_Name)
+        {
+            SPWeb web = SPContext.Current.Web;
+            SPList list = web.Lists[List_Name];
+            SPListItem item = list.GetItemById(Item_ID);
+            string currLogin = "";
+            string currLoginName = "";
+            Dictionary<string, string> mapping = new Dictionary<string, string>
+            {
+                {"QCF GA", "Purpose" }, {"QCF MKT", "Requisition_x0020_Purpose" }, {"PURCHASE ORDER", "Requestor_x0020_Notes" }
+            };
+            string userAccount = item["Submitted_x0020_By"] == null ? "" : item["Submitted_x0020_By"].ToString();
+            string comment = "";
+            if (!List_Name.ToUpper().Contains("RELEASE"))
+            {
+                comment = item[mapping[List_Name.ToUpper()]] == null ? "" : item[mapping[List_Name.ToUpper()]].ToString();
+            }
+            if (!string.IsNullOrEmpty(userAccount))
+            {
+                currLogin = web.EnsureUser(userAccount).LoginName;
+                currLoginName = web.EnsureUser(userAccount).Name;
+            }
+            new CommonLogic().InsertApprovalLog(List_Name, Item_ID, 1, currLogin, currLoginName, "0", comment);
+        }
+
+        public void CustomFormUpdateApprover(int HeaderID, string ListName, string ApproverAccount, string ApproverName, string Comments)
+        {
+            try
+            {
+                using (SqlConnection conn = new SqlConnection(new Utility().GetSqlConnection()))
+                {
+                    conn.Open();
+                    using (SqlCommand cmd = new SqlCommand("usp_NonComm_CustomFormUpdateApprover", conn))
+                    {
+                        cmd.CommandType = CommandType.StoredProcedure;
+                        cmd.Parameters.Clear();
+
+                        cmd.Parameters.AddWithValue("@List_Name", ListName);
+                        cmd.Parameters.AddWithValue("@Header_ID", HeaderID);
+                        cmd.Parameters.AddWithValue("@Comments", Comments);
+                        cmd.Parameters.AddWithValue("@Approver_Name", ApproverName);
+                        cmd.Parameters.AddWithValue("@Approver_Account", ApproverAccount);
+                        cmd.ExecuteNonQuery();
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
+        public string GetApprovalComment(SPListItem item, string ListName)
+        {
+            if(item["Comments"] == null)
+            {
+                return "";
+            }
+            return item["Comments"] == null ? "" : item["Comments"].ToString();
         }
     }
 }

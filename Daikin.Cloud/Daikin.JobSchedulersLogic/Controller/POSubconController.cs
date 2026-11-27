@@ -1,4 +1,5 @@
-﻿using Daikin.JobSchedulersLogic.Common.Model;
+﻿using Daikin.JobSchedulersLogic.Common;
+using Daikin.JobSchedulersLogic.Common.Model;
 using Daikin.JobSchedulersLogic.Model;
 using Microsoft.SharePoint;
 using Microsoft.SharePoint.Client;
@@ -7,6 +8,7 @@ using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Security;
@@ -23,6 +25,110 @@ namespace Daikin.JobSchedulersLogic.Controller
         DatabaseManager db = new DatabaseManager();
         SqlConnection conn = new SqlConnection();
         SqlDataReader reader = null;
+        JavaScriptSerializer serializer = new JavaScriptSerializer();
+        NintexCloudManager nintexCloudManager = new NintexCloudManager();
+        private readonly string NACBaseURL = "https://au.nintex.io";
+        private readonly string Approval_workflowURL = "/workflows/v1/designs/a7ac3e92-528c-43ce-b9bd-4ad9ce32e378/instances";
+        private readonly string GetAttachment_workflowURL = "/workflows/v1/designs/91ad22e2-f7bc-4853-864f-0720a2b7eb19/instances";
+
+        public string GetToken_DaikinNAC()
+        {
+            try
+            {
+                string url = "https://au.nintex.io/authentication/v1/token";
+                ServicePointManager.Expect100Continue = true;
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                HttpClient client = new HttpClient();
+
+
+                var requestBody = new
+                {
+                    client_id = "dcc05cd6-10d7-4af1-8b68-0f0ac7dd77f5",
+                    client_secret = "sLQKQtRSsNtRUsLROI2HtTsQLtTsO2GsPOJK2HsRRtWsQtPsMLItTRsNRtVsFRtTsNtUsFMOtUsOFtRsQRJFtTUsPtUsItRsOtSVsO2N",
+                    grant_type = "client_credentials"
+                };
+
+                var jsonBody = new JavaScriptSerializer().Serialize(requestBody);
+                var HttpContent = new StringContent(jsonBody, Encoding.UTF8, "application/json");
+                var response = client.PostAsync(url, HttpContent).Result;
+                var responseJson = response.Content.ReadAsStringAsync().Result;
+                var responseObject = new JavaScriptSerializer().Deserialize<dynamic>(responseJson);
+                string accessToken = responseObject["access_token"];
+
+
+                return accessToken;
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+
+        }
+
+        public async Task Trigger_Workflow(NintexWorkflowCloud nwcModel, string WorkflowType)
+        {
+            try
+            {
+                string workflowURL = WorkflowType.ToUpper() == "APPROVAL" ? Approval_workflowURL : GetAttachment_workflowURL;
+                string token = GetToken_DaikinNAC();
+                string requestBody = serializer.Serialize(nwcModel.param);
+                HttpClient client = new HttpClient();
+                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                client.BaseAddress = new Uri(nwcModel.url);
+                client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+                HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, workflowURL);
+                request.Content = new StringContent(requestBody, Encoding.UTF8, "application/json");
+                using (var response = await client.SendAsync(request))
+                {
+                    response.EnsureSuccessStatusCode();
+                    var result = await response.Content.ReadAsStringAsync();
+                    Console.WriteLine($"Result: {result}");
+                    string message = !string.IsNullOrEmpty(result.Trim()) ? "OK" : "Empty response from Nintex API!";
+                    int statusCode = !string.IsNullOrEmpty(result.Trim()) ? 1 : -1;
+                    nintexCloudManager.StartNAC_InsertLog("M019", nwcModel.param.startData.se_itemid, 0, result, message, statusCode);
+                }
+            }
+            catch(Exception ex)
+            {
+                nintexCloudManager.StartNAC_InsertLog("M019", nwcModel.param.startData.se_itemid, 0, "", ex.Message, -1);
+            }
+        }
+
+        public void CallWorkflow_GetAttachment(int item_id, string po_number)
+        {
+            NintexWorkflowCloud nwc = new NintexWorkflowCloud();
+            nwc.param = new NWCParamModel();
+            nwc.param.startData = new StartData();
+            nwc.param.startData.se_itemid = item_id;
+            nwc.param.startData.se_ponumber = po_number;
+            nwc.url = NACBaseURL;
+            Task.Run(async () =>
+            {
+                await Trigger_Workflow(nwc, "Attachment");
+            }).Wait();
+        }
+
+        public void CallWorkflow_Approval(string form_no)
+        {
+            int item_id = POSubconHeader_GetItemID(form_no);
+            NintexWorkflowCloud nwc = new NintexWorkflowCloud
+            {
+                param = new NWCParamModel
+                {
+                    startData = new StartData
+                    {
+                        se_itemid = item_id,
+                        se_modulecode = "M019"
+                    }
+                },
+                url = NACBaseURL
+            };
+            Task.Run(async () =>
+            {
+                await Trigger_Workflow(nwc, "Approval");
+            }).Wait();
+
+        }
 
         public List<VendorSubconModel> ListVendor(int PageIndex, string Keywords, out int RecordCount)
         {
@@ -52,13 +158,35 @@ namespace Daikin.JobSchedulersLogic.Controller
             }
         }
 
+        public List<BulkTriggerWorkflowModel> GetListPendingTriggerWorkflow()
+        {
+            try
+            {
+                db.OpenConnection(ref conn);
+                db.cmd.CommandText = "usp_POSubcon_GetPendingTriggerApproval";
+                db.cmd.CommandType = CommandType.StoredProcedure;
+                db.cmd.Parameters.Clear();
+                reader = db.cmd.ExecuteReader();
+                dt = new DataTable();
+                dt.Load(reader);
+                db.CloseDataReader(reader);
+                db.CloseConnection(ref conn);
+                return Utility.ConvertDataTableToList<BulkTriggerWorkflowModel>(dt);
+            }
+            catch(Exception ex)
+            {
+                db.CloseConnection(ref conn);
+                throw ex;
+            }
+        }
+
         public List<POSubconModel> ListPendingData()
         {
             try
             {
                 db.OpenConnection(ref conn);
-                //db.cmd.CommandText = "usp_SAPCommercialPOSubconHeader_ListPending";
-                db.cmd.CommandText = "SAP.usp_SAPCommercialPOSubconHeader_ListPending";
+                db.cmd.CommandText = "usp_SAPCommercialPOSubconHeader_ListPending";
+                //db.cmd.CommandText = "[usp_SAPCommercialPOSubconHeader_TestData_ListPending]";
                 db.cmd.CommandType = CommandType.StoredProcedure;
                 db.cmd.Parameters.Clear();
                 reader = db.cmd.ExecuteReader();
@@ -189,18 +317,50 @@ namespace Daikin.JobSchedulersLogic.Controller
             }
         }
 
-        //TriggerWorkflow and notif to Admin Service to submit documents
-        public int UpdateXML_List(string xml, int ListItemId)
+        public int UpdateXML_List_New(string xml, int itemID, bool isNew)
         {
-            SPWeb web = new SPSite(Utility.SpSiteUrl_DEV).OpenWeb();
-            //SPList list = web.Lists["Commercials"];
-            SPList list = web.Lists["PO Subcon Sales Force"];
-
+            string siteURL = isNew ? Utility.SpSiteUrl : Utility.OldSpSiteUrl;
+            string listName = isNew ? "PO Subcon" : "Commercials";
+            SPWeb web = new SPSite(siteURL).OpenWeb();
+            SPList list = web.Lists[listName];
             web.AllowUnsafeUpdates = true;
             try
             {
                 SPListItem item;
+                item = list.GetItemById(itemID);
+                item["Notify"] = "X";
+                if (!isNew)
+                {
+                    item["Status"] = IsThereWorkflowRunning(itemID) ? "Already Running" : "1";
+                }
+                item["Lap"] = 0;
+                item["Allow Edit"] = "0";
+                item["Approval Type"] = "2"; //Admin Service (Show Mandatory& Optional Attachment)
+                item["Details"] = xml;
+                item.Update();
+                Console.WriteLine("Succes update SPList column");
+                return item.ID;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+                throw ex;
+            }
+            finally
+            {
+                web.AllowUnsafeUpdates = false;
+            }
+        }
 
+        //TriggerWorkflow and notif to Admin Service to submit documents
+        public int UpdateXML_List(string xml, int ListItemId)
+        {
+            SPWeb web = new SPSite(Utility.SpSiteUrl).OpenWeb();
+            SPList list = web.Lists["PO Subcon"];
+            web.AllowUnsafeUpdates = true;
+            try
+            {
+                SPListItem item;
                 item = list.GetItemById(ListItemId);
                 item["Notify"] = "X";
                 //item["Status"] = IsThereWorkflowRunning(ListItemId) ? "Already Running" : "1";
@@ -248,6 +408,40 @@ namespace Daikin.JobSchedulersLogic.Controller
             }
         }
 
+        public int POSubconHeader_GetItemID(string form_no)
+        {
+            Console.WriteLine($"Get Item ID of POSubconHeader with Form_No = {form_no}");
+            string connString = Utility.GetSqlConnection();
+            using(SqlConnection connection = new SqlConnection(connString))
+            {
+                connection.Open();
+                using(SqlCommand command = new SqlCommand("usp_SAPCommercialPOSubconHeader_GetItemId", connection))
+                {
+                    command.CommandType = CommandType.StoredProcedure;
+                    command.Parameters.Clear();
+                    command.Parameters.AddWithValue("@Purchasing_Document", form_no);
+                    int Item_ID = Convert.ToInt32(command.ExecuteScalar());
+                    Console.WriteLine($"Item ID = {Item_ID}");
+                    return Item_ID;
+                }
+            }
+        }
+
+        public void Resume_Commercial_Workflow(string form_no)
+        {
+            int Item_ID = POSubconHeader_GetItemID(form_no);
+            NintexWorkflowCloud nwc = new NintexWorkflowCloud();
+            nwc.param = new NWCParamModel();
+            nwc.param.startData = new StartData();
+            nwc.param.startData.se_itemid = Item_ID;
+            nwc.param.startData.se_modulecode = "M019";
+            nwc.url = NACBaseURL;
+            Task.Run(async () =>
+            {
+                await Trigger_Workflow(nwc, "Approval");
+            }).Wait();
+        }
+
         public async Task Resume_Approval_Workflow(string form_no)
         {
             try
@@ -255,7 +449,7 @@ namespace Daikin.JobSchedulersLogic.Controller
                 int item_id = 0;
                 Console.WriteLine($"Get item ID based on {form_no}");
                 db.OpenConnection(ref conn);
-                db.cmd.CommandText = "[SAP].[usp_SAPCommercialPOSubconHeader_GetItemId]";
+                db.cmd.CommandText = "[usp_SAPCommercialPOSubconHeader_GetItemId]";
                 db.cmd.CommandType = CommandType.StoredProcedure;
                 db.cmd.Parameters.Clear();
                 db.AddInParameter(db.cmd, "Purchasing_Document", form_no);
@@ -302,30 +496,24 @@ namespace Daikin.JobSchedulersLogic.Controller
         }
 
 
-        public void ResumeApproval(int Item_ID, string Allow_Edit, string Notify)
+        public void ResumeApproval8443(int Item_ID, string Allow_Edit, string Notify)
         {
             try
             {
-                SPWeb web = new SPSite(Utility.SpSiteUrl_DEV).OpenWeb();
-                SPList list = web.Lists["PO Subcon"];
+                SPWeb web = new SPSite(Utility.OldSpSiteUrl).OpenWeb();
+                SPList list = web.Lists["Commercials"];
                 web.AllowUnsafeUpdates = true;
-
                 SPListItem item;
-
                 if (Item_ID > 0)
                 {
                     item = list.GetItemById(Item_ID);
                     item["Status"] = "1";
                     item["Allow Edit"] = Allow_Edit;
-
-
                     item["Notify"] = Notify;
-
                     if (Notify == "2") //Notif PO Release
                     {
                         item["Released"] = true;
                     }
-
                     item["Approval Type"] = "x"; //Admin Service Team submit document. Jika 1 tidak muncul
                     item.Update();
                     web.AllowUnsafeUpdates = false;
@@ -337,22 +525,113 @@ namespace Daikin.JobSchedulersLogic.Controller
             }
         }
 
-        //public static ClientContext
+        public int SaveSPList_3473(string SiteUrl, POSubconModel h, string xml)
+        {
+            try
+            {
+                Console.WriteLine("Begin inserting data to 3473 SharePoint site...");
+                SPWeb web = new SPSite(SiteUrl).OpenWeb();
+                SPList list = web.Lists["PO Subcon"];
+                web.AllowUnsafeUpdates = true;
+                SPListItem item;
+                item = list.Items.Add();
+                item["Title"] = h.Form_No;
+                item["Date Process"] = DateTime.Now;
+                item["Requester Name"] = h.Requester_Name;
+                item["Requester Email"] = h.Requester_Email;
+                item["Requester Account"] = h.Requester_Account;
+                item["Requester Branch"] = h.Requester_Branch;
+                item["Vendor Number"] = h.Vendor_Number;
+                item["Vendor Name"] = h.Vendor_Name;
+                item["Vendor Account Number"] = h.Account_Number;
+                item["Vendor Account Name"] = h.Bank_Account_Name;
+                item["Vendor Bank"] = h.Bank_Key_Name;
+                item["Document Date"] = h.Document_Date;
+                item["Tax Invoice No"] = h.Tax_Invoice_No;
+                item["Nintex No"] = h.Form_No;
+                item["PO Number Sales Force"] = h.PO_Number_Sales_Force;
+                item["Remarks1"] = h.Remarks1;
+                item["Remarks2"] = h.Remarks2;
+                item["Remarks3"] = h.Remarks3;
+                item["Remarks4"] = h.Remarks4;
+                item["Details"] = xml;
+                item["Status"] = "Submitted";
+                item["Allow Edit"] = "1";
+                item["Current Layer"] = 0;
+                item["Grand Total"] = h.Grand_Total;
+                item["Approval Type"] = "1"; //for PO Subcon Requestor
+                item["Notify"] = "3"; //Info to Admin Service Team that PO Subcon has been generated
+                item["SVO No"] = h.SVO_No;
+                item["Purch Group"] = h.Purchasing_Group;
+                item["Subcon Category"] = h.Subcon_Category_Name;
+                if (h.ID > 0) item["Transaction ID"] = h.ID;
+                item.Update();
+                int ListItemId = item.ID;
+                web.AllowUnsafeUpdates = false;
+                Console.WriteLine($"Insert Data success");
+                return ListItemId;
+            }
+            catch(Exception e)
+            {
+                Console.WriteLine($"Error updating/inserting data to SharePoint List : {e.Message}\n");
+                throw e;
+            }
+        }
+
+        public int SaveSPList_8443(string SiteUrl, POSubconModel h, string xml, string xml_rs_atc_mandatory, string xml_rs_atc_optional)
+        {
+            Console.WriteLine("Begin inserting data to 8443 SharePoint site");
+            SPWeb web = new SPSite(SiteUrl).OpenWeb();
+            SPList list = web.Lists["Commercials"];
+            web.AllowUnsafeUpdates = true;
+            SPListItem item;
+            item = list.Items.Add();
+            item["Title"] = h.Form_No;
+            item["Date Process"] = DateTime.Now;
+            item["Requester Name"] = h.Requester_Name;
+            item["Requester Email"] = h.Requester_Email;
+            item["Requester Account"] = h.Requester_Account;
+            item["Requester Branch"] = h.Requester_Branch;
+            item["Vendor Number"] = h.Vendor_Number;
+            item["Vendor Name"] = h.Vendor_Name;
+            item["Vendor Account Number"] = h.Account_Number;
+            item["Vendor Account Name"] = h.Bank_Account_Name;
+            item["Vendor Bank"] = h.Bank_Key_Name;
+            item["Document Date"] = h.Document_Date;
+            item["Form Type"] = "SUBCON";
+            item["Nintex No"] = h.Form_No;
+            item["Details"] = xml;
+            item["Mandatory Attachment"] = xml_rs_atc_mandatory;
+            item["Detail Attachments"] = xml_rs_atc_optional;
+            item["Status"] = "Draft";
+            item["Allow Edit"] = "1";
+            item["Current Layer"] = 0;
+            item["Grand Total"] = h.Grand_Total;
+            item["Approval Type"] = "1"; //for PO Subcon Requestor
+            item["Notify"] = "3"; //Info to Admin Service Team that PO Subcon has been generated
+            item["SVO No"] = h.SVO_No;
+            item["Purch Group"] = h.Purchasing_Group;
+            item["Subcon Category"] = h.Subcon_Category_Name;
+            if (h.ID > 0) item["Transaction ID"] = h.ID;
+            item.Update();
+            int ListItemId = item.ID;
+            web.AllowUnsafeUpdates = false;
+            Console.WriteLine("Insert data success");
+            return ListItemId;
+        }
 
         public int SaveSPList(string SiteUrl, POSubconModel h, string xml)
         {
             try
             {
-
-
                 int ListItemId = 0;
                 SPWeb web = new SPSite(SiteUrl).OpenWeb();
-                //SPList list = web.Lists["PO Subcon"];
-                SPList list = web.Lists["PO Subcon Sales Force"];
+                SPList list = web.Lists["PO Subcon"];
+                //SPList list = web.Lists["PO Subcon Sales Force"];
                 web.AllowUnsafeUpdates = true;
 
                 SPListItem item;
-                
+
                 if (ListItemId == 0)
                 {
                     Console.WriteLine("Begin Inserting data to SharePoint list PO Subcon");
@@ -373,12 +652,16 @@ namespace Daikin.JobSchedulersLogic.Controller
                     //item["Form Type"] = "SUBCON";
                     item["Nintex No"] = h.Form_No;
                     item["PO Number Sales Force"] = h.PO_Number_Sales_Force;
+                    item["Remarks1"] = h.Remarks1;
+                    item["Remarks2"] = h.Remarks2;
+                    item["Remarks3"] = h.Remarks3;
+                    item["Remarks4"] = h.Remarks4;
 
                     item["Details"] = xml;
                     //item["Mandatory Attachment"] = xml_rs_atc_mandatory;
                     //item["Detail Attachments"] = xml_rs_atc_optional;
 
-                    item["Status"] = "Generated";
+                    item["Status"] = "Submitted";
                     item["Allow Edit"] = "1";
                     item["Current Layer"] = 0;
                     item["Grand Total"] = h.Grand_Total;
@@ -408,9 +691,9 @@ namespace Daikin.JobSchedulersLogic.Controller
 
                 Console.WriteLine("Success updating/inserting data to SharePoint List");
                 return ListItemId;
-         
+
             }
-            catch(Exception e)
+            catch (Exception e)
             {
                 Console.WriteLine($"Error updating/inserting data to SharePoint List : {e.Message}\n");
                 Thread.Sleep(5000);
@@ -493,7 +776,7 @@ namespace Daikin.JobSchedulersLogic.Controller
                     xml += "<delivery_date type=\"System.DateTime\">" + data.Delivery_Date + "</delivery_date>";
                     xml += "<uom type=\"System.String\">" + data.UoM + "</uom>";
                     xml += "<material_code type=\"System.String\">" + data.Material_Code + "</material_code>";
-                    xml += "<po_qty type=\"System.Int32\" >" + data.PO_Qty.ToString() + "</po_qty>";
+                    xml += "<po_qty type=\"System.Double\" >" + data.PO_Qty.ToString() + "</po_qty>";
                     xml += "<wht_amount type=\"System.Double\" >0</wht_amount>";
                     xml += "<base_amount type=\"System.Double\">" + data.Base_Amount.ToString() + "</base_amount>";
                     xml += "<net_price type=\"System.Double\">" + data.Net_Price.ToString() + "</net_price>";
@@ -516,11 +799,11 @@ namespace Daikin.JobSchedulersLogic.Controller
                     xml += "<delivery_date type=\"System.DateTime\">" + data.Delivery_Date + "</delivery_date>";
                     xml += "<uom type=\"System.String\">" + data.UoM + "</uom>";
                     xml += "<material_code type=\"System.String\">" + data.Material_Code + "</material_code>";
-                    xml += "<po_qty type=\"System.Int32\" >" + data.PO_Qty.ToString() + "</po_qty>";
+                    xml += "<po_qty type=\"System.Double\" >" + data.PO_Qty.ToString() + "</po_qty>";
 
                     xml += "<ddl_WHT type=\"System.String\">" + data.DDL_WHT + "</ddl_WHT>";
                     xml += "<WHT_Amount type=\"System.Double\">" + data.WHT_Amount.ToString() + "</WHT_Amount>";
-                    xml += "<WHT_Percent type=\"System.String\">" + data.WHT_Percent + "</WHT_Percent>";
+                    xml += "<wht_percent type=\"System.String\">" + data.WHT_Percent + "</wht_percent>";
                     xml += "<WHT_Description type=\"System.String\">" + SecurityElement.Escape(data.WHT_Description) + "</WHT_Description>";
 
 
@@ -621,8 +904,8 @@ namespace Daikin.JobSchedulersLogic.Controller
         {
             //usp_POSubconDetail_ListByNintexNo
             db.OpenConnection(ref conn);
-            //db.cmd.CommandText = "usp_POSubconDetail_ListByNintexNo";
-            db.cmd.CommandText = "SAP.usp_POSubconDetail_ListByNintexNo";
+            db.cmd.CommandText = "usp_POSubconDetail_ListByNintexNo";
+            //db.cmd.CommandText = "SAP.usp_POSubconDetail_ListByNintexNo";
             db.cmd.CommandType = CommandType.StoredProcedure;
             db.cmd.Parameters.Clear();
             db.AddInParameter(db.cmd, "Nintex_No", Nintex_No);
@@ -669,8 +952,8 @@ namespace Daikin.JobSchedulersLogic.Controller
             {
                 DataTable dtx = new DataTable();
                 db.OpenConnection(ref conn);
-                //db.cmd.CommandText = "usp_SAPCommercialPOSubconHeader_GetItemId";
-                db.cmd.CommandText = "SAP.usp_SAPCommercialPOSubconHeader_GetItemId";
+                db.cmd.CommandText = "usp_SAPCommercialPOSubconHeader_GetItemId";
+                //db.cmd.CommandText = "SAP.usp_SAPCommercialPOSubconHeader_GetItemId";
                 db.cmd.CommandType = CommandType.StoredProcedure;
                 db.cmd.Parameters.Clear();
 
@@ -694,6 +977,64 @@ namespace Daikin.JobSchedulersLogic.Controller
             }
 
         }
+        
+        public void POSubcon_UpdateNACGuid(string Form_No, string NAC_Guid)
+        {
+            try
+            {
+                db.OpenConnection(ref conn);
+                db.cmd.CommandText = "usp_POSubconHeader_UpdateNACGuid";
+                db.cmd.CommandType = CommandType.StoredProcedure;
+                db.cmd.Parameters.Clear();
+                db.AddInParameter(db.cmd, "Form_No", Form_No);
+                db.AddInParameter(db.cmd, "NAC_Guid", NAC_Guid);
+                db.cmd.ExecuteNonQuery();
+                db.CloseConnection(ref conn);
+            }
+            catch(Exception ex)
+            {
+                db.CloseConnection(ref conn);
+                throw ex;
+            }
+        }
+
+        public void UpdateTriggerApprovalStatus(string Form_No)
+        {
+            try
+            {
+                db.OpenConnection(ref conn);
+                db.cmd.CommandText = "UPDATE POSubconHeader SET Trigger_Approval_Status = @status WHERE Form_No = @Form_No";
+                db.cmd.CommandType = CommandType.Text;
+                db.cmd.Parameters.Clear();
+                db.cmd.Parameters.AddWithValue("@status", "OK");
+                db.cmd.Parameters.AddWithValue("@Form_no", Form_No);
+                db.cmd.ExecuteNonQuery();
+                db.CloseConnection(ref conn);
+            }
+            catch(Exception ex)
+            {
+                db.CloseConnection(ref conn);
+                throw ex;
+            }
+        }
+
+        public void BulkTriggerApprovalWorkflow()
+        {
+            try
+            {
+                var listData = GetListPendingTriggerWorkflow();
+                foreach(var data in listData)
+                {
+                    Console.WriteLine(data.Form_No);
+                    CallWorkflow_Approval(data.Form_No);
+                    //UpdateTriggerApprovalStatus(data.Form_No);
+                }
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
 
         public void SaveBulkSPList()
         {
@@ -704,35 +1045,18 @@ namespace Daikin.JobSchedulersLogic.Controller
                 {
                     Console.WriteLine(data.Form_No);
                     List<POSubconDetailModel> listDetail = listDetailByNintexNo(data.Purchasing_Document);
-                    string xml_RS = GenerateXML_RS(listDetail, true);
-                    //string xml_RS_Atc_Mandatory = GenerateXML_RS_AttachmentMandatory(listAttachmentType("1", data.Subcon_Category_ID));
-                    //string xml_RS_Atc_Optional = GenerateXML_RS_AttachmentOptional(listAttachmentType("0", data.Subcon_Category_ID));
-
-
-
-                    int Item_ID = SaveSPList(Utility.SpSiteUrl_DEV, data, xml_RS);
-                    Console.WriteLine(Item_ID);
-
-
-                    #region Update Item ID
-                    db.OpenConnection(ref conn);
-                    //db.cmd.CommandText = "dbo.usp_POSubconHeader_UpdateItemId";
-                    db.cmd.CommandText = "SAP.usp_POSubconHeader_UpdateItemId";
-                    db.cmd.CommandType = CommandType.StoredProcedure;
-                    db.cmd.Parameters.Clear();
-                    db.AddInParameter(db.cmd, "Purchasing_Document", data.Purchasing_Document);
-                    db.AddInParameter(db.cmd, "Item_ID", Item_ID);
-                    db.cmd.ExecuteNonQuery();
-                    db.CloseConnection(ref conn);
-                    #endregion
-
-                    #region Trigger WF Attchment
-                    Task.Run(async () => { await CallWF_AttachmentSF(Item_ID, data.Purchasing_Document); }).Wait();
-                    #endregion
-
-                    #region Upload Print out PO Subcon
-                    new SAPSubconController().SaveAttachmentPOSubcon(data.Form_No, Item_ID);
-                    #endregion
+                    if (data.Form_No.StartsWith("300"))   // Insert to 8443 site
+                    {
+                        // Process data to 8443
+                        Console.WriteLine("Data lama, masuk ke 8443");
+                        POSubcon_ProcessTo8443(data, listDetail);
+                    }
+                    else
+                    {
+                        // Process data to 3473 and Nintex Automation Cloud
+                        Console.WriteLine("Data baru, masuk ke 3473");
+                        POSubcon_ProcessTo3473(data, listDetail);
+                    }
                 }
 
             }
@@ -741,6 +1065,62 @@ namespace Daikin.JobSchedulersLogic.Controller
                 db.CloseConnection(ref conn);
                 throw ex;
             }
+        }
+
+        public void POSubcon_ProcessTo3473(POSubconModel headerData, List<POSubconDetailModel> detailsData)
+        {
+            string xml_RS = GenerateXML_RS(detailsData, true);
+            int Item_ID = SaveSPList_3473(Utility.SpSiteUrl, headerData, xml_RS);
+            POSubconHeader_UpdateItemID(headerData.Purchasing_Document, Item_ID);
+            //CallWorkflow_GetAttachment(Item_ID, headerData.Purchasing_Document);
+            //new SAPSubconController().SaveAttachmentPOSubcon(headerData.Form_No, Item_ID);
+        }
+
+        public void POSubcon_ProcessTo8443(POSubconModel headerData, List<POSubconDetailModel> detailsData)
+        {
+            string xml_RS = GenerateXML_RS(detailsData, true);
+            string xml_RS_Atc_Mandatory = GenerateXML_RS_AttachmentMandatory(listAttachmentType("1", headerData.Subcon_Category_ID));
+            string xml_RS_Atc_Optional = GenerateXML_RS_AttachmentOptional(listAttachmentType("0", headerData.Subcon_Category_ID));
+            int Item_ID = SaveSPList_8443(Utility.OldSpSiteUrl, headerData, xml_RS, xml_RS_Atc_Mandatory, xml_RS_Atc_Optional);
+            POSubconHeader_UpdateItemID(headerData.Purchasing_Document, Item_ID);
+            //new SAPSubconController().SaveAttachmentPOSubcon(headerData.Form_No, Item_ID);
+        }
+
+        public void POSubconHeader_UpdateItemID(string purchasingDocument, int itemID)
+        {
+            try
+            {
+                using (var conn = new SqlConnection(Utility.GetSqlConnection()))
+                {
+                    conn.Open();
+                    using (SqlCommand cmd = new SqlCommand("dbo.usp_POSubconHeader_UpdateItemId", conn))
+                    {
+                        cmd.CommandType = CommandType.StoredProcedure;
+                        cmd.Parameters.Clear();
+                        cmd.Parameters.AddWithValue("Purchasing_Document", purchasingDocument);
+                        cmd.Parameters.AddWithValue("Item_ID", itemID);
+                        cmd.ExecuteNonQuery();
+                    }
+                    conn.Close();
+                }
+
+
+                //db.OpenConnection(ref conn);
+                //db.cmd.CommandText = "dbo.usp_POSubconHeader_UpdateItemId";
+                //db.cmd.CommandType = CommandType.StoredProcedure;
+                //db.cmd.Parameters.Clear();
+                //db.AddInParameter(db.cmd, "Purchasing_Document", purchasingDocument);
+                //db.AddInParameter(db.cmd, "Item_ID", itemID);
+                //db.cmd.ExecuteNonQuery();
+            }
+            catch(Exception ex)
+            {
+                throw ex;
+            }
+            //finally
+            //{
+            //    db.CloseConnection(ref conn);
+            //}
         }
 
         public async static Task CallWF_AttachmentSF(int item_id = 2, string po_number = "M019")

@@ -1,6 +1,7 @@
 ﻿using Daikin.BusinessLogics.Apps.Batch;
+using Daikin.BusinessLogics.Apps.Batch.Controller;
+using Daikin.BusinessLogics.Apps.Commercials.Model;
 using Daikin.BusinessLogics.Common;
-using Daikin.JobSchedulersLogic.Model;
 using System;
 using System.Collections.Generic;
 using System.Data;

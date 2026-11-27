@@ -1,5 +1,6 @@
 ﻿using Daikin.BusinessLogics.Apps.ClaimReimbursement.Controller;
 using Daikin.BusinessLogics.Apps.ClaimReimbursement.Model;
+using Daikin.BusinessLogics.Apps.Commercial.Controller;
 using Daikin.BusinessLogics.Common;
 using Daikin.BusinessLogics.Common.Model;
 using Microsoft.SharePoint;
@@ -22,10 +23,66 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
     {
         ClaimReimbursementController ctrlGen = new ClaimReimbursementController();
         SharePointManager sp = new SharePointManager();
+        private readonly InvoiceCommercialNumberController ICN = new InvoiceCommercialNumberController();
 
         //string sqlConnection = "Data Source=SPDEV;Initial Catalog=Daikin_Nintex_Dev;User ID=sa;Password=7CxNsjEhHcWRgd*4FNY^";
-        string sqlConnection = "Data Source=SPDEV;Initial Catalog=Daikin_Nintex_Development;User ID=sa;Password=7CxNsjEhHcWRgd*4FNY^";
-        //string sqlConnection = "Data Source=dbs1.daikin.co.id;Initial Catalog=Daikin_Nintex;User ID=nintex;Password=Daikin#12345";
+        //string sqlConnection = "Data Source=SPDEV;Initial Catalog=Daikin_Nintex_Development;User ID=sa;Password=7CxNsjEhHcWRgd*4FNY^";
+        string sqlConnection = "Data Source=dbs1.daikin.co.id;Initial Catalog=Daikin_Nintex;User ID=nintex;Password=Daikin#12345";
+
+        [WebMethod]
+        public string ListData_InvoiceCommercialNumber(int PageIndex, string Keywords)
+        {
+            try
+            {
+                int RecordCount = 0;
+                var items = ICN.ListCommercialNumber(PageIndex, Keywords, out RecordCount);
+                var result = new
+                {
+                    ProcessSuccess = true,
+                    InfoMessage = "OK",
+                    Items = items,
+                    RecordCount = RecordCount,
+                };
+                return new JavaScriptSerializer().Serialize(result);
+
+            }
+            catch (Exception ex)
+            {
+                var result = new
+                {
+                    ProcessSuccess = false,
+                    InfoMessage = ex.Message,
+                };
+                return new JavaScriptSerializer().Serialize(result);
+            }
+        }
+
+
+        [WebMethod]
+        public string ListData_InvoiceCommercialNumberOnly(string Keywords)
+        {
+            try
+            {
+                var items = ICN.ListCommercialNumberOnly(Keywords);
+                var result = new
+                {
+                    ProcessSuccess = true,
+                    InfoMessage = "OK",
+                    Items = items,
+                };
+                return new JavaScriptSerializer { MaxJsonLength = Int32.MaxValue, RecursionLimit = 100 }.Serialize(result);
+
+            }
+            catch (Exception ex)
+            {
+                var result = new
+                {
+                    ProcessSuccess = false,
+                    InfoMessage = ex.Message,
+                };
+                return new JavaScriptSerializer().Serialize(result);
+            }
+        }
 
         [WebMethod]
         public string PopUpListData(PopList_Input input, PopList_Output output)

@@ -1,0 +1,24 @@
+﻿let popUpDialog;
+let page_CurrIdx = 1;
+let page_Count = 1;
+let dataResult = [];
+let dataResult_Details = [];
+let inputSelectors = [];
+let transNumber = '';
+let selectedItem = [];
+let sumTotalValue = 0;
+let vendorName;
+let itemsRS_currSelected;
+
+let options = [];
+let tblHeaders = [];
+let tblName = "";
+let moduleName = "";
+let trgtID = "";
+let trgtCol = [];
+let page_count = 0;
+let detailTable = "";
+let ColumnToFilter = "";
+let FilterValue = "";
+let targetID_Detail = [];
+let targetCol_Detail = [];

@@ -12,5 +12,6 @@ namespace Daikin.BusinessLogics.Apps.Commercials.Model
         {
             get; set;
         }
+        public int no { get; set; }
     }
 }

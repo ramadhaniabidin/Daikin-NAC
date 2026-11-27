@@ -58,7 +58,8 @@
                     </table>
                 </div>
                 <div class="modal-footer">
-                    <label>Next Approver: {{ Pending_Approver_Name }} - {{Pending_Approver_Role}}</label>
+                    <label ng-show="Approval_Status == '4'">Next Approver: {{ Pending_Approver_Name }} - {{Pending_Approver_Role}}</label>
+                    <label ng-show="Approval_Status != '4'">Next Approver: {{ Approval_Status_Name }}</label>
                 </div>
             </div>
         </div>
@@ -163,24 +164,19 @@
                 <tr ng-repeat="i in Items" ng-class="getSelectedClass(i)">
                     <td>
                         <input type="checkbox" name="selected" ng-checked="isSelected(i.Item_ID)" ng-disabled="i.Current_Index_Approver != 2"
-                            ng-click="updateSelection($event, i.Item_ID)" /></td>
+                            ng-click="updateSelection($event, i.Item_ID)" />
+                    </td>
                     <td bgcolor="{{i.colorCode}}">{{i.No}}</td>
-                    <td bgcolor="{{i.colorCode}}" ng-show="Module.Code == 'M011'"><a ng-href="/_layouts/15/Daikin.WebApps/Commercials/ServiceCost.aspx?ID={{i.Form_No}}">{{i.Form_No}}</a></td>
+                    <td bgcolor="{{i.colorCode}}" ng-show="Module.Code == 'M011'"><a target="_blank" ng-href="/_layouts/15/Daikin.Application/Commercials/ServiceCost.aspx?ID={{i.Form_No}}">{{i.Form_No}}</a></td>
                     <td bgcolor="{{i.colorCode}}" ng-show="Module.Code == 'M010'"><a ng-href="/_layouts/15/Daikin.WebApps/Commercials/OutstandingAP.aspx?ID={{i.Form_No}}">{{i.Form_No}}</a></td>
-                    <%--                        <td bgcolor="{{i.colorCode}}" ng-show="['1','6','7','4'].indexOf(i.Approval_Status)>=0"><a ng-href="/Lists/Claim%20Reimbursement/DispForm.aspx?ID={{i.Item_ID}}">{{ i.Form_No }}</a></td>--%>
                     <td bgcolor="{{i.colorCode}}">{{i.Requester_Name}}</td>
                     <td ng-show="Module.Code == 'M010'">{{i.Factory}}</td>
                     <td bgcolor="{{i.colorCode}}">{{i.Created_Date | date : 'dd-MMM-yyyy HH:mm'}}</td>
                     <td ng-show="Module.Code == 'M010'" bgcolor="{{i.colorCode}}">{{i.Currency}}</td>
                     <td style="text-align: right" ng-show="Module.Code == 'M011'" bgcolor="{{i.colorCode}}">{{i.Grand_Total | number}}</td>
                     <td style="text-align: right" ng-show="Module.Code == 'M010'" bgcolor="{{i.colorCode}}">{{i.Grand_Total_Curr | number}}</td>
-                    <%--                    <td style="cursor: pointer" ng-click="ApproverLog(i)" ng-show="i.Approval_Date !== ''" bgcolor="{{i.colorCode}}"><a>{{i.Approval_Date'}}</a></td>
-                    <td style="cursor: pointer" ng-click="ApproverLog(i)" ng-show="i.Approval_Date === ''" bgcolor="{{i.colorCode}}"><a>{{ i.Approval_Status_Name }}</a></td>--%>
-
                     <td style="cursor: pointer" ng-click="ApproverLog(i)" ng-show="i.Approval_Date !== null" bgcolor="{{i.colorCode}}"><a>{{i.Approval_Date | date : 'dd-MMM-yyyy HH:mm'}}</a></td>
                     <td style="cursor: pointer" ng-click="ApproverLog(i)" ng-show="i.Approval_Date === null" bgcolor="{{i.colorCode}}"><a>{{ i.Approval_Status_Name }}</a></td>
-
-
                     <td bgcolor="{{i.colorCode}}">{{i.Posting_Date | date : 'dd-MMM-yyyy HH:mm'}}</td>
                     <td bgcolor="{{i.colorCode}}">{{i.Scheduled_Payment_Date | date : 'dd-MMM-yyyy HH:mm'}}</td>
                     <td bgcolor="{{i.colorCode}}">{{i.Actual_Payment_Date | date : 'dd-MMM-yyyy HH:mm'}}</td>
@@ -236,6 +232,7 @@
                 <tr>
                     <th>No</th>
                     <th>SAP PO number</th>
+                    <th>Sales Force PO Number</th>
                     <th>Doc. Date PO</th>
                     <th>Requester</th>
                     <th>Branch</th>
@@ -255,6 +252,7 @@
                     <td>{{ i.No }}</td>
                     <td ng-show="i.Can_Edit == 1"><a target="_blank" href="/Lists/PO%2520Subcon%2520Sales%2520Force/EditForm.aspx?ID={{i.Item_ID}}">{{i.Form_No}}</a></td>
                     <td ng-show="i.Can_Edit == 0"><a target="_blank" href="/Lists/PO%2520Subcon%2520Sales%2520Force/DispForm.aspx?ID={{i.Item_ID}}">{{i.Form_No}}</a></td>
+                    <td>{{i.PO_Number_Sales_Force}}</td>
                     <td>{{ i.Document_Date }}</td>
                     <td>{{ i.Requester_Name }}</td>
                     <td>{{ i.Requester_Branch }}</td>

@@ -1,4 +1,7 @@
 ﻿using Daikin.BusinessLogics.Apps.Commercials.Model;
+using Daikin.BusinessLogics.Apps.FinanceMenu.Controller;
+using Daikin.BusinessLogics.Apps.Master.Model;
+using Daikin.BusinessLogics.Apps.NonCommercials.Controller;
 using Daikin.BusinessLogics.Common;
 using Daikin.BusinessLogics.Common.Model;
 using Microsoft.SharePoint;
@@ -18,286 +21,95 @@ namespace Daikin.BusinessLogics.Apps.Commercials.Controller
         SqlConnection conn = new SqlConnection();
         SqlDataReader reader = null;
         DataTable dt = new DataTable();
-        SharePointManager sp = new SharePointManager();
-        public string SPList = "Commercials";
+        private readonly SharePointManager sp = new SharePointManager();
+        private readonly NintexCloudManager nintexCloudManager = new NintexCloudManager();
 
-        public void SaveInbound(int Header_ID)
+        public CommonResponseModel ApprovalAction(string ApprovalOutcome, string ListName, string Module_Code, string Form_No, int ItemID, int HeaderID, string Comment)
         {
-            //usp_ServiceCostInbounds_SaveUpdate
             try
             {
-                db.OpenConnection(ref conn);
-                db.cmd.CommandText = "dbo.usp_ServiceCostInbounds_SaveUpdate";
-                db.cmd.CommandType = CommandType.StoredProcedure;
-                db.cmd.Parameters.Clear();
-
-                db.AddInParameter(db.cmd, "Header_ID", Header_ID);
-                db.cmd.ExecuteNonQuery();
-                db.CloseConnection(ref conn);
+                CurrentApproverModel taskResponder = nintexCloudManager.Commercial_GetTaskResponder(Module_Code, HeaderID, Form_No);
+                if (taskResponder == null)
+                {
+                    return new CommonResponseModel { Success = false, Message = "Error occurred when retrieving Task Responder on Commercial_GetTaskResponder method" };
+                }
+                new ListController().CustomFormUpdateApprover(HeaderID, ListName, taskResponder.UserName, taskResponder.FullName, Comment);
+                var transactionData = Aprroval.GetListDataIDByHeaderID_New(ListName, HeaderID);
+                var taskAssignmentResponse = nintexCloudManager.GetTaskAssignment(transactionData[0].NAC_Guid, Form_No);
+                if (!taskAssignmentResponse.Success || taskAssignmentResponse.TaskAssignments == null)
+                {
+                    return new CommonResponseModel { Success = false, Message = taskAssignmentResponse.Message };
+                }
+                return nintexCloudManager.ProcessNACTask(taskAssignmentResponse.TaskAssignments, taskResponder.Email, ApprovalOutcome);
             }
             catch (Exception ex)
             {
-                db.CloseConnection(ref conn);
-                throw ex;
-            }
-        }
-        public List<OptionModel> BindingMasterSPListVendorLC(string ExpenseType)
-        {
-            try
-            {
-                List<OptionModel> listOption = new List<OptionModel>();
-                SPWeb web = SPContext.Current.Web;
-                SPList list = web.Lists[new Guid("85466adb-06d0-4b95-a8d0-1ecdc475f3ea")];
-                var q = new SPQuery()
+                return new CommonResponseModel
                 {
-                    Query = @"<Where><Eq><FieldRef Name='Criteria_x003a_Title' /><Value Type='Lookup'>" +
-                                ExpenseType.ToUpper() + "</Value></Eq></Where>"
+                    Success = false,
+                    Message = $"Error in ApprovalAction method in ServiceCostController | {ex.Message}"
                 };
-
-                var r = list.GetItems(q);
-                dt = new DataTable();
-                dt = r.GetDataTable();
-                OptionModel data = new OptionModel();
-                data.Code = "";
-                data.Name = "Please Select";
-                data.Selected = true;
-                listOption.Add(data);
-
-
-                foreach (DataRow row in dt.Rows)
-                {
-                    data = new OptionModel();
-                    data.Code = Utility.GetStringValue(row, "Title");
-                    data.Name = Utility.GetStringValue(row, "Combine");
-                    listOption.Add(data);
-                }
-                return listOption;
-
-            }
-            catch (Exception ex)
-            {
-
-                throw ex;
             }
         }
 
-
-        public List<ServiceCostRemarks> GetRemarks(int Header_ID)
+        public CommonResponseModel ApprovalAction_ByPositionID(NintexApprovalModel ntx, List<ServiceCostRemarks> listRemarks, List<ServiceCostDetail> listDetail, bool IsDocumentReceived, string CurrentLoginUserName)
         {
+            var response = new CommonResponseModel();
             try
             {
-                dt = new DataTable();
-                db.OpenConnection(ref conn);
-                db.cmd.CommandText = "dbo.usp_ServiceCostRemarks_ListByID";
-                db.cmd.CommandType = CommandType.StoredProcedure;
-                db.cmd.Parameters.Clear();
-
-                db.AddInParameter(db.cmd, "Header_ID", Header_ID);
-                reader = db.cmd.ExecuteReader();
-                dt.Load(reader);
-                db.CloseDataReader(reader);
-                db.CloseConnection(ref conn);
-
-                return Utility.ConvertDataTableToList<ServiceCostRemarks>(dt);
-            }
-            catch (Exception ex)
-            {
-                db.CloseConnection(ref conn);
-                throw ex;
-            }
-        }
-
-        public List<ServiceCostDetail> GetDetail(int Header_ID)
-        {
-            try
-            {
-                dt = new DataTable();
-                db.OpenConnection(ref conn);
-                db.cmd.CommandText = "dbo.usp_ServiceCostDetail_ListByID";
-                db.cmd.CommandType = CommandType.StoredProcedure;
-                db.cmd.Parameters.Clear();
-
-                db.AddInParameter(db.cmd, "Header_ID", Header_ID);
-                reader = db.cmd.ExecuteReader();
-                dt.Load(reader);
-                db.CloseDataReader(reader);
-                db.CloseConnection(ref conn);
-
-                return Utility.ConvertDataTableToList<ServiceCostDetail>(dt);
-            }
-            catch (Exception ex)
-            {
-                db.CloseConnection(ref conn);
-                throw ex;
-            }
-        }
-        public ServiceCostHeader GetDataHeader(string Form_No)
-        {
-            try
-            {
-                dt = new DataTable();
-                db.OpenConnection(ref conn);
-                db.cmd.CommandText = "dbo.usp_ServiceCostHeader_GetData";
-                db.cmd.CommandType = CommandType.StoredProcedure;
-                db.cmd.Parameters.Clear();
-
-                db.AddInParameter(db.cmd, "Form_No", Form_No);
-
-                reader = db.cmd.ExecuteReader();
-                dt.Load(reader);
-                db.CloseDataReader(reader);
-                db.CloseConnection(ref conn);
-                if (dt.Rows.Count > 0)
+                switch (ntx.Position_ID)
                 {
-                    return Utility.ConvertDataTableToList<ServiceCostHeader>(dt)[0];
+                    case "22":
+                        if (!IsDocumentReceived) throw new Exception("Please tick if the physical document has been received. Then you can continue to approval.");
+                        response = new Utility().UpdateDocumentReceived(ntx.Transaction_ID.ToString(), "M011");
+                        break;
+                    case "15":
+                        response = SaveDetail(listDetail, ntx, CurrentLoginUserName);
+                        break;
+                    case "16":
+                        response = UpdateRemarks(listRemarks, CurrentLoginUserName);
+                        break;
+                    default:
+                        response.Success = true;
+                        response.Message = "OK | No action required for this position";
+                        break;
                 }
-                else
-                {
-                    return new ServiceCostHeader();
-                }
+                return response;
             }
             catch (Exception ex)
             {
-                db.CloseConnection(ref conn);
-                throw ex;
+                return new CommonResponseModel { Success = false, Message = $"Error occurredd at SC_ApprovalActionByPosition method on in ServiceCostController | {ex.Message}" };
             }
         }
-        public int SaveSPList(string SiteUrl, ServiceCostHeader h, int TotalItems, string Status)
+
+        public List<ServiceCostConditionModel> BindingMasterSPListCondition(bool isSelected)
         {
-            int ListItemId = h.Item_ID;
-            SPWeb web = new SPSite(SiteUrl).OpenWeb();
-            SPList list = web.Lists[SPList];
-            web.AllowUnsafeUpdates = true;
-
-            SPListItem item;
-
-            if (ListItemId == 0)
-            {
-                item = list.Items.Add();
-                item["Title"] = h.Form_No;
-                item["Date Process"] = DateTime.Now;
-                item["Requester Name"] = h.Requester_Name;
-                item["Requester Email"] = h.Requester_Email;
-                item["Requester Account"] = h.Requester_Account;
-                item["Requester Branch"] = h.Branch;
-                item["Form Type"] = "SC";
-                item["Status"] = Status;
-                item["Current Layer"] = 0;
-                item["Total Items"] = TotalItems;
-                item["Grand Total"] = h.Grand_Total;
-            }
-            else
-            {
-                item = list.GetItemById(ListItemId);
-                if (h.ID > 0) item["Transaction ID"] = h.ID;
-                item["Status"] = Status;
-                item["Grand Total"] = h.Grand_Total;
-            }
-            item.Update();
-            ListItemId = item.ID;
-            web.AllowUnsafeUpdates = false;
-
-            return ListItemId;
-        }
-
-        public void NotifAccountingMIRO(int ListItemId, string MiroNo, string NintexNo)
-        {
-            string SiteUrl = new Utility().GetConfigValue("SiteUrl");
-            SPWeb web = new SPSite(SiteUrl).OpenWeb();
-            SPList list = web.Lists[SPList];
-            web.AllowUnsafeUpdates = true;
-
-            SPListItem item;
-            item = list.GetItemById(ListItemId);
-            item["Status"] = "1";
-            item["Notify"] = "2";
-            item["MIRO No"] = MiroNo;
-            item["Nintex No"] = NintexNo;
-
-            item.Update();
-            ListItemId = item.ID;
-            web.AllowUnsafeUpdates = false;
-
-        }
-
-        public List<WHTOptionModel> BindingMasterSPListWHT()
-        {
+            List<ServiceCostConditionModel> listOption = new List<ServiceCostConditionModel>();
             try
             {
                 SPWeb web = SPContext.Current.Web;
                 SPSecurity.RunWithElevatedPrivileges(delegate ()
                 {
 
-                    SPList list = web.Lists["Master WHT"];
+                    SPList list = web.Lists["Master Service Cost Condition"];
                     SPListItemCollection items = list.Items;
                     dt = new DataTable();
                     dt = items.GetDataTable();
                 });
-                List<WHTOptionModel> listOption = new List<WHTOptionModel>();
-                WHTOptionModel data = new WHTOptionModel();
-                int ct = 0;
+                listOption.Add(new ServiceCostConditionModel
+                {
+                    Code = "", Name = "Please Select", Selected = isSelected, Title = "", ID = "0"
+                });
                 foreach (DataRow row in dt.Rows)
                 {
-                    data = new WHTOptionModel();
-                    data.Code = Utility.GetStringValue(row, "Title");
-                    data.Name = Utility.GetStringValue(row, "Name");
-                    data.Percentage = Utility.GetDecimalValue(row, "Percentage");
-                    if (ct == 0)
+                    listOption.Add(new ServiceCostConditionModel
                     {
-                        data.Selected = true;
-                    }
-                    else
-                    {
-                        data.Selected = false;
-                    }
-                    listOption.Add(data);
-                    ct++;
+                        Code = Utility.GetStringValue(row, "ID"), Name = Utility.GetStringValue(row, "Combine"),
+                        ID = Utility.GetStringValue(row, "ID"), Title = Utility.GetStringValue(row, "Title"),
+                        Selected = false
+                    });
                 }
                 return listOption;
-            }
-            catch (Exception ex)
-            {
-                throw ex;
-            }
-        }
-
-        public List<VATOptionModel> BindingMasterSPListVAT()
-        {
-            List<VATOptionModel> listOption = new List<VATOptionModel>();
-            try
-            {
-                SPWeb web = SPContext.Current.Web;
-                SPSecurity.RunWithElevatedPrivileges(delegate ()
-                {
-
-                    SPList list = web.Lists["Master VAT"];
-                    SPListItemCollection items = list.Items;
-                    dt = new DataTable();
-                    dt = items.GetDataTable();
-                });
-
-
-                VATOptionModel data = new VATOptionModel();
-
-                foreach (DataRow row in dt.Rows)
-                {
-                    data = new VATOptionModel();
-                    data.Code = Utility.GetStringValue(row, "Title");
-                    data.Name = Utility.GetStringValue(row, "Name");
-                    data.VAT_Percent = Utility.GetStringValue(row, "Percentage");
-                    data.Order_x0020_Id = Utility.GetIntValue(row, "Order_x0020_Id");
-                    if (data.Order_x0020_Id == 1)
-                    {
-                        data.Selected = true;
-                    }
-                    else
-                    {
-                        data.Selected = false;
-                    }
-                    listOption.Add(data);
-                }
-                return listOption.OrderBy(o => o.Order_x0020_Id).ToList();
-
             }
             catch (Exception ex)
             {
@@ -317,6 +129,53 @@ namespace Daikin.BusinessLogics.Apps.Commercials.Controller
                     SPList list = web.Lists["Master PPJK"];
                     SPListItemCollection items = list.Items;
                     dt = new DataTable();
+                    dt = items.GetDataTable();
+                });
+                PPJKOptionModel data = new PPJKOptionModel();
+                listOption.Add(new PPJKOptionModel
+                {
+                    Code = "", Name = "Please Select", Curr = "", Category = "",
+                    Bank_Account_No = "", Bank_Key = "", Bank_Name = ""
+                });
+                foreach (DataRow row in dt.Rows)
+                {
+                    listOption.Add(new PPJKOptionModel
+                    {
+                        Code = Utility.GetStringValue(row, "Code"),
+                        Name = $"{Utility.GetStringValue(row, "Code")} - {Utility.GetStringValue(row, "Bank_x0020_Account_x0020_Name")}",
+                        Curr = Utility.GetStringValue(row, "Curr"),
+                        Category = Utility.GetStringValue(row, "Category"),
+                        Bank_Account_No = Utility.GetStringValue(row, "Title"),
+                        Bank_Key = Utility.GetStringValue(row, "Bank_x0020_Key")
+                    });
+                }
+                return listOption;
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
+        public List<PPJKOptionModel> BindingMasterSPListPPJK_V2()
+        {
+            List<PPJKOptionModel> listOption = new List<PPJKOptionModel>();
+            try
+            {
+                SPSite spSite = new SPSite(Utility.Old_SpSiteUrl);
+                SPWeb web = spSite.OpenWeb();
+                SPSecurity.RunWithElevatedPrivileges(delegate ()
+                {
+                    SPList list = web.Lists["Master PPJK"];
+                    SPQuery query = new SPQuery();
+                    query.Query = @"
+                    <Where>
+                        <Eq>
+                            <FieldRef Name='Active' />
+                            <Value Type='Text'>1</Value>
+                        </Eq>
+                    </Where>";
+                    SPListItemCollection items = list.GetItems(query);
                     dt = items.GetDataTable();
                 });
 
@@ -351,40 +210,68 @@ namespace Daikin.BusinessLogics.Apps.Commercials.Controller
             }
         }
 
-        public List<ServiceCostConditionModel> BindingMasterSPListCondition(bool isSelected)
+        public List<VATOptionModel> BindingMasterSPListVAT()
         {
-            List<ServiceCostConditionModel> listOption = new List<ServiceCostConditionModel>();
+            List<VATOptionModel> listOption = new List<VATOptionModel>();
             try
             {
                 SPWeb web = SPContext.Current.Web;
                 SPSecurity.RunWithElevatedPrivileges(delegate ()
                 {
 
-                    SPList list = web.Lists["Master Service Cost Condition"];
+                    SPList list = web.Lists["Master VAT"];
                     SPListItemCollection items = list.Items;
                     dt = new DataTable();
                     dt = items.GetDataTable();
                 });
-
-
-                ServiceCostConditionModel data = new ServiceCostConditionModel();
-                data.Code = "";
-                data.Name = "Please Select";
-                data.Selected = isSelected;
-                data.Title = "";
-                data.ID = "0";
-                listOption.Add(data);
-
-
                 foreach (DataRow row in dt.Rows)
                 {
-                    data = new ServiceCostConditionModel();
-                    data.Code = Utility.GetStringValue(row, "ID");
-                    data.Name = Utility.GetStringValue(row, "Combine");
-                    data.ID = Utility.GetStringValue(row, "ID");
-                    data.Title = Utility.GetStringValue(row, "Title");
-                    data.Selected = false;
-                    listOption.Add(data);
+                    listOption.Add(new VATOptionModel
+                    {
+                        Code = Utility.GetStringValue(row, "Title"),
+                        Name = Utility.GetStringValue(row, "Name"),
+                        VAT_Percent = Utility.GetStringValue(row, "Percentage"),
+                        Order_x0020_Id = Utility.GetIntValue(row, "Order_x0020_Id"),
+                        Selected = Utility.GetIntValue(row, "Order_x0020_Id") == 1
+                    });
+                }
+                return listOption.OrderBy(o => o.Order_x0020_Id).ToList();
+
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
+        public List<Common.Model.OptionModel> BindingMasterSPListVendorLC(string ExpenseType)
+        {
+            try
+            {
+                List<Common.Model.OptionModel> listOption = new List<Common.Model.OptionModel>();
+                SPWeb web = SPContext.Current.Web;
+                SPList list = web.Lists["Master Vendor Service Cost"];
+                var q = new SPQuery()
+                {
+                    Query = @"<Where><Eq><FieldRef Name='Criteria_x003a_Title' /><Value Type='Lookup'>" +
+                                ExpenseType.ToUpper() + "</Value></Eq></Where>"
+                };
+                var r = list.GetItems(q);
+                dt = new DataTable();
+                dt = r.GetDataTable();
+                listOption.Add(new Common.Model.OptionModel
+                {
+                    Code = "",
+                    Name = "Please Select",
+                    Selected = true
+                });
+                foreach (DataRow row in dt.Rows)
+                {
+                    listOption.Add(new Common.Model.OptionModel
+                    {
+                        Code = Utility.GetStringValue(row, "Title"),
+                        Name = Utility.GetStringValue(row, "Combine")
+                    });
                 }
                 return listOption;
             }
@@ -393,30 +280,322 @@ namespace Daikin.BusinessLogics.Apps.Commercials.Controller
                 throw ex;
             }
         }
-        public void UpdateRemarks(List<ServiceCostRemarks> listRemarks, string CurrentLoginName)
+
+        public List<Common.Model.OptionModel> BindingMasterSPListVendorLC_V2(string ExpenseType)
+        {
+            try
+            {
+                List<Common.Model.OptionModel> listOption = new List<Common.Model.OptionModel>();
+                SPSite spSite = new SPSite(Utility.Old_SpSiteUrl);
+                SPWeb web = spSite.OpenWeb();
+                SPList list = web.Lists[new Guid("85466adb-06d0-4b95-a8d0-1ecdc475f3ea")];
+                var q = new SPQuery()
+                {
+                    Query = @"<Where>
+                            <And>
+                                <Eq>
+                                    <FieldRef Name='Criteria_x003a_Title' />
+                                    <Value Type='Lookup'>" + ExpenseType.ToUpper() + @"</Value>
+                                </Eq>
+                                <Eq>
+                                    <FieldRef Name='Active' />
+                                    <Value Type='Text'>1</Value>
+                                </Eq>
+                            </And>
+                          </Where>"
+                };
+
+
+                var r = list.GetItems(q);
+                dt = new DataTable();
+                dt = r.GetDataTable();
+                Common.Model.OptionModel data = new Common.Model.OptionModel();
+                data.Code = "";
+                data.Name = "Please Select";
+                data.Selected = true;
+                listOption.Add(data);
+
+
+                foreach (DataRow row in dt.Rows)
+                {
+                    data = new Common.Model.OptionModel();
+                    data.Code = Utility.GetStringValue(row, "Title");
+                    data.Name = Utility.GetStringValue(row, "Combine");
+                    listOption.Add(data);
+                }
+                return listOption;
+
+            }
+            catch (Exception ex)
+            {
+
+                throw ex;
+            }
+        }
+
+
+        public List<WHTOptionModel> BindingMasterSPListWHT()
+        {
+            try
+            {
+                SPWeb web = SPContext.Current.Web;
+                SPSecurity.RunWithElevatedPrivileges(delegate ()
+                {
+
+                    SPList list = web.Lists["Master WHT"];
+                    SPListItemCollection items = list.Items;
+                    dt = new DataTable();
+                    dt = items.GetDataTable();
+                });
+                List<WHTOptionModel> listOption = new List<WHTOptionModel>();
+                int ct = 0;
+                foreach (DataRow row in dt.Rows)
+                {
+                    listOption.Add(new WHTOptionModel
+                    {
+                        Code = Utility.GetStringValue(row, "Title"),
+                        Name = Utility.GetStringValue(row, "Name"),
+                        Percentage = Utility.GetDecimalValue(row, "Percentage"),
+                        Selected = ct == 0
+                    });
+                    ct++;
+                }
+                return listOption;
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
+        public string GenerateFormNo(string Form_No, string Table_Header, string Format_Code, int Length)
+        {
+            try
+            {
+                if (!string.IsNullOrEmpty(Form_No)) return Form_No;
+                db.OpenConnection(ref conn);
+                string Generated_Code = db.Autocounter("Form_No", Table_Header, "Form_No", Format_Code, 4);
+                db.CloseConnection(ref conn);
+                return Generated_Code;
+            }
+            catch (Exception ex)
+            {
+                db.CloseConnection(ref conn);
+                throw ex;
+            }
+        }
+
+        public SAPInboundModel GetDataByType(string ReferenceNo, string ReferenceType, string TradingPartnerCode, string PPJKCode)
+        {
+            try
+            {
+                dt = new DataTable();
+                db.OpenConnection(ref conn);
+                db.cmd.CommandText = "dbo.usp_SAPInboundBL_GetDataByType";
+                db.cmd.CommandType = CommandType.StoredProcedure;
+                db.cmd.Parameters.Clear();
+                db.AddInParameter(db.cmd, "ReferenceNo", ReferenceNo);
+                db.AddInParameter(db.cmd, "ReferenceType", ReferenceType);
+                reader = db.cmd.ExecuteReader();
+                dt.Load(reader);
+                db.CloseDataReader(reader);
+                db.CloseConnection(ref conn);
+                if (dt.Rows.Count <= 0)
+                {
+                    throw new Exception(ReferenceType + " No. [" + ReferenceNo + "] not found");
+                }
+                return Utility.ConvertDataTableToList<SAPInboundModel>(dt)[0];
+            }
+            catch (Exception ex)
+            {
+                db.CloseConnection(ref conn);
+                throw ex;
+            }
+        }
+
+        public ServiceCostHeader GetDataHeader(string Form_No)
+        {
+            try
+            {
+                dt = new DataTable();
+                db.OpenConnection(ref conn);
+                db.cmd.CommandText = "dbo.usp_ServiceCostHeader_GetData";
+                db.cmd.CommandType = CommandType.StoredProcedure;
+                db.cmd.Parameters.Clear();
+
+                db.AddInParameter(db.cmd, "Form_No", Form_No);
+
+                reader = db.cmd.ExecuteReader();
+                dt.Load(reader);
+                db.CloseDataReader(reader);
+                db.CloseConnection(ref conn);
+                if (dt.Rows.Count > 0)
+                {
+                    return Utility.ConvertDataTableToList<ServiceCostHeader>(dt)[0];
+                }
+                else
+                {
+                    return new ServiceCostHeader();
+                }
+            }
+            catch (Exception ex)
+            {
+                db.CloseConnection(ref conn);
+                throw ex;
+            }
+        }
+
+        public List<ServiceCostDetail> GetDetail(int Header_ID)
+        {
+            try
+            {
+                dt = new DataTable();
+                db.OpenConnection(ref conn);
+                db.cmd.CommandText = "dbo.usp_ServiceCostDetail_ListByID";
+                db.cmd.CommandType = CommandType.StoredProcedure;
+                db.cmd.Parameters.Clear();
+
+                db.AddInParameter(db.cmd, "Header_ID", Header_ID);
+                reader = db.cmd.ExecuteReader();
+                dt.Load(reader);
+                db.CloseDataReader(reader);
+                db.CloseConnection(ref conn);
+
+                return Utility.ConvertDataTableToList<ServiceCostDetail>(dt);
+            }
+            catch (Exception ex)
+            {
+                db.CloseConnection(ref conn);
+                throw ex;
+            }
+        }
+
+        public List<Common.Model.OptionModel> GetListDueOn()
+        {
+            var listDueOn = new List<Common.Model.OptionModel>();
+            var currentDT = DateTime.Now;
+            for (int k = 3; k > 0; k--)
+            {
+                var dt = currentDT.AddMonths(-k);
+                listDueOn.Add(new Common.Model.OptionModel
+                {
+                    Code = dt.ToString("MMyyyy"),
+                    Name = dt.ToString("MMM yyyy")
+                });
+            }
+            for (int i = 0; i < 12; i++)
+            {
+                var dt = currentDT.AddMonths(i);
+                listDueOn.Add(new Common.Model.OptionModel
+                {
+                    Code = dt.ToString("MMyyyy"),
+                    Name = dt.ToString("MMM yyyy")
+                });
+            }
+            return listDueOn;
+        }
+
+        public List<ServiceCostRemarks> GetRemarks(int Header_ID)
+        {
+            try
+            {
+                dt = new DataTable();
+                db.OpenConnection(ref conn);
+                db.cmd.CommandText = "dbo.usp_ServiceCostRemarks_ListByID";
+                db.cmd.CommandType = CommandType.StoredProcedure;
+                db.cmd.Parameters.Clear();
+
+                db.AddInParameter(db.cmd, "Header_ID", Header_ID);
+                reader = db.cmd.ExecuteReader();
+                dt.Load(reader);
+                db.CloseDataReader(reader);
+                db.CloseConnection(ref conn);
+
+                return Utility.ConvertDataTableToList<ServiceCostRemarks>(dt);
+            }
+            catch (Exception ex)
+            {
+                db.CloseConnection(ref conn);
+                throw ex;
+            }
+        }
+
+        public ServiceCostOptionModel GetSCDropDown()
+        {
+            try
+            {
+                GeneralController fcGen = new GeneralController();
+                var listExpenseType = fcGen.BindingMasterDatabase("MasterExpenseType", "Module", "Name", "Please Select");
+                listExpenseType = listExpenseType.Where(x => x.Code == "SC").ToList();
+                listExpenseType.Insert(0, new Common.Model.OptionModel() { Code = "", Name = "Please Select", Selected = true });
+                return new ServiceCostOptionModel
+                {
+                    Success = true,
+                    Messsage = "OK",
+                    ListTradingPartner = fcGen.BindingMasterDatabase("MasterTradingPartner", "Title", "Combine", "Please Select"),
+                    ListPlant = fcGen.BindingMasterDatabase("MasterPlant_", "Title", "Name", "Please Select"),
+                    ListBussPlace = fcGen.BindingMasterDatabase("MasterBussPlace", "Title", "Name", "Please Select"),
+                    ListExpenseType = listExpenseType,
+                    ListPPJK = BindingMasterSPListPPJK(),
+                    ListConditionSC = BindingMasterSPListCondition(false),
+                    ListWHT = BindingMasterSPListWHT(),
+                    ListVAT = BindingMasterSPListVAT(),
+                    ListMasterVendor = fcGen.BindingMasterSPList_V2("Master Vendor Service Cost", "Title", "Name", "Please Select", "Active", "1")
+                };
+            }
+            catch (Exception ex)
+            {
+                return new ServiceCostOptionModel
+                {
+                    Success = false,
+                    Messsage = $"Error fetching dropdown: {ex.Message}"
+                };
+            }
+        }
+
+        public void InsertHistoryLog(int Header_ID, string Form_No, int Action, string CurrentLogin, string CurrentLoginName, string Comment)
         {
             try
             {
                 db.OpenConnection(ref conn, true);
-                foreach (ServiceCostRemarks r in listRemarks)
-                {
-                    if (string.IsNullOrEmpty(r.Outcome) && string.IsNullOrEmpty(r.Reason_Rejection))
-                    {
-                        db.CloseConnection(ref conn);
-                        throw new Exception("Please tick if OK for " + r.Remarks + "\n if not, then specify the reason of rejection");
-                    }
-
-                    db.cmd.CommandText = "dbo.usp_ServiceCostRemarks_Update";
-                    db.cmd.CommandType = CommandType.StoredProcedure;
-                    db.cmd.Parameters.Clear();
-                    db.AddInParameter(db.cmd, "Outcome", r.Outcome);
-                    db.AddInParameter(db.cmd, "Reason", r.Reason_Rejection);
-                    db.AddInParameter(db.cmd, "ID", r.ID);
-                    db.AddInParameter(db.cmd, "Modified_By", CurrentLoginName);
-
-                    db.cmd.ExecuteNonQuery();
-                }
+                db.cmd.CommandText = "usp_Commercial_InsertHistoryLog";
+                db.cmd.CommandType = CommandType.StoredProcedure;
+                db.cmd.Parameters.Clear();
+                db.AddInParameter(db.cmd, "Header_ID", Header_ID);
+                db.AddInParameter(db.cmd, "Module_Code", "M011");
+                db.AddInParameter(db.cmd, "Action", Action);
+                db.AddInParameter(db.cmd, "CurrentLogin", CurrentLogin);
+                db.AddInParameter(db.cmd, "CurrLoginName", CurrentLoginName);
+                db.AddInParameter(db.cmd, "Comment", Comment);
+                db.cmd.ExecuteNonQuery();
                 db.CloseConnection(ref conn, true);
+            }
+            catch (Exception ex)
+            {
+                SaveDataLog("M011", Header_ID, Form_No, $"Error insert history log for Service Cost: {ex.Message}");
+                db.CloseConnection(ref conn, true);
+            }
+        }
+
+        public bool IsRecordExists(ServiceCostDetail sd)
+        {
+            try
+            {
+                DataTable dtRecords = new DataTable();
+                db.OpenConnection(ref conn);
+                db.cmd.CommandText = "dbo.usp_SAPInboundBL_Check";
+                db.cmd.CommandType = CommandType.StoredProcedure;
+                db.cmd.Parameters.Clear();
+                db.AddInParameter(db.cmd, "Trading_Partner_Code", sd.Trading_Partner_Code);
+                db.AddInParameter(db.cmd, "PPJK_Code", sd.PPJK_Code);
+                db.AddInParameter(db.cmd, "BL_No", sd.BL_No);
+
+                reader = db.cmd.ExecuteReader();
+                dtRecords.Load(reader);
+
+                db.CloseDataReader(reader);
+                db.CloseConnection(ref conn);
+                return dtRecords.Rows.Count > 0;
             }
             catch (Exception ex)
             {
@@ -456,96 +635,277 @@ namespace Daikin.BusinessLogics.Apps.Commercials.Controller
             return query;
         }
 
-        //public void SaveDetail(List<ServiceCostDetail> listDetail, NintexApprovalModel ntx, string Modified_By)
-        //{
-        //    try
-        //    {
-        //        db.OpenConnection(ref conn, true);
-        //        foreach (ServiceCostDetail d in listDetail)
-        //        {
-        //            #region SaveDetails
-        //            if (string.IsNullOrEmpty(d.WHT_Type_Code))
-        //            {
-        //                db.CloseConnection(ref conn);
-        //                throw new Exception("Please select the WHT Type for BL No. " + d.BL_No);
-        //            }
-
-        //            db.cmd.CommandText = "dbo.[usp_ServiceCostDetail_SaveUpdate]";
-        //            db.cmd.CommandType = CommandType.StoredProcedure;
-        //            db.cmd.Parameters.Clear();
-
-        //            db.AddInParameter(db.cmd, "ID", d.ID);
-        //            db.AddInParameter(db.cmd, "No", d.No);
-        //            db.AddInParameter(db.cmd, "Header_ID", ntx.Transaction_ID);
-        //            db.AddInParameter(db.cmd, "Form_No", ntx.FormNo);
-        //            db.AddInParameter(db.cmd, "Document_Date", d.Document_Date);
-        //            db.AddInParameter(db.cmd, "Ref_Type", d.Ref_Type);
-        //            db.AddInParameter(db.cmd, "Ref_No", d.Ref_No);
-        //            db.AddInParameter(db.cmd, "BL_No", d.BL_No);
-        //            db.AddInParameter(db.cmd, "FOB_No", d.FOB_No);
-        //            db.AddInParameter(db.cmd, "Vendor_No", d.Vendor_No);
-        //            db.AddInParameter(db.cmd, "Vendor_Name", d.Vendor_Name);
-        //            db.AddInParameter(db.cmd, "Vendor_Invoice_No", d.Vendor_Invoice_No);
-
-        //            db.AddInParameter(db.cmd, "Condition_Code", d.Condition_Code);
-        //            db.AddInParameter(db.cmd, "Condition_Name", d.Condition_Name);
-        //            db.AddInParameter(db.cmd, "Text", d.Text);
-        //            db.AddInParameter(db.cmd, "VAT_Type", d.VAT_Type);
-
-        //            db.AddInParameter(db.cmd, "VAT_No", d.VAT_No);
-        //            db.AddInParameter(db.cmd, "VAT_Percent", d.VAT_Percent);
-        //            db.AddInParameter(db.cmd, "VAT_Amount", d.VAT_Amount);
-        //            db.AddInParameter(db.cmd, "Freight_Cost", d.Freight_Cost);
-        //            db.AddInParameter(db.cmd, "Tax_Base_Amount", d.Tax_Base_Amount);
-        //            db.AddInParameter(db.cmd, "WHT_Type_Code", d.WHT_Type_Code);
-        //            db.AddInParameter(db.cmd, "WHT_Type_Name", d.WHT_Type_Name);
-        //            db.AddInParameter(db.cmd, "WHT_Amount", d.WHT_Amount);
-        //            db.AddInParameter(db.cmd, "Total_Amount", d.Total_Amount);
-        //            db.AddInParameter(db.cmd, "Modified_By", Modified_By);
-        //            db.AddInParameter(db.cmd, "Assignment", d.Assignment);
-
-        //            //db.AddInParameter(db.cmd, "File_Name", d.File_Name);
-        //            //db.AddInParameter(db.cmd, "Attachment_Url", "/Lists/" + SPList + "/Attachments/" + h.Item_ID.ToString() + "/" + d.File_Name);
-        //            db.cmd.ExecuteNonQuery();
-
-        //            //string PathFile = ServerPath + d.File_Name;
-        //            //sp.UploadFileInCustomList(SPList, h.Item_ID, PathFile, SiteUrl);
-        //            #endregion  
-        //        }
-        //        db.CloseConnection(ref conn, true);
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        db.CloseConnection(ref conn);
-        //        throw ex;
-        //    }
-        //}
-        public int Save(ServiceCostHeader h, List<ServiceCostDetail> listDetail, string SiteUrl, string ServerPath)
+        public List<PopReferenceModel> ListMasterReference(string Keywords, int PageIndex, string ReferenceType, out int RecordCount)
         {
             try
             {
-                if (string.IsNullOrEmpty(h.Form_No))
-                {
-                    //SCyymm000x
-                    db.OpenConnection(ref conn);
-                    h.Form_No = db.Autocounter("Form_No", "ServiceCostHeader", "Form_No", "LC" + DateTime.Now.ToString("yyMM"), 4);
-                    db.CloseConnection(ref conn);
-                    h.Item_ID = 0;
-                }
-                h.Grand_Total = listDetail.Sum(s => s.Total_Amount);
-                h.Item_ID = SaveSPList(SiteUrl, h, listDetail.Count, "-"); //1 Trigger WF
-
-                #region Upload OA Summary Attachment
-                //string PathFile = ServerPath + h.OA_Summary_FileName;
-                //sp.UploadFileInCustomList(SPList, h.Item_ID, PathFile, SiteUrl);
-                #endregion  
-
-                db.OpenConnection(ref conn, true);
-                #region Header
-                db.cmd.CommandText = "dbo.usp_ServiceCostHeader_SaveUpdate";
+                dt = new DataTable();
+                db.OpenConnection(ref conn);
+                db.cmd.CommandText = "dbo.usp_SAPInboundBL_ListDataByType";
                 db.cmd.CommandType = CommandType.StoredProcedure;
                 db.cmd.Parameters.Clear();
+                db.AddInParameter(db.cmd, "PageIndex", PageIndex);
+                db.AddInParameter(db.cmd, "Keywords", Keywords);
+                db.AddInParameter(db.cmd, "Reference_Type", ReferenceType);
+                db.AddOutParameter(db.cmd, "@RecordCount", SqlDbType.Int);
+                reader = db.cmd.ExecuteReader();
+                dt.Load(reader);
+                RecordCount = Convert.ToInt32(db.cmd.Parameters["@RecordCount"].Value);
+                db.CloseDataReader(reader);
+                db.CloseConnection(ref conn);
+                return Utility.ConvertDataTableToList<PopReferenceModel>(dt);
+            }
+            catch (Exception ex)
+            {
+                db.CloseConnection(ref conn);
+                throw ex;
+            }
+        }
 
+        public void NotifAccountingMIRO(int ListItemId, string MiroNo, string NintexNo)
+        {
+            string SiteUrl = Utility.SpSiteUrl;
+            SPWeb web = new SPSite(SiteUrl).OpenWeb();
+            SPList list = web.Lists["Service Cost"];
+            web.AllowUnsafeUpdates = true;
+
+            SPListItem item;
+            item = list.GetItemById(ListItemId);
+            item["Status"] = "1";
+            item["Notify"] = "2";
+            item["MIRO No"] = MiroNo;
+            item["Nintex No"] = NintexNo;
+
+            item.Update();
+            ListItemId = item.ID;
+            web.AllowUnsafeUpdates = false;
+        }
+        private string GetValidFileName(string fileName)
+        {
+            // remove any invalid character from the filename.  
+            String ret = System.Text.RegularExpressions.Regex.Replace(fileName.Trim(), "[^A-Za-z0-9_. ]+", "");
+
+            return ret.Replace(" ", String.Empty);
+        }
+
+        public CommonSaveResponseModel Save(ServiceCostHeader h, List<ServiceCostDetail> listDetail, string SiteUrl, string ServerPath)
+        {
+            try
+            {
+                var saveHeaderResponse = SaveHeader(h, listDetail, SiteUrl);
+                if (!saveHeaderResponse.Success)
+                {
+                    return new CommonSaveResponseModel
+                    {
+                        ID = 0,
+                        Success = false,
+                        Message = saveHeaderResponse.Message
+                    };
+                }
+                var saveDetailResponse = SaveDetail(listDetail, saveHeaderResponse.Header, ServerPath, SiteUrl);
+                if (!saveDetailResponse.Success)
+                {
+                    return new CommonSaveResponseModel
+                    {
+                        ID = 0,
+                        Success = false,
+                        Message = saveDetailResponse.Message
+                    };
+                }
+                InsertHistoryLog(saveHeaderResponse.Header.ID, saveHeaderResponse.Header.Form_No, 1, sp.GetCurrentUserLogin(SiteUrl), sp.GetCurrentLoginFullName(SiteUrl), "");
+                Task.Run(async () => { await nintexCloudManager.Commercial_StartWorkflow(saveHeaderResponse.Header.Item_ID, saveHeaderResponse.Header.ID, "M011"); }).Wait();
+                return new CommonSaveResponseModel
+                {
+                    ID = saveHeaderResponse.Header.ID,
+                    Message = "Save Data OK",
+                    Success = true
+                };
+            }
+            catch (Exception ex)
+            {
+                db.CloseConnection(ref conn);
+                return new CommonSaveResponseModel
+                {
+                    Success = false,
+                    Message = $"Error Save Service Cost: {ex.Message}"
+                };
+            }
+        }
+
+        public void SaveDataLog(string Module_Code, int Transaction_ID, string Form_No, string Message)
+        {
+            try
+            {
+                db.OpenConnection(ref conn);
+                db.cmd.CommandText = "SaveDataLog_Insert";
+                db.cmd.CommandType = CommandType.StoredProcedure;
+                db.cmd.Parameters.Clear();
+                db.AddInParameter(db.cmd, "Module_Code", Module_Code);
+                db.AddInParameter(db.cmd, "Transaction_ID", Transaction_ID);
+                db.AddInParameter(db.cmd, "Form_No", Form_No);
+                db.AddInParameter(db.cmd, "Message", Message);
+                db.cmd.ExecuteNonQuery();
+                db.CloseConnection(ref conn);
+            }
+            catch (Exception ex)
+            {
+                db.CloseConnection(ref conn);
+                Console.WriteLine($"Error saving log: {ex.Message}");
+            }
+        }
+
+        public CommonResponseModel SaveDetail(List<ServiceCostDetail> ListDetail, NintexApprovalModel ntx, string Modified_By)
+        {
+            int index = 0;
+            try
+            {
+                db.OpenConnection(ref conn, true);
+                foreach (var d in ListDetail)
+                {
+                    index++;
+                    if (string.IsNullOrEmpty(d.WHT_Type_Code))
+                    {
+                        db.CloseConnection(ref conn);
+                        throw new Exception("Please select the WHT Type for BL No. " + d.BL_No);
+                    }
+                    db.cmd.CommandText = "dbo.[usp_ServiceCostDetail_SaveUpdate]";
+                    db.cmd.CommandType = CommandType.StoredProcedure;
+                    db.cmd.Parameters.Clear();
+                    db.AddInParameter(db.cmd, "ID", d.ID);
+                    db.AddInParameter(db.cmd, "No", d.No);
+                    db.AddInParameter(db.cmd, "Header_ID", ntx.Transaction_ID);
+                    db.AddInParameter(db.cmd, "Form_No", ntx.FormNo);
+                    db.AddInParameter(db.cmd, "Document_Date", d.Document_Date);
+                    db.AddInParameter(db.cmd, "Ref_Type", d.Ref_Type);
+                    db.AddInParameter(db.cmd, "Ref_No", d.Ref_No);
+                    db.AddInParameter(db.cmd, "BL_No", d.BL_No);
+                    db.AddInParameter(db.cmd, "FOB_No", d.FOB_No);
+                    db.AddInParameter(db.cmd, "Vendor_No", d.Vendor_No);
+                    db.AddInParameter(db.cmd, "Vendor_Name", d.Vendor_Name);
+                    db.AddInParameter(db.cmd, "Vendor_Invoice_No", d.Vendor_Invoice_No);
+                    db.AddInParameter(db.cmd, "Condition_Code", d.Condition_Code);
+                    db.AddInParameter(db.cmd, "Condition_Name", d.Condition_Name);
+                    db.AddInParameter(db.cmd, "Text", d.Text);
+                    db.AddInParameter(db.cmd, "VAT_Type", d.VAT_Type);
+                    db.AddInParameter(db.cmd, "VAT_No", d.VAT_No);
+                    db.AddInParameter(db.cmd, "VAT_Percent", d.VAT_Percent);
+                    db.AddInParameter(db.cmd, "VAT_Amount", d.VAT_Amount);
+                    db.AddInParameter(db.cmd, "Freight_Cost", d.Freight_Cost);
+                    db.AddInParameter(db.cmd, "Tax_Base_Amount", d.Tax_Base_Amount);
+                    db.AddInParameter(db.cmd, "WHT_Type_Code", d.WHT_Type_Code);
+                    db.AddInParameter(db.cmd, "WHT_Type_Name", d.WHT_Type_Name);
+                    db.AddInParameter(db.cmd, "WHT_Amount", d.WHT_Amount);
+                    db.AddInParameter(db.cmd, "Total_Amount", d.Total_Amount);
+                    db.AddInParameter(db.cmd, "Modified_By", Modified_By);
+                    db.AddInParameter(db.cmd, "Assignment", d.Assignment);
+                    db.cmd.ExecuteNonQuery();
+                }
+                db.CloseConnection(ref conn, true);
+                return new CommonResponseModel
+                {
+                    Success = true,
+                    Message = "OK"
+                };
+            }
+            catch (Exception ex)
+            {
+                db.CloseConnection(ref conn);
+                SaveDataLog("M011", ntx.Transaction_ID, ntx.FormNo, $"Error save ServiceCostDetail: {ex.Message} | Error at row: {index}");
+                return new CommonResponseModel
+                {
+                    Success = false,
+                    Message = $"Error save ServiceCostDetail: {ex.Message} | Error at row: {index}"
+                };
+            }
+        }
+
+        public CommonSaveResponseModel SaveDetail(List<ServiceCostDetail> listDetail, ServiceCostHeader h, string ServerPath, string SiteUrl)
+        {
+            int index = 0;
+            try
+            {
+                db.OpenConnection(ref conn, true);
+                foreach (var d in listDetail)
+                {
+                    index++;
+                    db.cmd.CommandText = "dbo.[usp_ServiceCostDetail_SaveUpdate]";
+                    db.cmd.CommandType = CommandType.StoredProcedure;
+                    db.cmd.Parameters.Clear();
+
+                    db.AddInParameter(db.cmd, "ID", d.ID);
+                    db.AddInParameter(db.cmd, "No", d.No);
+                    db.AddInParameter(db.cmd, "Header_ID", h.ID);
+                    db.AddInParameter(db.cmd, "Form_No", h.Form_No);
+                    db.AddInParameter(db.cmd, "Document_Date", d.Document_Date);
+                    db.AddInParameter(db.cmd, "Ref_Type", d.Ref_Type);
+                    db.AddInParameter(db.cmd, "Ref_No", d.Ref_No);
+                    db.AddInParameter(db.cmd, "BL_No", d.BL_No);
+                    db.AddInParameter(db.cmd, "FOB_No", d.FOB_No);
+                    db.AddInParameter(db.cmd, "Vendor_No", d.Vendor_No);
+                    db.AddInParameter(db.cmd, "Vendor_Name", d.Vendor_Name);
+                    db.AddInParameter(db.cmd, "Vendor_Invoice_No", d.Vendor_Invoice_No);
+                    db.AddInParameter(db.cmd, "Condition_ID", d.Condition_ID);
+                    db.AddInParameter(db.cmd, "Condition_Code", d.Condition_Code);
+                    db.AddInParameter(db.cmd, "Condition_Name", d.Condition_Name);
+                    db.AddInParameter(db.cmd, "Text", d.Text);
+                    db.AddInParameter(db.cmd, "VAT_Type", d.VAT_Type);
+                    db.AddInParameter(db.cmd, "VAT_No", d.VAT_No);
+                    db.AddInParameter(db.cmd, "VAT_Percent", d.VAT_Percent);
+                    db.AddInParameter(db.cmd, "VAT_Amount", d.VAT_Amount);
+                    db.AddInParameter(db.cmd, "Freight_Cost", d.Freight_Cost);
+                    db.AddInParameter(db.cmd, "Tax_Base_Amount", d.Tax_Base_Amount);
+                    db.AddInParameter(db.cmd, "WHT_Type_Code", d.WHT_Type_Code);
+                    db.AddInParameter(db.cmd, "WHT_Type_Name", d.WHT_Type_Name);
+                    db.AddInParameter(db.cmd, "WHT_Amount", d.WHT_Amount);
+                    db.AddInParameter(db.cmd, "Total_Amount", d.Total_Amount);
+                    db.AddInParameter(db.cmd, "Modified_By", h.Modified_By);
+                    db.AddInParameter(db.cmd, "File_Name", d.File_Name);
+                    db.AddInParameter(db.cmd, "Attachment_Url", "/Lists/Service Cost/Attachments/" + h.Item_ID.ToString() + "/" 
+                        + d.File_Name);
+                    db.AddInParameter(db.cmd, "Trading_Partner_Code", h.Trading_Partner_Code);
+                    db.AddInParameter(db.cmd, "Business_Place_Code", h.Buss_Place_Code);
+                    db.AddInParameter(db.cmd, "PPJK_Code", h.PPJK_Code);
+                    db.AddInParameter(db.cmd, "Partner_Bank_Type", h.PPJK_Code);
+                    db.AddInParameter(db.cmd, "Currency", h.PPJK_Curr);
+                    db.AddInParameter(db.cmd, "Assignment", d.FOB_No);
+
+                    db.cmd.ExecuteNonQuery();
+                    var dPathFile = ServerPath + d.File_Name;
+                    sp.UploadFileInCustomList("Service Cost", h.Item_ID, dPathFile, SiteUrl);
+                }
+                db.CloseConnection(ref conn, true);
+                return new CommonSaveResponseModel
+                {
+                    ID = h.ID,
+                    Success = true,
+                    Message = "Save ServiceCostDetail OK"
+                };
+            }
+            catch (Exception ex)
+            {
+                SaveDataLog("M011", h.ID, h.Form_No, $"Error save ServiceCostDetail: {ex.Message} | Error at row: {index}");
+                db.CloseConnection(ref conn, true);
+                return new CommonSaveResponseModel
+                {
+                    Success = false,
+                    Message = $"Error save ServiceCostDetail: {ex.Message} | Error at row: {index}"
+                };
+            }
+        }
+
+        public SaveHeaderSCModel SaveHeader(ServiceCostHeader h, List<ServiceCostDetail> listDetail, string SiteUrl)
+        {
+            try
+            {
+                h.Form_No = GenerateFormNo(h.Form_No, "ServiceCostHeader", $"LC{DateTime.Now.ToString("yyMM")}", 4);
+                h.Grand_Total = listDetail.Sum(d => d.Total_Amount);
+                var SaveSPListResponse = SaveSPList(SiteUrl, h, listDetail.Count, "-");
+                if (!SaveSPListResponse.Success) return new SaveHeaderSCModel { ID = 0, Success = false, Header = h, Message = SaveSPListResponse.Message };
+                h.Item_ID = SaveSPListResponse.ID;
+                db.OpenConnection(ref conn, true);
+                db.cmd.CommandText = "dbo.usp_ServiceCostHeader_SaveUpdate_New";
+                db.cmd.CommandType = CommandType.StoredProcedure;
+                db.cmd.Parameters.Clear();
                 db.AddInParameter(db.cmd, "Form_No", h.Form_No);
                 db.AddInParameter(db.cmd, "Requester_Name", h.Requester_Name);
                 db.AddInParameter(db.cmd, "Requester_Email", h.Requester_Email);
@@ -567,192 +927,141 @@ namespace Daikin.BusinessLogics.Apps.Commercials.Controller
                 db.AddInParameter(db.cmd, "PPJK_Category", h.PPJK_Category);
                 db.AddInParameter(db.cmd, "Bank_Account_No", h.Bank_Account_No);
                 db.AddInParameter(db.cmd, "Bank_Key_ID", h.Bank_Key_ID);
-                //db.AddInParameter(db.cmd, "OA_Summary_Attachment", "/Lists/" + SPList + "/Attachments/" + h.Item_ID.ToString() + "/" + h.OA_Summary_FileName);
-                //db.AddInParameter(db.cmd, "OA_Summary_FileName", h.OA_Summary_FileName);
-
+                db.AddInParameter(db.cmd, "Is_New", 1);
                 int Header_ID = Convert.ToInt32(db.cmd.ExecuteScalar());
+                db.CloseConnection(ref conn, true);
                 h.ID = Header_ID;
-
-                #endregion
-
-                #region Detail
-                foreach (ServiceCostDetail d in listDetail)
+                return new SaveHeaderSCModel
                 {
-                    db.cmd.CommandText = "dbo.[usp_ServiceCostDetail_SaveUpdate]";
+                    ID = Header_ID,
+                    Success = true,
+                    Message = "Save ServiceCostHeader OK",
+                    Header = h
+                };
+            }
+            catch (Exception ex)
+            {
+                SaveDataLog("M011", h.ID, h.Form_No, $"Error save ServiceCostHeader: {ex.Message}");
+                db.CloseConnection(ref conn, true);
+                return new SaveHeaderSCModel
+                {
+                    ID = 0,
+                    Success = false,
+                    Message = $"Error save ServiceCostHeader: {ex.Message}",
+                    Header = h
+                };
+            }
+        }
+
+        public void SaveInbound(int Header_ID)
+        {
+            try
+            {
+                db.OpenConnection(ref conn);
+                db.cmd.CommandText = "dbo.usp_ServiceCostInbounds_SaveUpdate";
+                db.cmd.CommandType = CommandType.StoredProcedure;
+                db.cmd.Parameters.Clear();
+
+                db.AddInParameter(db.cmd, "Header_ID", Header_ID);
+                db.cmd.ExecuteNonQuery();
+                db.CloseConnection(ref conn);
+            }
+            catch (Exception ex)
+            {
+                db.CloseConnection(ref conn);
+                throw ex;
+            }
+        }
+
+        public CommonSaveResponseModel SaveSPList(string SiteUrl, ServiceCostHeader h, int TotalItems, string Status)
+        {
+            try
+            {
+                int ListItemId = h.Item_ID;
+                SPWeb web = new SPSite(SiteUrl).OpenWeb();
+                SPList list = web.Lists["Service Cost"];
+                web.AllowUnsafeUpdates = true;
+                SPListItem item;
+                if (ListItemId == 0)
+                {
+                    item = list.Items.Add();
+                    item["Title"] = h.Form_No;
+                    item["Date Process"] = DateTime.Now;
+                    item["Requester Name"] = h.Requester_Name;
+                    item["Requester Email"] = h.Requester_Email;
+                    item["Requester Account"] = h.Requester_Account;
+                    item["Requester Branch"] = h.Branch;
+                    item["Form Type"] = "SC";
+                    item["Status"] = Status;
+                    item["Current Layer"] = 0;
+                    item["Total Items"] = TotalItems;
+                    item["Grand Total"] = h.Grand_Total;
+                }
+                else
+                {
+                    item = list.GetItemById(ListItemId);
+                    if (h.ID > 0) item["Transaction ID"] = h.ID;
+                    item["Status"] = Status;
+                    item["Grand Total"] = h.Grand_Total;
+                }
+                item.Update();
+                ListItemId = item.ID;
+                web.AllowUnsafeUpdates = false;
+                return new CommonSaveResponseModel
+                {
+                    ID = ListItemId,
+                    Success = true,
+                    Message = "Save SP List Service Cost OK"
+                };
+            }
+            catch (Exception ex)
+            {
+                SaveDataLog("M011", h.ID, h.Form_No, $"Error save to SharePoint List: {ex.Message}");
+                return new CommonSaveResponseModel
+                {
+                    ID = 0,
+                    Success = false,
+                    Message = $"Error save to SharePoint List: {ex.Message}"
+                };
+            }
+        }
+
+        public CommonResponseModel UpdateRemarks(List<ServiceCostRemarks> listRemarks, string CurrentLoginName)
+        {
+            try
+            {
+                db.OpenConnection(ref conn, true);
+                foreach (ServiceCostRemarks r in listRemarks)
+                {
+                    if (string.IsNullOrEmpty(r.Outcome) && string.IsNullOrEmpty(r.Reason_Rejection))
+                    {
+                        db.CloseConnection(ref conn);
+                        throw new Exception("Please tick if OK for " + r.Remarks + "\n if not, then specify the reason of rejection");
+                    }
+                    db.cmd.CommandText = "dbo.usp_ServiceCostRemarks_Update";
                     db.cmd.CommandType = CommandType.StoredProcedure;
                     db.cmd.Parameters.Clear();
-
-                    db.AddInParameter(db.cmd, "ID", d.ID);
-                    db.AddInParameter(db.cmd, "No", d.No);
-                    db.AddInParameter(db.cmd, "Header_ID", h.ID);
-                    db.AddInParameter(db.cmd, "Form_No", h.Form_No);
-                    db.AddInParameter(db.cmd, "Document_Date", d.Document_Date);
-                    db.AddInParameter(db.cmd, "Ref_Type", d.Ref_Type);
-                    db.AddInParameter(db.cmd, "Ref_No", d.Ref_No);
-                    db.AddInParameter(db.cmd, "BL_No", d.BL_No);
-                    db.AddInParameter(db.cmd, "FOB_No", d.FOB_No);
-                    db.AddInParameter(db.cmd, "Vendor_No", d.Vendor_No);
-                    db.AddInParameter(db.cmd, "Vendor_Name", d.Vendor_Name);
-                    db.AddInParameter(db.cmd, "Vendor_Invoice_No", d.Vendor_Invoice_No);
-
-                    db.AddInParameter(db.cmd, "Condition_ID", d.Condition_ID);
-                    db.AddInParameter(db.cmd, "Condition_Code", d.Condition_Code);
-                    db.AddInParameter(db.cmd, "Condition_Name", d.Condition_Name);
-                    db.AddInParameter(db.cmd, "Text", d.Text);
-                    db.AddInParameter(db.cmd, "VAT_Type", d.VAT_Type);
-                    db.AddInParameter(db.cmd, "VAT_No", d.VAT_No);
-                    db.AddInParameter(db.cmd, "VAT_Percent", d.VAT_Percent);
-                    db.AddInParameter(db.cmd, "VAT_Amount", d.VAT_Amount);
-                    db.AddInParameter(db.cmd, "Freight_Cost", d.Freight_Cost);
-                    db.AddInParameter(db.cmd, "Tax_Base_Amount", d.Tax_Base_Amount);
-                    db.AddInParameter(db.cmd, "WHT_Type_Code", d.WHT_Type_Code);
-                    db.AddInParameter(db.cmd, "WHT_Type_Name", d.WHT_Type_Name);
-                    db.AddInParameter(db.cmd, "WHT_Amount", d.WHT_Amount);
-                    db.AddInParameter(db.cmd, "Total_Amount", d.Total_Amount);
-                    db.AddInParameter(db.cmd, "Modified_By", h.Modified_By);
-
-                    db.AddInParameter(db.cmd, "File_Name", d.File_Name);
-                    db.AddInParameter(db.cmd, "Attachment_Url", "/Lists/" + SPList + "/Attachments/" + h.Item_ID.ToString() + "/" + d.File_Name);
-
-                    db.AddInParameter(db.cmd, "Trading_Partner_Code", h.Trading_Partner_Code);
-                    db.AddInParameter(db.cmd, "Business_Place_Code", h.Buss_Place_Code);
-                    db.AddInParameter(db.cmd, "PPJK_Code", h.PPJK_Code);
-                    db.AddInParameter(db.cmd, "Partner_Bank_Type", h.PPJK_Code);
-                    db.AddInParameter(db.cmd, "Currency", h.PPJK_Curr);
-                    db.AddInParameter(db.cmd, "Assignment", d.FOB_No);
-
+                    db.AddInParameter(db.cmd, "Outcome", r.Outcome);
+                    db.AddInParameter(db.cmd, "Reason", r.Reason_Rejection);
+                    db.AddInParameter(db.cmd, "ID", r.ID);
+                    db.AddInParameter(db.cmd, "Modified_By", CurrentLoginName);
                     db.cmd.ExecuteNonQuery();
-
-                    var dPathFile = ServerPath + d.File_Name;
-                    sp.UploadFileInCustomList(SPList, h.Item_ID, dPathFile, SiteUrl);
-
                 }
-                #endregion  
-
                 db.CloseConnection(ref conn, true);
-
-                #region Trigger WF
-                h.Item_ID = SaveSPList(SiteUrl, h, listDetail.Count, "1"); //1 Trigger WF
-                #endregion  
-
-                return h.ID;
+                return new CommonResponseModel
+                {
+                    Success = true,
+                    Message = "OK"
+                };
             }
             catch (Exception ex)
             {
                 db.CloseConnection(ref conn);
-                throw ex;
-            }
-        }
-
-        public bool IsRecordExists(ServiceCostDetail sd)
-        {
-            try
-            {
-                DataTable dtRecords = new DataTable();
-                db.OpenConnection(ref conn);
-                db.cmd.CommandText = "dbo.usp_SAPInboundBL_Check";
-                db.cmd.CommandType = CommandType.StoredProcedure;
-                db.cmd.Parameters.Clear();
-                db.AddInParameter(db.cmd, "Trading_Partner_Code", sd.Trading_Partner_Code);
-                db.AddInParameter(db.cmd, "PPJK_Code", sd.PPJK_Code);
-                db.AddInParameter(db.cmd, "BL_No", sd.BL_No);
-
-                reader = db.cmd.ExecuteReader();
-                dtRecords.Load(reader);
-
-                db.CloseDataReader(reader);
-                db.CloseConnection(ref conn);
-                if (dtRecords.Rows.Count > 0)
+                return new CommonResponseModel
                 {
-                    return true;
-                }
-                else
-                {
-                    return false;
-                }
-            }
-            catch (Exception ex)
-            {
-                db.CloseConnection(ref conn);
-                throw ex;
-            }
-        }
-
-        public SAPInboundModel GetDataByType(string ReferenceNo, string ReferenceType, string TradingPartnerCode, string PPJKCode)
-        {
-            try
-            {
-
-                dt = new DataTable();
-                db.OpenConnection(ref conn);
-                db.cmd.CommandText = "dbo.usp_SAPInboundBL_GetDataByType";
-                db.cmd.CommandType = CommandType.StoredProcedure;
-                db.cmd.Parameters.Clear();
-
-                db.AddInParameter(db.cmd, "ReferenceNo", ReferenceNo);
-                db.AddInParameter(db.cmd, "ReferenceType", ReferenceType);
-
-                reader = db.cmd.ExecuteReader();
-                dt.Load(reader);
-                db.CloseDataReader(reader);
-                db.CloseConnection(ref conn);
-
-                //foreach (DataRow row in dt.Rows)
-                //{
-                //    ServiceCostDetail sd = new ServiceCostDetail();
-                //    sd.Trading_Partner_Code = TradingPartnerCode;
-                //    sd.PPJK_Code = PPJKCode;
-                //    sd.BL_No = Utility.GetStringValue(row, "BL_No");
-                //    if (IsRecordExists(sd))
-                //    {
-                //        throw new Exception("BL No " + sd.BL_No + " is already being used by another Service Cost");
-                //    }
-                //}
-
-                if (dt.Rows.Count > 0)
-                {
-                    return Utility.ConvertDataTableToList<SAPInboundModel>(dt)[0];
-                }
-                else
-                {
-                    throw new Exception(ReferenceType + " No. [" + ReferenceNo + "] not found");
-                }
-            }
-            catch (Exception ex)
-            {
-                db.CloseConnection(ref conn);
-                throw ex;
-            }
-        }
-
-        public List<PopReferenceModel> ListMasterReference(string Keywords, int PageIndex, string ReferenceType, out int RecordCount)
-        {
-            try
-            {
-                dt = new DataTable();
-                db.OpenConnection(ref conn);
-                db.cmd.CommandText = "dbo.usp_SAPInboundBL_ListDataByType";
-                db.cmd.CommandType = CommandType.StoredProcedure;
-                db.cmd.Parameters.Clear();
-
-                db.AddInParameter(db.cmd, "PageIndex", PageIndex);
-                db.AddInParameter(db.cmd, "Keywords", Keywords);
-                db.AddInParameter(db.cmd, "Reference_Type", ReferenceType);
-                db.AddOutParameter(db.cmd, "@RecordCount", SqlDbType.Int);
-
-
-                reader = db.cmd.ExecuteReader();
-                dt.Load(reader);
-                RecordCount = Convert.ToInt32(db.cmd.Parameters["@RecordCount"].Value);
-
-                db.CloseDataReader(reader);
-                db.CloseConnection(ref conn);
-                return Utility.ConvertDataTableToList<PopReferenceModel>(dt);
-            }
-            catch (Exception ex)
-            {
-                db.CloseConnection(ref conn);
-                throw ex;
+                    Success = false,
+                    Message = $"Error occurredd at UpdateRemarks method on in ServiceCostController | {ex.Message}"
+                };
             }
         }
     }

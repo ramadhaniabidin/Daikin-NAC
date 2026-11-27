@@ -8,13 +8,13 @@
         x1 = x1.replace(rgx, '$1' + ',' + '$2');
     }
     return x1 + x2;
-}
+};
 
 function GenerateGuid() {
     return ([1e7] + -1e3 + -4e3 + -8e3 + -1e11).replace(/[018]/g, c =>
         (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16)
     );
-}
+};
 
 function OnlyNumberAlsoDecimals(evt) {
     var charCode = (evt.which) ? evt.which : event.keyCode;
@@ -47,15 +47,18 @@ function IsEmpty(str) {
 }
 
 function GetQueryString() {
-    var vars = [], hash;
-    var hashes = window.location.href.slice(window.location.href.indexOf('?') + 1).split('&');
-    for (var i = 0; i < hashes.length; i++) {
-        hash = hashes[i].split('=');
-        vars.push(hash[0]);
-        vars[hash[0]] = hash[1];
-    }
-    return vars;
-}
+    const params = {};
+    const query = window.location.search.substring(1);
+
+    if (!query) return params;
+
+    query.split('&').forEach(pair => {
+        const [key, value] = pair.split('=');
+        params[key] = value;
+    });
+    console.log(params);
+    return params;
+};
 
 function DateFormat_ddMMyyyy(date) {
     var monthNames = [
@@ -121,6 +124,26 @@ function DateFormat_ddMMMyyyy(date) {
 
     return formatDate;
 }
+
+
+function DateFormat_dMyy(date) {
+    let monthNames = [
+      "Jan", "Feb", "Mar",
+      "Apr", "May", "Jun", "Jul",
+      "Aug", "Sep", "Oct",
+      "Nov", "Dec"
+    ];
+
+    let day = date.getDate();
+    let monthIndex = date.getMonth();
+    let year = date.getFullYear();
+    let jam = date.getHours();
+    let menit = date.getMinutes();
+
+    let formatDate = day + ' ' + monthNames[monthIndex] + ' ' + year.toString();
+
+    return formatDate;
+};
 
 function JSONDateToJavaScript(jsonDateString) {
     var d = new Date(parseInt(jsonDateString.replace('/Date(', '')));

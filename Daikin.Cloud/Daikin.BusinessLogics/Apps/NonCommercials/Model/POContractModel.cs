@@ -21,6 +21,8 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Model
 
         public string Procurement_Department { get; set; }
 
+        public int Procurement_Department_ID { get; set; }
+
         public string Procurement_Department_Code { get; set; }
 
         public string Procurement_Department_Code_PO { get; set; }
@@ -135,6 +137,8 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Model
         public bool? Show { get; set; }
 
         public decimal? Grand_Total { get; set; }
+
+        public string CT_Number { get; set; }
 
         public List<POContractMaterial> Materials { get; set; }
 

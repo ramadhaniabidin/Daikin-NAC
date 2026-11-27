@@ -1,4 +1,5 @@
 ﻿using Daikin.BusinessLogics.Apps.Master.Model;
+using Daikin.BusinessLogics.Apps.Master.Repository;
 using Daikin.BusinessLogics.Common;
 using Microsoft.SharePoint;
 //using Nintex.Workflow.HumanApproval;
@@ -15,89 +16,93 @@ namespace Daikin.BusinessLogics.Apps.Master.Controller
 {
     public class GeneralController
     {
-        DatabaseManager db = new DatabaseManager();
+        private readonly DatabaseManager db;
         SqlConnection conn = new SqlConnection();
-        SqlDataReader reader = null;
         DataTable dt = new DataTable();
+        private readonly GeneralRepository repo;
 
-        //public DataTable GetPendingTask(string SiteUrl)
-        //{
-        //    SPSite spSite = new SPSite(SiteUrl);
-        //    SPWeb web = spSite.OpenWeb();
-        //    string CurrentUser = web.CurrentUser.LoginName;
+        public GeneralController()
+        {
+            db = new DatabaseManager();
+            repo = new GeneralRepository(db);
+        }
 
-        //    SqlDataReader dr = null;
-        //    DataTable dt = new DataTable();
-        //    DataTable dtCER = new DataTable();
-        //    dt.Columns.Add("ApprovalUrl", typeof(Uri));
-        //    dt.Columns.Add("ItemId", typeof(string));
-        //    PendingMyApprovalInfoCollection col = new PendingMyApprovalInfoCollection(CurrentUser);
-        //    foreach (PendingMyApprovalInfo data in col)
-        //    {
-        //        DataRow row = dt.NewRow();
-        //        row[0] = data.ApprovalUrl;
-        //        row[1] = data.ItemId;
-        //        dt.Rows.Add(row);
-        //    }
-        //    db.OpenConnection(ref conn);
-        //    db.cmd.CommandText = "CER_GetPendingTask";
-        //    db.cmd.CommandType = CommandType.StoredProcedure;
-        //    dr = db.cmd.ExecuteReader();
-        //    dtCER.Load(dr);
-        //    db.CloseDataReader(dr);
-        //    db.CloseConnection(ref conn);
 
-        //    var results = from table1 in dt.AsEnumerable()
-        //                  join table2 in dtCER.AsEnumerable()
-        //                  on (int)table1["ItemId"] equals (int)table2["Item_ID"]
-        //                  select new
-        //                  {
-        //                      Subject = (string)table2["subject"],
-        //                      ItemID = (int)table2["sharepoint_itemid"],
-        //                      ApprovalUrl = (Uri)table1["ApprovalUrl"],
-        //                      ItemTitle = (string)table1["ItemTitle"]
-        //                  };
-
-        //    DataTable dtResult = new DataTable();
-        //    dtResult.Columns.Add("Subject", typeof(string));
-        //    dtResult.Columns.Add("ItemID", typeof(int));
-        //    dtResult.Columns.Add("ApprovalUrl", typeof(Uri));
-        //    dtResult.Columns.Add("ItemTitle", typeof(string));
-
-        //    foreach (var item in results)
-        //    {
-        //        DataRow rowResult = dtResult.NewRow();
-        //        rowResult[0] = item.Subject;
-        //        rowResult[1] = item.ItemID;
-        //        rowResult[2] = item.ApprovalUrl;
-        //        rowResult[3] = item.ItemTitle;
-        //        dtResult.Rows.Add(rowResult);
-        //    }
-        //    return dtResult;
-
-        //}
-
-        public List<GeneralHistoryLogModel> GetHistoryLog(string Form_No, string ModuleCode)
+        public void ExecuteNonQuery(string query)
         {
             try
             {
+                using (SqlConnection conn = new SqlConnection(db.GetSQLConnectionString()))
+                {
+                    conn.Open();
+                    using (SqlCommand cmd = conn.CreateCommand())
+                    {
+                        cmd.CommandText = query;
+                        cmd.CommandType = CommandType.Text;
+                        cmd.ExecuteNonQuery();
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
+        public List<GeneralHistoryLogModel> GetHistoryLog(string Form_No, string ModuleCode, int Transaction_ID)
+        {
+            return repo.GetHistoryLog(Form_No, ModuleCode, Transaction_ID);
+            //try
+            //{
+            //    string query = ModuleCode == "M011" ? "dbo.usp_Utility_GetHistoryLogByTransId" : "dbo.usp_Utility_GetHistoryLogByTransId_New";
+            //    db.OpenConnection(ref conn);
+            //    db.cmd.CommandText = query;
+            //    db.cmd.CommandType = CommandType.StoredProcedure;
+            //    db.cmd.Parameters.Clear();
+            //    db.AddInParameter(db.cmd, "Form_No", Form_No);
+            //    db.AddInParameter(db.cmd, "Module_Code", ModuleCode);
+            //    db.AddInParameter(db.cmd, "Transaction_ID", Transaction_ID);
+            //    SqlDataReader reader = db.cmd.ExecuteReader();
+            //    dt = new DataTable();
+            //    dt.Load(reader);
+            //    db.CloseDataReader(reader);
+            //    db.CloseConnection(ref conn);
+            //    return Utility.ConvertDataTableToList<GeneralHistoryLogModel>(dt);
+            //}
+            //catch (Exception ex)
+            //{
+            //    db.CloseConnection(ref conn);
+            //    throw ex;
+            //}
+        }
+
+        public int GetTransactionIDByFormNo(string Form_No, string Module_Code)
+        {
+            try
+            {
+                int Transaction_ID = 0;
                 db.OpenConnection(ref conn);
-                db.cmd.CommandText = "dbo.usp_Utility_GetHistoryLogByTransId";
-                db.cmd.CommandType = CommandType.StoredProcedure;
+                string tableName = "";
+                if (Module_Code == "M014")
+                {
+                    tableName = "ContractHeader";
+                }
+                else if (Module_Code == "M020")
+                {
+                    tableName = "POContractHeader";
+                }
 
-                db.cmd.Parameters.Clear();
-                db.AddInParameter(db.cmd, "Form_No", Form_No);
-                db.AddInParameter(db.cmd, "Module_Code", ModuleCode);
+                db.cmd.CommandText = $"SELECT TOP 1 ID FROM {tableName} WHERE Form_No = '{Form_No}'";
+                db.cmd.CommandType = CommandType.Text;
+                SqlDataReader reader = db.cmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    Transaction_ID = reader.GetInt32(0);
+                }
 
-                reader = db.cmd.ExecuteReader();
-                dt = new DataTable();
-                dt.Load(reader);
                 db.CloseDataReader(reader);
-
                 db.CloseConnection(ref conn);
-                return Utility.ConvertDataTableToList<GeneralHistoryLogModel>(dt);
-
-
+                return Transaction_ID;
             }
             catch (Exception ex)
             {
@@ -118,7 +123,7 @@ namespace Daikin.BusinessLogics.Apps.Master.Controller
                 db.AddInParameter(db.cmd, "Transaction_ID", Transaction_ID);
                 db.AddInParameter(db.cmd, "Module_Code", Module_Code);
 
-                reader = db.cmd.ExecuteReader();
+                SqlDataReader reader = db.cmd.ExecuteReader();
                 dt = new DataTable();
                 dt.Load(reader);
                 db.CloseDataReader(reader);
@@ -210,37 +215,50 @@ namespace Daikin.BusinessLogics.Apps.Master.Controller
             RecordCount = 0;
             try
             {
-                db.OpenConnection(ref conn);
-                db.cmd.CommandText = "usp_Utility_ListData";
-                db.cmd.CommandType = CommandType.StoredProcedure;
+                using (SqlConnection conn = new SqlConnection(db.GetSQLConnectionString()))
+                {
+                    conn.Open();
+                    using (SqlCommand cmd = conn.CreateCommand())
+                    {
+                        cmd.CommandText = "usp_Utility_ListData";
+                        cmd.CommandType = CommandType.StoredProcedure;
 
-                db.cmd.Parameters.Clear();
-                db.AddInParameter(db.cmd, "TableName", model.TableName);
-                db.AddInParameter(db.cmd, "PageIndex", model.PageIndex);
-                db.AddInParameter(db.cmd, "PageSize", 10);
-                db.AddInParameter(db.cmd, "FilterBy", model.FilterBy);
-                db.AddInParameter(db.cmd, "StartDate", model.StartDate);
-                db.AddInParameter(db.cmd, "EndDate", model.EndDate);
-                db.AddInParameter(db.cmd, "SearchBy", model.SearchBy);
-                db.AddInParameter(db.cmd, "Keywords", model.Keywords);
-                db.AddInParameter(db.cmd, "PaymentStatus", model.PaymentStatus);
-                db.AddInParameter(db.cmd, "PostingStatus", model.PostingStatus);
-                db.AddInParameter(db.cmd, "BranchName", model.BranchName);
-                db.AddInParameter(db.cmd, "ModuleId", model.ModuleId);
-                db.AddInParameter(db.cmd, "Plant_Code", model.Plant_Code);
-                db.AddInParameter(db.cmd, "PendingApproverRoleID", model.PendingApproverRoleID);
-                db.AddInParameter(db.cmd, "PendingApproverRole", model.PendingApproverRole);
+                        cmd.Parameters.Clear();
+                        cmd.Parameters.AddWithValue( "TableName", model.TableName);
+                        cmd.Parameters.AddWithValue( "PageIndex", model.PageIndex);
+                        cmd.Parameters.AddWithValue( "PageSize", 10);
+                        cmd.Parameters.AddWithValue( "FilterBy", model.FilterBy);
+                        cmd.Parameters.AddWithValue( "StartDate", model.StartDate);
+                        cmd.Parameters.AddWithValue( "EndDate", model.EndDate);
+                        cmd.Parameters.AddWithValue( "SearchBy", model.SearchBy);
+                        cmd.Parameters.AddWithValue( "Keywords", model.Keywords);
+                        cmd.Parameters.AddWithValue( "PaymentStatus", model.PaymentStatus);
+                        cmd.Parameters.AddWithValue( "PostingStatus", model.PostingStatus);
+                        cmd.Parameters.AddWithValue( "BranchName", model.BranchName);
+                        cmd.Parameters.AddWithValue( "ModuleId", model.ModuleId);
+                        cmd.Parameters.AddWithValue( "Plant_Code", model.Plant_Code);
+                        cmd.Parameters.AddWithValue( "PendingApproverRoleID", model.PendingApproverRoleID);
+                        cmd.Parameters.AddWithValue( "PendingApproverRole", model.PendingApproverRole);
 
-                db.AddInParameter(db.cmd, "CurrentLogin", model.CurrentLogin);
-                db.AddOutParameter(db.cmd, "@RecordCount", SqlDbType.Int);
-                db.AddOutParameter(db.cmd, "@GrandTotal", SqlDbType.Decimal);
+                        cmd.Parameters.AddWithValue( "CurrentLogin", model.CurrentLogin);
 
-                reader = db.cmd.ExecuteReader();
-                dt.Load(reader);
-                db.CloseDataReader(reader);
-                RecordCount = Convert.ToInt32(db.cmd.Parameters["@RecordCount"].Value);
-                GrandTotal = Convert.ToDecimal(db.cmd.Parameters["@GrandTotal"].Value);
-                return dt.Rows.Count > 0 ? Utility.ConvertDataTableToList<GeneralHeaderModel>(dt) : new List<GeneralHeaderModel>();
+                        SqlParameter paramRC = new SqlParameter("@RecordCount", SqlDbType.Int);
+                        paramRC.Direction = ParameterDirection.Output;
+                        cmd.Parameters.Add(paramRC);
+
+                        SqlParameter paramGT = new SqlParameter("@GrandTotal", SqlDbType.Decimal);
+                        paramGT.Direction = ParameterDirection.Output;
+                        cmd.Parameters.Add(paramGT);
+
+                        using (SqlDataReader dr = cmd.ExecuteReader())
+                        {
+                            dt.Load(dr);
+                            RecordCount = Convert.ToInt32(cmd.Parameters["@RecordCount"].Value);
+                            GrandTotal = Convert.ToDecimal(cmd.Parameters["@GrandTotal"].Value);
+                            return dt.Rows.Count > 0 ? Utility.ConvertDataTableToList<GeneralHeaderModel>(dt) : new List<GeneralHeaderModel>();
+                        }
+                    }
+                }
             }
             catch (Exception ex)
             {

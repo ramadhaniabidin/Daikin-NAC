@@ -64,6 +64,7 @@ namespace Daikin.BusinessLogics.Common.Model
         public int Col6 { get; set; }
         public int Col7 { get; set; }
         public int Col8 { get; set; }
+        public int Col9 { get; set; }
         public int Revise { get; set; }
         public string ProcDept { get; set; }
     }

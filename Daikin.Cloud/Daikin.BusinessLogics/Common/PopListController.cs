@@ -37,7 +37,7 @@ namespace Daikin.BusinessLogics.Common
             db.AddInParameter(db.cmd, "pageSize", input.pageSize);
             db.AddOutParameter(db.cmd, "@out_resultCount", SqlDbType.Int);
 
-            System.Diagnostics.Debug.WriteLine($"usp_PopList_ListData param : \n {string.Join(", ", db.cmd.Parameters.Cast<SqlParameter>().Select(x => x.Value))}");
+            System.Diagnostics.Debug.WriteLine($"usp_NWC_PopUpListData param : \n {string.Join(", ", db.cmd.Parameters.Cast<SqlParameter>().Select(x => x.Value))}");
 
             reader = db.cmd.ExecuteReader();
             dt.Load(reader);

@@ -1,4 +1,5 @@
-﻿using Daikin.BusinessLogics.Apps.FinanceMenu.Model;
+﻿using Daikin.BusinessLogics.Apps.Commercials.Model;
+using Daikin.BusinessLogics.Apps.FinanceMenu.Model;
 using Daikin.BusinessLogics.Common;
 using Daikin.BusinessLogics.Common.Model;
 using Microsoft.SharePoint;
@@ -19,6 +20,26 @@ namespace Daikin.BusinessLogics.Apps.FinanceMenu.Controller
         SqlDataReader reader = null;
         DataTable dt = new DataTable();
         SharePointManager sp = new SharePointManager();
+
+
+        public void InsertToFinancePayment(string Module_ID, int Header_ID)
+        {
+            try
+            {
+                db.OpenConnection(ref conn);
+                db.cmd.CommandText = "[usp_Utility_InsertToFinancePayment]";
+                db.cmd.CommandType = CommandType.StoredProcedure;
+                db.cmd.Parameters.Clear();
+                db.AddInParameter(db.cmd, "Module_ID", Module_ID);
+                db.AddInParameter(db.cmd, "Header_ID", Header_ID);
+                db.cmd.ExecuteNonQuery();
+                db.CloseConnection(ref conn);
+            }
+            catch(Exception ex)
+            {
+                throw ex;
+            }
+        }
         public List<OptionModel> GetMappingBranchByUser(string CurrentLogin)
         {
             List<OptionModel> listOption = new List<OptionModel>();
@@ -126,6 +147,114 @@ namespace Daikin.BusinessLogics.Apps.FinanceMenu.Controller
             }
         }
 
+        public DataTable GetSPListMasterItems(string ListName, string FilterColumn = "", string FilterValue = "")
+        {
+            try
+            {
+                DataTable dTable = new DataTable();
+                SPSite spSite = new SPSite(Utility.Old_SpSiteUrl);
+                SPWeb web = spSite.OpenWeb();
+                SPSecurity.RunWithElevatedPrivileges(delegate ()
+                {
+
+                    SPList list = web.Lists[ListName];
+                    if (string.IsNullOrEmpty(FilterColumn))
+                    {
+                        dTable = list.Items.GetDataTable();
+                    }
+                    else
+                    {
+                        SPQuery query = new SPQuery
+                        {
+                            Query = $@"<Where><Eq>
+                                        <FieldRef Name='{FilterColumn}'/>
+                                        <Value Type='Text'>{FilterValue}</Value>
+                                        </Eq>
+                                        </Where>"
+                        };
+                        dTable = list.GetItems(query).GetDataTable();
+                    }
+                });
+                return dTable;
+            }
+            catch (Exception)
+            {
+                throw;
+            }
+        }
+
+        public List<OptionModel> BindingMasterDatabase(string TableName, string codeColumn, string displayColumn, string firstOptionText)
+        {
+            try
+            {
+                List<OptionModel> listOption = new List<OptionModel>();
+                using(var conn = new SqlConnection(new Utility().GetSqlConnection()))
+                {
+                    conn.Open();
+                    var query = $"SELECT * FROM {TableName}";
+                    using(var cmd = new SqlCommand(query, conn))
+                    {
+                        cmd.CommandType = CommandType.Text;
+                        using(var reader = cmd.ExecuteReader())
+                        {
+                            dt = new DataTable();
+                            dt.Load(reader);
+                            foreach(DataRow row in dt.Rows)
+                            {
+                                listOption.Add(new OptionModel
+                                {
+                                    Code = Utility.GetStringValue(row, codeColumn),
+                                    Name = Utility.GetStringValue(row, displayColumn)
+                                });
+                            }
+                        }
+                    }
+                }
+                if (!string.IsNullOrEmpty(firstOptionText))
+                {
+                    listOption.Add(new OptionModel
+                    {
+                        Code = "",
+                        Name = firstOptionText,
+                        Selected = true
+                    });
+                }
+                return listOption.OrderBy(x => x.Name).ToList();
+            }
+            catch(Exception ex)
+            {
+                throw ex;
+            }
+        }
+
+        public List<OptionModel> BindingMasterSPList_V2(string ListName, string codeColumn, string displayColumn, string firstOptionText, string FilterColumn = "", string FilterValue = "")
+        {
+            List<OptionModel> listOption = new List<OptionModel>();
+            try
+            {
+                dt = GetSPListMasterItems(ListName, FilterColumn, FilterValue);
+                if (!string.IsNullOrEmpty(firstOptionText))
+                {
+                    listOption.Add(new OptionModel { Code = "", Name = firstOptionText, Selected = true });
+                }
+
+
+                foreach (DataRow row in dt.Rows)
+                {
+                    listOption.Add(new OptionModel
+                    {
+                        Code = Utility.GetStringValue(row, codeColumn),
+                        Name = Utility.GetStringValue(row, displayColumn)
+                    });
+                }
+                return listOption.OrderBy(o => o.Name).ToList();
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
         public List<OptionModel> BindingMasterSPList(string ListName, string codeColumn, string displayColumn, string firstOptionText)
         {
             List<OptionModel> listOption = new List<OptionModel>();
@@ -161,6 +290,87 @@ namespace Daikin.BusinessLogics.Apps.FinanceMenu.Controller
                     listOption.Add(data);
                 }
                 return listOption.OrderBy(o => o.Name).ToList();
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
+        public List<PPJKOptionModel> BindingMasterSPListPPJK()
+        {
+            List<PPJKOptionModel> listOption = new List<PPJKOptionModel>();
+            try
+            {
+                SPWeb web = SPContext.Current.Web;
+                SPSecurity.RunWithElevatedPrivileges(delegate ()
+                {
+
+                    SPList list = web.Lists["Master PPJK"];
+                    SPListItemCollection items = list.Items;
+                    dt = new DataTable();
+                    dt = items.GetDataTable();
+                });
+                PPJKOptionModel data = new PPJKOptionModel();
+                data.Code = "";
+                data.Name = "Please Select";
+                data.Curr = "";
+                data.Category = "";
+                data.Bank_Account_No = "";
+                data.Bank_Key = "";
+                data.Bank_Name = "";
+                listOption.Add(data);
+                foreach (DataRow row in dt.Rows)
+                {
+                    data = new PPJKOptionModel();
+                    data.Code = Utility.GetStringValue(row, "Code");
+                    data.Name = data.Code + " - " + Utility.GetStringValue(row, "Bank_x0020_Account_x0020_Name");
+                    data.Curr = Utility.GetStringValue(row, "Curr");
+                    data.Category = Utility.GetStringValue(row, "Category");
+                    data.Bank_Account_No = Utility.GetStringValue(row, "Title");
+                    data.Bank_Key = Utility.GetStringValue(row, "Bank_x0020_Key");
+                    listOption.Add(data);
+                }
+                return listOption;
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
+        public List<ServiceCostConditionModel> BindingMasterSPListCondition(bool isSelected)
+        {
+            List<ServiceCostConditionModel> listOption = new List<ServiceCostConditionModel>();
+            try
+            {
+                SPWeb web = SPContext.Current.Web;
+                SPSecurity.RunWithElevatedPrivileges(delegate ()
+                {
+
+                    SPList list = web.Lists["Master Service Cost Condition"];
+                    SPListItemCollection items = list.Items;
+                    dt = new DataTable();
+                    dt = items.GetDataTable();
+                });
+
+                listOption.Add(new ServiceCostConditionModel
+                {
+                    Code = "", Name = "Please Select", Selected = isSelected, Title = "", ID = "0"
+                });
+
+                foreach (DataRow row in dt.Rows)
+                {
+                    listOption.Add(new ServiceCostConditionModel
+                    {
+                        Code = Utility.GetStringValue(row, "ID"),
+                        Name = Utility.GetStringValue(row, "Combine"),
+                        ID = Utility.GetStringValue(row, "ID"),
+                        Title = Utility.GetStringValue(row, "Title"),
+                        Selected = false
+                    });
+                }
+                return listOption;
             }
             catch (Exception ex)
             {

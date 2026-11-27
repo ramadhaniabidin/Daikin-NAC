@@ -1,4 +1,5 @@
 ﻿using Daikin.BusinessLogics.Apps.Master.Model;
+using Daikin.BusinessLogics.Apps.Master.Repository;
 using Daikin.BusinessLogics.Common;
 using System;
 using System.Collections.Generic;
@@ -12,10 +13,17 @@ namespace Daikin.BusinessLogics.Apps.Master.Controller
 {
     public class OptionController
     {
-        DatabaseManager db = new DatabaseManager();
+        private readonly DatabaseManager db;
         SqlConnection conn = new SqlConnection();
         SqlDataReader reader = null;
         DataTable dt = new DataTable();
+        private readonly OptionRepository repo;
+
+        public OptionController()
+        {
+            db = new DatabaseManager();
+            repo = new OptionRepository(db);
+        }
 
         public List<MasterModuleOptionModel> ModuleTransactionList()
         {
@@ -141,6 +149,26 @@ namespace Daikin.BusinessLogics.Apps.Master.Controller
             {
                 db.CloseConnection(ref conn);
             }
+        }
+
+        public List<TaxTypeModel> GetTaxTypeOptions(string category)
+        {
+            return repo.GetTaxTypeOptions(category);
+        }
+
+        public List<TaxCodeModel> GetTaxCodeOptions(int taxTypeId)
+        {
+            return repo.GetTaxCodeOptions(taxTypeId);
+        }
+
+        public List<TaxCodeModel> GetTaxCodeOptions()
+        {
+            return repo.GetTaxCodeOptions();
+        }
+
+        public List<GeneralLedgerModel> GetGLTaxPaymentOptions()
+        {
+            return repo.GetGLTaxPayment();
         }
 
     }

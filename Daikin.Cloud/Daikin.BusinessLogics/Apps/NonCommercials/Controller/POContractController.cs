@@ -11,6 +11,10 @@ using System.Data;
 using Microsoft.SharePoint;
 using System.Collections;
 using System.Security;
+using System.Web.Script.Serialization;
+using Daikin.BusinessLogics.Common.Model;
+using System.Net.Http;
+using System.Net.Http.Headers;
 
 namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
 {
@@ -23,9 +27,9 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
         SharePointManager sp = new SharePointManager();
         public string SPList = "Non Commercials";
 
-        public List<OptionModel> GetContractUserProcDepts()
+        public List<Master.Model.OptionModel> GetContractUserProcDepts()
         {
-            List<OptionModel> listOption = new List<OptionModel>();
+            List<Master.Model.OptionModel> listOption = new List<Master.Model.OptionModel>();
             try
             {
                 dt = new DataTable();
@@ -41,13 +45,13 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
                 db.CloseConnection(ref conn);
                 #endregion
 
-                OptionModel data = new OptionModel();
+                Master.Model.OptionModel data = new Master.Model.OptionModel();
 
                 if (dt.Rows.Count > 0)
                 {
                     foreach (DataRow row in dt.Rows)
                     {
-                        data = new OptionModel();
+                        data = new Master.Model.OptionModel();
                         data.Name = row["Procurement_Department"].ToString();
                         listOption.Add(data);
                     }
@@ -64,9 +68,9 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
             }
         }
 
-        public List<OptionModel> GetMarketingCategories()
+        public List<Master.Model.OptionModel> GetMarketingCategories()
         {
-            List<OptionModel> listOption = new List<OptionModel>();
+            List<Master.Model.OptionModel> listOption = new List<Master.Model.OptionModel>();
 
             try
             {
@@ -82,11 +86,11 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
                 db.CloseDataReader(reader);
                 db.CloseConnection(ref conn);
 
-                OptionModel data = new OptionModel();
+                Master.Model.OptionModel data = new Master.Model.OptionModel();
 
                 foreach (DataRow row in dt.Rows)
                 {
-                    data = new OptionModel();
+                    data = new Master.Model.OptionModel();
                     data.Code = row["ID"].ToString();
                     data.Name = row["Title"].ToString();
                     listOption.Add(data);
@@ -102,10 +106,10 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
             }
         }
 
-        public List<OptionModel> GetVendor(string ProcurementDepartment)
+        public List<Master.Model.OptionModel> GetVendor(string ProcurementDepartment)
         {
             ContractController cc = new ContractController();
-            List<OptionModel> listOption = new List<OptionModel>();
+            List<Master.Model.OptionModel> listOption = new List<Master.Model.OptionModel>();
             try
             {
                 string SiteUrl = SPContext.Current.Site.Url;
@@ -127,13 +131,13 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
                 db.CloseConnection(ref conn);
                 #endregion
 
-                OptionModel data = new OptionModel();
+                Master.Model.OptionModel data = new Master.Model.OptionModel();
 
                 if (dt.Rows.Count > 0)
                 {
                     foreach (DataRow row in dt.Rows)
                     {
-                        data = new OptionModel();
+                        data = new Master.Model.OptionModel();
                         data.Code = row["Vendor_Code"].ToString();
                         data.Name = row["Vendor_Name"].ToString();
                         listOption.Add(data);
@@ -151,10 +155,10 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
             }
         }
 
-        public List<OptionModel> GetBranches(string VendorCode, string ProcurementDepartment)
+        public List<Master.Model.OptionModel> GetBranches(string VendorCode, string ProcurementDepartment)
         {
             ContractController cc = new ContractController();
-            List<OptionModel> listOption = new List<OptionModel>();
+            List<Master.Model.OptionModel> listOption = new List<Master.Model.OptionModel>();
             try
             {
                 string SiteUrl = SPContext.Current.Site.Url;
@@ -175,13 +179,13 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
                 db.CloseDataReader(reader);
                 db.CloseConnection(ref conn);
 
-                OptionModel data = new OptionModel();
+                Master.Model.OptionModel data = new Master.Model.OptionModel();
 
                 if (dt.Rows.Count > 0)
                 {
                     foreach (DataRow row in dt.Rows)
                     {
-                        data = new OptionModel();
+                        data = new Master.Model.OptionModel();
                         data.Code = row["Branch"].ToString();
                         data.Name = row["Branch"].ToString();
                         listOption.Add(data);
@@ -359,9 +363,9 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
             }
         }
 
-        public List<OptionModel> GetContractHeaderVendorByOption(string Vendor_Code)
+        public List<Master.Model.OptionModel> GetContractHeaderVendorByOption(string Vendor_Code)
         {
-            List<OptionModel> listOption = new List<OptionModel>();
+            List<Master.Model.OptionModel> listOption = new List<Master.Model.OptionModel>();
             try
             {
                 dt = new DataTable();
@@ -378,14 +382,15 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
                 db.CloseDataReader(reader);
                 db.CloseConnection(ref conn);
 
-                OptionModel data = new OptionModel();
+                Master.Model.OptionModel data = new Master.Model.OptionModel();
                 if (dt.Rows.Count > 0)
                 {
                     foreach (DataRow row in dt.Rows)
                     {
-                        data = new OptionModel();
+                        data = new Master.Model.OptionModel();
                         data.Code = row["Vendor_Code"].ToString();
                         data.Name = row["Vendor_Name"].ToString();
+                        data.New_Code = row["New_Vendor_Code"].ToString();
                         listOption.Add(data);
                     }
 
@@ -406,9 +411,9 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
             }
         }
 
-        public List<OptionModel> GetContractHeaderBranchByOption(string Vendor_Code)
+        public List<Master.Model.OptionModel> GetContractHeaderBranchByOption(string Vendor_Code)
         {
-            List<OptionModel> listOption = new List<OptionModel>();
+            List<Master.Model.OptionModel> listOption = new List<Master.Model.OptionModel>();
             try
             {
                 dt = new DataTable();
@@ -424,13 +429,13 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
                 db.CloseDataReader(reader);
                 db.CloseConnection(ref conn);
 
-                OptionModel data = new OptionModel();
+                Master.Model.OptionModel data = new Master.Model.OptionModel();
 
                 if (dt.Rows.Count > 0)
                 {
                     foreach (DataRow row in dt.Rows)
                     {
-                        data = new OptionModel();
+                        data = new Master.Model.OptionModel();
                         data.Code = row["Branch"].ToString();
                         data.Name = row["Branch"].ToString();
                         listOption.Add(data);
@@ -452,9 +457,9 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
             }
         }
 
-        public List<OptionModel> GetContractRemarks(string Vendor_Code, string Branch, string Procurement_Department)
+        public List<Master.Model.OptionModel> GetContractRemarks(string Vendor_Code, string Branch, string Procurement_Department)
         {
-            List<OptionModel> listOption = new List<OptionModel>();
+            List<Master.Model.OptionModel> listOption = new List<Master.Model.OptionModel>();
 
             try
             {
@@ -474,10 +479,10 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
                 db.CloseDataReader(reader);
                 db.CloseConnection(ref conn);
 
-                OptionModel data = new OptionModel();
+                Master.Model.OptionModel data = new Master.Model.OptionModel();
                 foreach (DataRow row in dt.Rows)
                 {
-                    data = new OptionModel();
+                    data = new Master.Model.OptionModel();
                     data.Code = row["Contract_No"].ToString();
                     data.Name = row["Remarks"].ToString();
                     listOption.Add(data);
@@ -493,29 +498,31 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
             }
         }
 
-        public List<OptionModel> GetContractRemarksExist(string Vendor_Code, string Branch, string Procurement_Department)
+        public List<Master.Model.OptionModel> GetContractRemarksExist(string Vendor_Code, string Branch, string Procurement_Department)
         {
-            List<OptionModel> listOption = new List<OptionModel>();
+            List<Master.Model.OptionModel> listOption = new List<Master.Model.OptionModel>();
 
             try
             {
                 dt = new DataTable();
                 #region Validasi Contract No
                 db.OpenConnection(ref conn);
-                db.cmd.CommandText = "SELECT DISTINCT [Contract_No], [Remarks] FROM [ContractHeader] WHERE [Vendor_Code] = '" + Vendor_Code + "' and Branch = '" + Branch + "' AND Procurement_Department = '" + Procurement_Department + "'";
-                db.cmd.CommandType = CommandType.Text;
+                db.cmd.CommandText = "usp_Contract_GetContractRemarks";
+                db.cmd.CommandType = CommandType.StoredProcedure;
                 db.cmd.Parameters.Clear();
-
+                db.AddInParameter(db.cmd, "Vendor_Code", Vendor_Code);
+                db.AddInParameter(db.cmd, "Branch", Branch);
+                db.AddInParameter(db.cmd, "Procurement_Department", Procurement_Department);
                 reader = db.cmd.ExecuteReader();
                 dt.Load(reader);
 
                 db.CloseDataReader(reader);
                 db.CloseConnection(ref conn);
 
-                OptionModel data = new OptionModel();
+                Master.Model.OptionModel data = new Master.Model.OptionModel();
                 foreach (DataRow row in dt.Rows)
                 {
-                    data = new OptionModel();
+                    data = new Master.Model.OptionModel();
                     data.Code = row["Contract_No"].ToString();
                     data.Name = row["Remarks"].ToString();
                     listOption.Add(data);
@@ -568,14 +575,14 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
             }
         }
 
-        public POContractHeader Save(POContractHeader h, List<POContractDetail> d, string SiteUrl, string ServerPath, string Form_Status)
+        public POContractHeader Save(POContractHeader h, List<POContractDetail> d, string SiteUrl, string ServerPath, string Form_Status, string Notes)
         {
             try
             {
                 POContractHeader listHeader = new POContractHeader();
                 h.Requester_Name = SPContext.Current.Web.CurrentUser.Name;
                 h.Requester_Email = SPContext.Current.Web.CurrentUser.Email;
-
+                bool isNew = SiteUrl.Contains("3473");
                 ContractController cc = new ContractController();
 
                 #region VALIDATION SAVE AS DRAFT
@@ -597,7 +604,7 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
                     #endregion
 
                     #region GET ITEM ID SP LIST
-                    h.Item_ID = SaveSPList(SiteUrl, h, d, "-"); //SAVING WF
+                    h.Item_ID = SaveSPListPOContract(SiteUrl, h, d, "-"); //SAVING WF
                     #endregion
                 }
                 #endregion
@@ -615,6 +622,7 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
                 db.AddInParameter(db.cmd, "Requester_Name", h.Requester_Name);
                 db.AddInParameter(db.cmd, "Requester_Email", h.Requester_Email);
                 db.AddInParameter(db.cmd, "Requester_Department", h.Procurement_Department);
+                //db.AddInParameter(db.cmd, "Procurement_Department_ID", h.Procurement_Department_ID);
                 db.AddInParameter(db.cmd, "Procurement_Department", h.Procurement_Department);
                 db.AddInParameter(db.cmd, "Marketing_Category_ID", h.Marketing_Category_ID);
                 db.AddInParameter(db.cmd, "Marketing_Category_Name", h.Marketing_Category_Name);
@@ -627,6 +635,8 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
                 db.AddInParameter(db.cmd, "Approval_Status", h.Approval_Status);
                 db.AddInParameter(db.cmd, "Created_By", h.Created_By);
                 db.AddInParameter(db.cmd, "Modified_By", h.Modified_By);
+                db.AddInParameter(db.cmd, "PIC_Team", h.Created_By);                    // for PIC_Team
+                db.AddInParameter(db.cmd, "Is_New", isNew);
 
                 reader = db.cmd.ExecuteReader();
                 dt.Load(reader);
@@ -716,7 +726,71 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
                     }
                     db.CloseConnection(ref conn);
                     #region Trigger WF
-                    h.Item_ID = SaveSPList(SiteUrl, h, d, Form_Status); //1 Trigger WF
+                    //h.Item_ID = SaveSPList(SiteUrl, h, d, Form_Status); //1 Trigger WF
+                    if (h.Approval_Status == "1")
+                    {
+                        #region Old and riskier way to trigger workflow
+                        //startNACNonComWorkflow("PO Contract", "M020", h.ID, (int)h.Item_ID);
+                        //StartData startData = new StartData();
+                        //startData.se_itemid = (int)h.Item_ID;
+                        //startData.se_listname = "PO Contract";
+                        //startData.se_headerid = h.ID;
+                        //startData.se_modulecode = "M020";
+                        //NWCParamModel nwcParamModel = new NWCParamModel();
+                        //nwcParamModel.startData = startData;
+                        //NintexWorkflowCloud nwc = new NintexWorkflowCloud();
+                        ////nwc.url = "https://daikin.workflowcloud.com/api/v1/workflow/published/8a6eb64d-43b7-41f8-8ef8-ee7e5c90b2a4/instances?token=AMdaBAo6P3AEmS0pJ9ZAqw8l2Ieq3OjSMhTs8g0FJfYE6Vi8ztkqTyrsWQD1VERi9ycmUz";
+                        //nwc.url = "https://daikin.workflowcloud.com/api/v1/workflow/published/a8091cb6-6bd4-42e8-b8b9-be00e066574f/instances?token=GniSz54QFGNBeRa6c0suYL33oZkRFX44jF0hglrl6t5P55STREgkm1kvBG93IpY8MPxCCX";
+                        //nwc.param = nwcParamModel;
+                        //Task.Run(async () => { await StartNWC(nwc); }).Wait();
+                        #endregion
+                        #region New and better way
+                        Task.Run(async () =>
+                        {
+                            await new NintexCloudManager().NonCommercial_StartWorkflow_V2((int)h.Item_ID, h.ID, "M020", "PO Contract");
+                        }).Wait();
+                        #endregion
+                    }
+
+
+                    #region Insert History Log First Submit
+                    if (Form_Status == "1")
+                    {
+                        db.OpenConnection(ref conn);
+                        db.cmd.CommandText = "[dbo].[usp_NonComm_InsertApprovalLog]";
+                        db.cmd.CommandType = CommandType.StoredProcedure;
+                        db.cmd.Parameters.Clear();
+
+                        db.AddInParameter(db.cmd, "ListName", "PO Contract");
+                        db.AddInParameter(db.cmd, "ListItemID", h.Item_ID);
+                        db.AddInParameter(db.cmd, "Action", 1);
+                        db.AddInParameter(db.cmd, "CurrentLogin", h.Created_By);
+                        db.AddInParameter(db.cmd, "CurrLoginName", sp.GetCurrentLoginFullName(SiteUrl));
+                        db.AddInParameter(db.cmd, "Comment", Notes);
+                        db.cmd.ExecuteNonQuery();
+                        db.CloseConnection(ref conn);
+                    }
+                    #endregion
+
+                    #region Insert History Log Submit Revise
+                    else if (Form_Status == "19")
+                    {
+                        db.OpenConnection(ref conn);
+                        db.cmd.CommandText = "[dbo].[usp_NonComm_InsertApprovalLog]";
+                        db.cmd.CommandType = CommandType.StoredProcedure;
+                        db.cmd.Parameters.Clear();
+
+                        db.AddInParameter(db.cmd, "ListName", "PO Contract");
+                        db.AddInParameter(db.cmd, "ListItemID", h.Item_ID);
+                        db.AddInParameter(db.cmd, "Action", 19);
+                        db.AddInParameter(db.cmd, "CurrentLogin", h.Created_By);
+                        db.AddInParameter(db.cmd, "CurrLoginName", sp.GetCurrentLoginFullName(SiteUrl));
+                        db.AddInParameter(db.cmd, "Comment", Notes);
+                        db.cmd.ExecuteNonQuery();
+                        db.CloseConnection(ref conn);
+                    }
+                    #endregion
+
                     #endregion
 
                     #region COLLECT PIC TEAM
@@ -739,6 +813,59 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
                 db.CloseConnection(ref conn);
                 throw ex;
             }
+        }
+
+        public async Task StartNWC(NintexWorkflowCloud nwc)
+        {
+
+            string sBody = new JavaScriptSerializer().Serialize(nwc.param);
+
+            HttpClient client = new HttpClient();
+            client.BaseAddress = new Uri(nwc.url);
+
+            client.DefaultRequestHeaders
+                .Accept
+                .Add(new MediaTypeWithQualityHeaderValue("application/json")); //ACCEPT Header
+            //string token = Program.GetToken();
+            //client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+            HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, nwc.url);
+
+            request.Content = new StringContent(sBody, Encoding.UTF8, "application/json");
+
+            using (var response = await client.SendAsync(request))
+            {
+                response.EnsureSuccessStatusCode();
+                var result = await response.Content.ReadAsStringAsync();
+                //return result; //instance guid
+            }
+
+        }
+
+        private string startNACNonComWorkflow(string listName, string moduleCode, int headerID, int listItemID)
+        {
+            string response = "";
+            try
+            {
+                NintexCloudManager nintexCloudManager = new NintexCloudManager();
+                Task.Run(async () => { await nintexCloudManager.NonCommercial_StartWorkflow(listItemID, headerID, moduleCode, listName); }).Wait();
+                var respBody = new
+                {
+                    Success = true,
+                    Message = "OK"
+                };
+                response = new JavaScriptSerializer().Serialize(respBody);
+            }
+            catch (Exception ex)
+            {
+                var respBody = new
+                {
+                    Success = false,
+                    Message = $"{ex.Message}"
+                };
+                response = new JavaScriptSerializer().Serialize(respBody);
+            }
+            return response;
         }
 
         public int SaveSPList(string SiteUrl, POContractHeader h, List<POContractDetail> d, string Status)
@@ -782,12 +909,76 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
                 item["Requester Email"] = h.Requester_Email;
                 item["Requester Account"] = h.Created_By;
                 item["Procurement_x0020_Department0"] = h.Procurement_Department;
+                item["Procurement_x0020_Department_x00"] = h.Procurement_Department_ID;
 
                 item["Module"] = "M020";
                 item["MKT Category Id"] = h.Marketing_Category_ID;
 
                 item["Grand Total"] = h.Grand_Total;
                 item["ContentTypeId"] = ctId;
+                item["Workflow Status"] = Status.Equals("-") ? "Draft" : "Generated";
+                item["Approval Status"] = Status.Equals("-") ? "Draft" : "Generated";
+
+                item.Update();
+                ListItemId = item.ID;
+                web.AllowUnsafeUpdates = false;
+
+                return ListItemId;
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
+        public int SaveSPListPOContract(string SiteUrl, POContractHeader h, List<POContractDetail> d, string Status)
+        {
+            ContractController cc = new ContractController();
+            try
+            {
+                int ListItemId = Convert.ToInt32(h.Item_ID); ;
+                SPWeb web = new SPSite(SiteUrl).OpenWeb();
+                SPList list = web.Lists["PO Contract"];
+                //SPContentType ct = list.ContentTypes["PO Contract"];
+                //SPContentTypeId ctId = ct.Id;
+                web.AllowUnsafeUpdates = true;
+
+                string Created_By = sp.GetCurrentUserLogin(SiteUrl);
+                h.Created_By = Created_By;
+
+                SPListItem item;
+
+                if (ListItemId == 0)
+                {
+                    item = list.Items.Add();
+                    item["Form Status"] = Status;
+                }
+                else
+                {
+                    item = list.GetItemById(ListItemId);
+                    if (h.ID > 0)
+                    {
+                        item["Transaction ID"] = h.ID;
+                        item["Form Status"] = Status;
+                    }
+                }
+
+                item["Title"] = h.Form_No;
+
+                item["Request Date"] = h.Created_Date;
+                item["Requester Branch"] = h.Branch;
+                item["Requester Department"] = h.Requester_Department;
+                item["Requester Name"] = h.Requester_Name;
+                item["Requester Email"] = h.Requester_Email;
+                item["Requester Account"] = h.Created_By;
+                item["Procurement Department"] = h.Procurement_Department;
+                item["Procurement Department ID"] = h.Procurement_Department_ID;
+
+                item["Module"] = "M020";
+                item["MKT Category Id"] = h.Marketing_Category_ID;
+
+                item["Grand Total"] = h.Grand_Total;
+                //item["ContentTypeId"] = ctId;
                 item["Workflow Status"] = Status.Equals("-") ? "Draft" : "Generated";
                 item["Approval Status"] = Status.Equals("-") ? "Draft" : "Generated";
 
@@ -866,6 +1057,7 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Controller
 
                     data.Contract_ID = Convert.ToInt32(row["Contract_ID"]);
                     data.Contract_No = Convert.ToString(row["Contract_No"]);
+                    data.CT_Number = Convert.ToString(row["CT_Number"]);
                     data.Create_PO_From_Period = Convert.ToDateTime(row["Create_PO_From_Period"]);
                     data.Create_PO_To_Period = Convert.ToDateTime(row["Create_PO_To_Period"]);
                     data.Created_Date = Convert.ToDateTime(row["Created_Date"]);

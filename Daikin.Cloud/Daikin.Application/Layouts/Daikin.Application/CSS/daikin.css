@@ -545,3 +545,7 @@
 .tbodyReportApproval td{
     border: none !important;
 }
+
+.custom-disable{
+    pointer-events: none;
+}

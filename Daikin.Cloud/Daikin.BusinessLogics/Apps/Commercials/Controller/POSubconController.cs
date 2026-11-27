@@ -1,6 +1,7 @@
-﻿using Daikin.BusinessLogics.Apps.Master.Model;
+﻿using Daikin.BusinessLogics.Apps.Commercials.Model;
+using Daikin.BusinessLogics.Apps.Master.Model;
 using Daikin.BusinessLogics.Common;
-using Daikin.JobSchedulersLogic.Model;
+using Daikin.BusinessLogics.Common.Model;
 using Microsoft.SharePoint;
 using System;
 using System.Collections.Generic;
@@ -688,14 +689,15 @@ namespace Daikin.BusinessLogics.Apps.Commercials.Controller
             }
         }
 
-        public List<BusinessLogics.Apps.Commercials.Model.POSubconModel> ListData(ClaimReimbursement.Model.FilterHeaderSearchModel model, out int RecordCount, out decimal GrandTotal)
+        public List<POSubconModel> ListData(ClaimReimbursement.Model.FilterHeaderSearchModel model, out int RecordCount, out decimal GrandTotal)
         {
             //usp_POSubconHeader_ListData
             try
             {
                 dt = new DataTable();
                 db.OpenConnection(ref conn);
-                db.cmd.CommandText = "usp_POSubconHeader_ListData";
+                //db.cmd.CommandText = "usp_POSubconHeader_ListData";
+                db.cmd.CommandText = "[usp_POSubconHeader_ListData_V2]";
                 db.cmd.CommandType = CommandType.StoredProcedure;
 
                 db.cmd.Parameters.Clear();
@@ -720,8 +722,8 @@ namespace Daikin.BusinessLogics.Apps.Commercials.Controller
                 db.CloseDataReader(reader);
                 RecordCount = Convert.ToInt32(db.cmd.Parameters["@RecordCount"].Value);
                 GrandTotal = Convert.ToDecimal(db.cmd.Parameters["@GrandTotal"].Value);
-                return dt.Rows.Count > 0 ? 
-                    Utility.ConvertDataTableToList<BusinessLogics.Apps.Commercials.Model.POSubconModel>(dt) : 
+                return dt.Rows.Count > 0 ?
+                    Utility.ConvertDataTableToList<BusinessLogics.Apps.Commercials.Model.POSubconModel>(dt) :
                     new List<BusinessLogics.Apps.Commercials.Model.POSubconModel>();
             }
             catch (Exception ex)
@@ -730,6 +732,108 @@ namespace Daikin.BusinessLogics.Apps.Commercials.Controller
                 throw ex;
             }
 
+        }
+
+        public void NWC_SetPendingApprover(int Header_ID, int Current_Index_Approver, string Approval_Status, string Approver_Name, 
+            string Approver_Role, int Approver_Role_ID, string NAC_Guid, string Trigger_Approval_Status, string Approver_Email = "")
+        {
+            try
+            {
+                db.OpenConnection(ref conn);
+                db.cmd.CommandText = "usp_NWC_POSubconHeader_SetPendingApprover";
+                db.cmd.CommandType = CommandType.StoredProcedure;
+                db.cmd.Parameters.Clear();
+                db.AddInParameter(db.cmd, "Header_ID", Header_ID);
+                db.AddInParameter(db.cmd, "Current_Index_Approver", Current_Index_Approver);
+                db.AddInParameter(db.cmd, "Approval_Status", Approval_Status);
+                db.AddInParameter(db.cmd, "Approver_Name", Approver_Name);
+                db.AddInParameter(db.cmd, "Approver_Role", Approver_Role);
+                db.AddInParameter(db.cmd, "Approver_Email", Approver_Email);
+                db.AddInParameter(db.cmd, "Approver_Role_ID", Approver_Role_ID);
+                db.AddInParameter(db.cmd, "NAC_Guid", NAC_Guid);
+                db.AddInParameter(db.cmd, "Trigger_Approval_Status", Trigger_Approval_Status);
+                db.cmd.ExecuteNonQuery();
+                db.CloseConnection(ref conn);
+            }
+            catch(Exception ex)
+            {
+                db.CloseConnection(ref conn);
+                throw ex;
+            }
+        }
+
+        public void NWC_UpdateMIROStatus(int Header_ID)
+        {
+            try
+            {
+                db.OpenConnection(ref conn);
+                db.cmd.CommandText = "UPDATE POSubconHeader SET Approval_Status = @status, Pending_Approver_Role = @role WHERE ID = @ID";
+                db.cmd.CommandType = CommandType.Text;
+                db.cmd.Parameters.Clear();
+                db.cmd.Parameters.AddWithValue("@status", "14");
+                db.cmd.Parameters.AddWithValue("@role", "WAITING FOR MIRO");
+                db.cmd.Parameters.AddWithValue("@ID", Header_ID);
+                db.cmd.ExecuteNonQuery();
+                db.CloseConnection(ref conn);
+            }
+            catch(Exception ex)
+            {
+                db.CloseConnection(ref conn);
+                throw ex;
+            }
+        }
+
+        public async Task NWC_UpdateMIGOStatusAsync(int Header_ID, int Approval_Status, string Requester_Name, string Requester_Department, string Requester_Email)
+        {
+            try
+            {
+                using (var con = new SqlConnection(new Utility().GetSqlConnection()))
+                {
+                    await con.OpenAsync();
+                    using(var cmd = new SqlCommand("usp_NWC_POSubcon_UpdateMIGOStatus", con))
+                    {
+                        cmd.CommandType = CommandType.StoredProcedure;
+                        cmd.Parameters.AddWithValue("Header_ID", Header_ID);
+                        cmd.Parameters.AddWithValue("Approval_Status", Approval_Status);
+                        cmd.Parameters.AddWithValue("Requester_Name", Requester_Name);
+                        cmd.Parameters.AddWithValue("Requester_Department", Requester_Department);
+                        cmd.Parameters.AddWithValue("Requester_Email", Requester_Email);
+                        await cmd.ExecuteNonQueryAsync();
+                    }
+                }
+            }
+            catch(Exception)
+            {
+                throw;
+            }
+        }
+
+        public async Task NWC_UpdateBankInfoAsync(int Header_ID, string Partner_Bank_ID, string Account_Number, int Vendor_ID, string Bank_Key, string Bank_Name, string Grand_Total, string Account_Name)
+        {
+            try
+            {
+                using (var con = new SqlConnection(new Utility().GetSqlConnection()))
+                {
+                    await con.OpenAsync();
+                    using (var cmd = new SqlCommand("usp_NWC_POSubcon_UpdateBankInfo", con))
+                    {
+                        cmd.CommandType = CommandType.StoredProcedure;
+                        cmd.Parameters.AddWithValue("Header_ID", Header_ID);
+                        cmd.Parameters.AddWithValue("Partner_Bank_ID", Partner_Bank_ID);
+                        cmd.Parameters.AddWithValue("Account_Number", Account_Number);
+                        cmd.Parameters.AddWithValue("Vendor_ID", Vendor_ID);
+                        cmd.Parameters.AddWithValue("Bank_Key", Bank_Key);
+                        cmd.Parameters.AddWithValue("Bank_Name", Bank_Name);
+                        cmd.Parameters.AddWithValue("Grand_Total", Grand_Total);
+                        cmd.Parameters.AddWithValue("Account_Name", Account_Name);
+                        await cmd.ExecuteNonQueryAsync();
+                    }
+                }
+            }
+            catch(Exception ex)
+            {
+                throw ex;
+            }
         }
 
     }
