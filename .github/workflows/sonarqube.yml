@@ -58,7 +58,8 @@ jobs:
         shell: powershell
         run: |
           Get-ChildItem -Recurse -Filter "*.csproj" | ForEach-Object { Write-Output "Found project: $($_.FullName)" }
-
+          winget install --id Microsoft.DotNet.Framework.DeveloperPack.4.5.2 --exact --silent --accept-package-agreements --accept-source-agreements
+          
           $projects = @(
             "Daikin.Cloud\Daikin.JobSchedulerLogic\Daikin.JobSchedulerLogic.csproj",
             "Daikin.Cloud\Daikin.JobSchedulers\Daikin.JobSchedulers.csproj",
