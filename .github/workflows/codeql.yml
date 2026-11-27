@@ -37,6 +37,7 @@ jobs:
           build-mode: none
         - language: javascript-typescript
           build-mode: none
+          
     steps:
     - name: Checkout repository
       uses: actions/checkout@v7
@@ -46,7 +47,7 @@ jobs:
       with:
         languages: ${{ matrix.language }}
         build-mode: ${{ matrix.build-mode }}
-        config-file: ./.github/codeql/codeql-config.yml
+        
     - name: Run manual build steps
       if: matrix.build-mode == 'manual'
       shell: bash
