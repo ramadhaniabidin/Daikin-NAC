@@ -57,16 +57,26 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         shell: powershell
         run: |
+          Get-ChildItem -Recurse -Filter "*.csproj" | ForEach-Object { Write-Output "Found project: $($_.FullName)" }
+
           $projects = @(
             "Daikin.JobSchedulerLogic\Daikin.JobSchedulerLogic.csproj",
             "Daikin.JobSchedulers\Daikin.JobSchedulers.csproj",
             "Daikin.BusinessLogics\Daikin.BusinessLogics.csproj"
           )
 
+          $foundProjects = @()
           foreach ($proj in $projects) {
             if (Test-Path $proj) {
+              $foundProjects += $proj
               nuget restore $proj
+            } else {
+              Write-Warning "Project path not found: $proj"
             }
+          }
+
+          if ($foundProjects.Count -eq 0) {
+            throw "No matching .csproj files were found. Update the `$projects` paths to match your repository structure."
           }
 
           & "${{ runner.temp }}\scanner\dotnet-sonarscanner.exe" begin `
@@ -76,10 +86,8 @@ jobs:
             /d:sonar.token="${{ secrets.SONAR_TOKEN }}" `
             /d:sonar.exclusions="**/*.js"
 
-          foreach ($proj in $projects) {
-            if (Test-Path $proj) {
-              msbuild $proj /t:Rebuild /p:Configuration=Release
-            }
+          foreach ($proj in $foundProjects) {
+            msbuild $proj /t:Rebuild /p:Configuration=Release
           }
 
           & "${{ runner.temp }}\scanner\dotnet-sonarscanner.exe" end `
