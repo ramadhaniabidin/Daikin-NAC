@@ -70,7 +70,7 @@ jobs:
           foreach ($proj in $projects) {
             if (Test-Path $proj) {
               $foundProjects += $proj
-              nuget restore $proj
+              nuget restore $proj -SolutionDirectory "Daikin.Cloud"
             } else {
               Write-Warning "Project path not found: $proj"
             }
