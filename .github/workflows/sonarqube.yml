@@ -60,9 +60,9 @@ jobs:
           Get-ChildItem -Recurse -Filter "*.csproj" | ForEach-Object { Write-Output "Found project: $($_.FullName)" }
 
           $projects = @(
-            "Daikin.JobSchedulerLogic\Daikin.JobSchedulerLogic.csproj",
-            "Daikin.JobSchedulers\Daikin.JobSchedulers.csproj",
-            "Daikin.BusinessLogics\Daikin.BusinessLogics.csproj"
+            "Daikin.Cloud.Daikin.JobSchedulerLogic\Daikin.JobSchedulerLogic.csproj",
+            "Daikin.Cloud.Daikin.JobSchedulers\Daikin.JobSchedulers.csproj",
+            "Daikin.Cloud.Daikin.BusinessLogics\Daikin.BusinessLogics.csproj"
           )
 
           $foundProjects = @()
