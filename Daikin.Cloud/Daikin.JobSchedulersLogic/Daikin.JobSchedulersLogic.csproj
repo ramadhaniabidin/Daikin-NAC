@@ -93,7 +93,7 @@
     <Compile Include="Common\Model\NACWebServiceModel.cs" />
     <Compile Include="Common\Model\OptionModel.cs" />
     <Compile Include="Common\NintexCloudManager.cs" />
-    <Compile Include="Common\SharepointManager.cs" />
+    <!-- <Compile Include="Common\SharepointManager.cs" /> -->
     <Compile Include="Common\Utility.cs" />
     <Compile Include="Common\XMLManager.cs" />
     <Compile Include="Model\CommonResponseModel.cs" />
