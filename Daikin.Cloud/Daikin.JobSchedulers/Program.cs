@@ -18,15 +18,24 @@ using RestSharp;
 using RestSharp.Authenticators;
 using Newtonsoft.Json;
 using Daikin.JobSchedulersLogic.Controller;
+using Daikin.JobSchedulersLogic.Common;
 
 namespace Daikin.JobSchedulers
 {
     class Program
     {
-        static DatabaseManager db = new DatabaseManager();
+        private readonly static DatabaseManager db = new DatabaseManager();
         static SqlConnection conn = new SqlConnection();
         static SqlDataReader reader = null;
         static DataTable dt = new DataTable();
+        private readonly static NintexCloudManager ntxManager = new NintexCloudManager();
+        private readonly static SAPTaxPaymentController taxPaymentController = new SAPTaxPaymentController();
+        private readonly static AutoCodeController autoCodeController = new AutoCodeController(db);
+        private readonly static SAPController sap = new SAPController();
+        private readonly static SapAffiliateController sapAffiliate = new SapAffiliateController();
+        private readonly static List<string> nonCommercialActions = new List<string> { "8", "9", "14", "17", "18", "20" };
+        private readonly static List<string> affiliateActions = new List<string> { "38", "39" };
+        private readonly static string DATETIME_FORMAT = "dd MMM yyyy HH:mm:ss tt";
 
         public static string GetSiteURL()
         {
@@ -36,7 +45,7 @@ namespace Daikin.JobSchedulers
             }
             catch
             {
-                return "https://sp3.daikin.co.id:8443";
+                return "http://sp3.daikin.co.id:3473";
             }
         }
         public static string GetFunctionCode()
@@ -51,19 +60,209 @@ namespace Daikin.JobSchedulers
             }
         }
 
+        static bool isNonCommercialActions(string F_Code)
+        {
+            return nonCommercialActions.Contains(F_Code);
+        }
+
+        static bool isAffiliateActions(string code)
+        {
+            return affiliateActions.Contains(code);
+        }
+
+        static void AffiliateClaimActions(string code)
+        {
+            switch (code)
+            {
+                case "38":
+                    var parkFullyClaim = sapAffiliate.ReadFeedbackPark(38);
+                    var parkNotClaim = sapAffiliate.ReadFeedbackPark(39);
+                    WriteToFile(DateTime.Now.ToString(DATETIME_FORMAT) + $" - Successfully Read Feedback Park Affiliate Fully Claim ({parkFullyClaim})");
+                    WriteToFile(DateTime.Now.ToString(DATETIME_FORMAT) + $" - Successfully Read Feedback Park Affiliate Not Claim ({parkNotClaim})");
+                    break;
+
+                case "39":
+                    sapAffiliate.ReadFeedbackPost(40);
+                    sapAffiliate.ReadFeedbackPost(41);
+                    WriteToFile(DateTime.Now.ToString(DATETIME_FORMAT) + " - Successfully Read SAP Feedback Post Affiliate");
+                    break;
+            }
+        }
+
+        static void NonCommercialActions(string code)
+        {
+            switch (code)
+            {
+                case "9":
+                    sap.ReadFeedbackPOCreate(2);
+                    WriteToFile(DateTime.Now.ToString(DATETIME_FORMAT) + " - Successfully Read SAP Feedback PO Create");
+
+                    sap.ReadSAPVendorData(5);
+                    break;
+            }
+        }
+
         static void Main(string[] args)
         {
             try
             {
                 string F_Code = GetFunctionCode();
                 Console.WriteLine(F_Code);
+
+
                 if (F_Code == "0")
                 {
-                    var siteURL = GetSiteURL();
-                    var result = GenerateCode(siteURL);
+                    //var siteURL = GetSiteURL();
+                    var result = GenerateCode();
 
-                    WriteToFile(DateTime.Now.ToString("dd MMM yyyy HH:mm:ss tt") + " - Successfully Generate Code " + result + " items");
+                    //WriteToFile(DateTime.Now.ToString("dd MMM yyyy HH:mm:ss tt") + " - Successfully Generate Code " + result + " items");
+                    WriteToFile(DateTime.Now.ToString("dd MMM yyyy HH:mm:ss tt") + " - Successfully Generate Code " + result);
                 }
+                else if(F_Code == "Update XML Subcon")
+                {
+                    string data = "8300214714;8300214721;8300214728;8300214730;8300214732;8300214738;8300214742;8300214837;8300214838;8300214840;8300214843;8300214844;8300214847;8300214848;8300214852;8300214853";
+                    new SAPSubconController().Update_XML_Subcon(data);
+                }
+                else if (F_Code == "5")
+                {
+                    new SyncSharePointList().Sync("https://sp3.daikin.co.id:3473");
+                }
+                #region NON COMMERCIAL
+                else if (isNonCommercialActions(F_Code))
+                {
+                    NonCommercialActions(F_Code);
+                    Console.WriteLine("Non commercial actions complete");
+                    Console.ReadKey();
+                }
+
+                else if (isAffiliateActions(F_Code))
+                {
+                    AffiliateClaimActions(F_Code);
+                    Console.WriteLine("Affiliate claim actions complete");
+                    Console.ReadKey();
+                }
+
+                else if (F_Code == "9")
+                {
+                    //After get info success from SAP, continue to PO Release Process
+                    new SAPController().ReadFeedbackPOCreate("2");
+                    WriteToFile(DateTime.Now.ToString("dd MMM yyyy HH:mm:ss tt") + " - Successfully Read SAP Feedback PO Create");
+
+                    //PO Data & Vendor Data Non Commercial then continue to DigiSign (F_Code == 14)
+                    //Collect Vendor data first
+                    new SAPController().ReadSAPVendorData("5");
+
+                    //Inside this below logic will update vendor name each purchasing docs
+                    new SAPController().ReadSAPPOData("4");
+                    WriteToFile(DateTime.Now.ToString("dd MMM yyyy HH:mm:ss tt") + " - Successfully Read SAP PO & Vendor Data");
+                }
+                else if (F_Code == "14") //Non Comm DigiSign
+                {
+                    new SAPController().ProcessDigiSign("3"); //PO Data Print Out PDF
+                    WriteToFile(DateTime.Now.ToString("dd MMM yyyy HH:mm:ss tt") + " - Successfully DigiSign Process PO Non Comm");
+                }
+
+                else if (F_Code == "8") //PO Non Comm MIRO
+                {
+                    new SAPController().ReadFeedbackMIRO("16");
+                    WriteToFile(DateTime.Now.ToString("dd MMM yyyy HH:mm:ss tt") + " - Successfully Read SAP Feedback MIRO");
+                }
+                else if (F_Code == "17") //PO GR Data Non Commercial / MIGO GR
+                {
+
+                    //new SAPController().ReadSAPPOGR("13");
+                    new SAPController().ReadSAPPOGR(13);
+                    WriteToFile(DateTime.Now.ToString("dd MMM yyyy HH:mm:ss tt") + " - Successfully Read PO GR Data Non Commercials");
+                }
+                else if (F_Code == "18") //Read Feedback SAP PO Release 
+                {
+                    //(After accounting manager approve, workflow stop then nintex send release to sap)
+                    //new SAPController().ReadFeedbackPORelease("17");
+                    new SAPController().ReadFeedbackPORelease(17);
+                    WriteToFile(DateTime.Now.ToString("dd MMM yyyy HH:mm:ss tt") + " - Successfully Read Feedback SAP PO Release");
+                }
+                else if (F_Code == "20")
+                {
+                    new POHeaderController().InsertVendorBankToSPList();
+                    WriteToFile(DateTime.Now.ToString("dd MMM yyyy HH:mm:ss tt") + " - Successfully Insert Vendor Bank to SP List");
+                }
+                else if(F_Code == "REPROCESS DIGISIGN")
+                {
+                    new SAPController().Reprocess_DigiSign();
+                }
+                #endregion
+
+                #region COMMERCIAL SUBCON
+                else if(F_Code == "6")
+                {
+                    // Read PO Subcon Vendor Data
+                    new SAPController().ReadSAPVendorData("12");    // Folder ID = 34 for testing, 12 for production
+                    WriteToFile(DateTime.Now.ToString("dd MM yyyy HH:mm:ss tt") + " - Successfully Read Commercial Subcon");
+
+                    // Read PO Subcon Data
+                    new SAPSubconController().ReadCommercialSubcon("10");   // Folder ID = 33 for testing, 10 for production
+                    WriteToFile(DateTime.Now.ToString("dd MMM yyyy HH:mm:ss tt") + " - Successfully Read Commercial Subcon");
+
+                }
+
+                else if(F_Code == "7")
+                {
+                    // Save bulk SPList and trigger Get Attachment Workflow for the first time
+                    new POSubconController().SaveBulkSPList();
+                    WriteToFile(DateTime.Now.ToString("dd MM yyyy HH:mm:ss tt") + " - Successfully Save SP List Commercial Subcon");
+                }
+
+                else if(F_Code == "100")
+                {
+                    new POSubconController().BulkTriggerApprovalWorkflow();
+                }
+
+                else if(F_Code == "15")
+                {
+                    new SAPSubconController().SaveAttachmentPOSubcon();
+                    WriteToFile(DateTime.Now.ToString("dd MMM yyyy HH:mm:ss tt") + " - Successfully Save Attachment PO Subcon");
+                }
+
+                else if (F_Code == "16") //Subcon Feedback MIRO after Accounting Manager approve
+                {
+                    new JobSchedulersLogic.Controller.SAPSubconController().ReadFeedbackMIRO("6");      // Folder ID = 37 for testing, 6 for production
+                    WriteToFile(DateTime.Now.ToString("dd MMM yyyy HH:mm:ss tt") + " - Successfully Read Feedback MIRO Subcon");
+                }
+
+                else if (F_Code == "13") //GR Data PO Subcon (MIGO), continue to Admin Service
+                {
+                    new JobSchedulersLogic.Controller.SAPSubconController().ReadCommercialSubconGR("11");      // Folder ID = 36 for testing, 11 for production
+                    WriteToFile(DateTime.Now.ToString("dd MMM yyyy HH:mm:ss tt") + " - Successfully Read SAP Commercial Subcon GR");
+                    //Task.Run(async () => { await Start_Approval_Workflow(); }).Wait();
+                }
+
+                else if (F_Code == "15")
+                {
+                    new SAPSubconController().SaveAttachmentPOSubcon();
+                    WriteToFile(DateTime.Now.ToString("dd MMM yyyy HH:mm:ss tt") + " - Successfully Save Attachment PO Subcon");
+                }
+
+                else if (F_Code == "16") //Subcon Feedback MIRO after Accounting Manager approve
+                {
+                    new JobSchedulersLogic.Controller.SAPSubconController().ReadFeedbackMIRO("6");      // Folder ID = 37 for testing, 6 for production
+                    WriteToFile(DateTime.Now.ToString("dd MMM yyyy HH:mm:ss tt") + " - Successfully Read Feedback MIRO Subcon");
+                }
+                #endregion
+
+                else if (F_Code == "FIND FILE")
+                {
+                    string file_name = SAPPaymentVoucherController.GetFileName("1100029075", "DONE");
+                    Console.WriteLine(file_name);
+                    Console.WriteLine("DONE");
+                    Console.ReadKey();
+                    //WriteToFile(DateTime.Now.ToString("dd MMM yyyy HH:mm:ss tt") + " - Successfully Payment Voucher Feedback Process");
+                }
+
+                else if (F_Code == "30") //Payment Voucher Feedback
+                {
+                    SAPPaymentVoucherController.ReadAllLines();
+                }
+
                 else if (F_Code == "33") //Batch 1 Feedback 
                 {
                     var count = 0;
@@ -103,6 +302,31 @@ namespace Daikin.JobSchedulers
                         Utility.WriteToFile("Batch 2 - Successfully Read SAP Feedbacks " + count + " of " + total + (total > 1 ? " files" : " file"));
                     }
                 }
+                else if (F_Code == "36") //PIB SAP Feedback
+                {
+                    try
+                    {
+                        new SAPPIBController().ReadFeedback_BM("22");
+                        new SAPPIBController().ReadFeedback_Tax("23");
+                    }
+                    catch (Exception ex)
+                    {
+                        Utility.WriteToFile("Failed to read PIB SAP Feedback " + ex.Message);
+
+                    }
+                }
+                else if (F_Code == "37") // Tax Payment Feedback
+                {
+                    try
+                    {
+                        taxPaymentController.ReadFeedback(37);
+                    }
+                    catch (Exception ex)
+                    {
+                        Utility.WriteToFile("Failed to read PIB SAP Feedback " + ex.Message);
+
+                    }
+                }
             }
             catch (Exception ex)
             {
@@ -121,7 +345,8 @@ namespace Daikin.JobSchedulers
             try
             {
                 db.OpenConnection(ref conn);
-                db.cmd.CommandText = "usp_AutoCodeBatch_GetList";
+                //db.cmd.CommandText = "usp_AutoCodeBatch_GetList"; //dev
+                db.cmd.CommandText = "usp_NWC_AutoCodeBatch_GetList"; //prod
                 db.cmd.CommandType = CommandType.StoredProcedure;
 
                 db.cmd.Parameters.Clear();
@@ -138,6 +363,20 @@ namespace Daikin.JobSchedulers
             {
                 db.CloseConnection(ref conn);
                 throw ex;
+            }
+        }
+
+        public static string GenerateCode()
+        {
+            try
+            {
+                string result = autoCodeController.GenerateCode();
+                return result;
+            }
+            catch(Exception ex)
+            {
+                WriteToFile(DateTime.Now.ToString("dd MMM yyyy HH:mm:ss") + " - " + ex.Message);
+                throw;
             }
         }
 
@@ -191,7 +430,8 @@ namespace Daikin.JobSchedulers
                     #endregion
 
                     #region Update Item
-                    db.cmd.CommandText = "usp_AutoCodeBatch_UpdateItem";
+                    db.cmd.CommandText = "usp_NWC_AutoCodeBatch_UpdateItem"; //prod
+                    //db.cmd.CommandText = "usp_AutoCodeBatch_UpdateItem"; //dev
                     db.cmd.CommandType = CommandType.StoredProcedure;
 
                     db.cmd.Parameters.Clear();
@@ -228,7 +468,7 @@ namespace Daikin.JobSchedulers
                     #endregion
 
                     #region InsertHistoryLog
-                    SPWeb web = new SPSite(Utility.SpSiteUrl_DEV).OpenWeb();
+                    SPWeb web = new SPSite(Utility.SpSiteUrl).OpenWeb();
                     SPList listData = web.Lists[item.ListName];
                     web.AllowUnsafeUpdates = true;
 
@@ -237,47 +477,41 @@ namespace Daikin.JobSchedulers
                     string CurrentLogin = listItem["Author"].ToString();
                     string CurrentLoginName = listItem["Requester_x0020_Name"].ToString();
 
-                    try
+
+                    HashSet<string> ModuleHL = new HashSet<string> { "M001", "M016", "M002", "M003", "M004", "M012" };
+
+                    #region Untuk module selain Purchase Request
+                    if (!ModuleHL.Contains(item.ModuleCode)) // Selain Module PR dan Claim Reimburse, karena untuk module PR dan modul2 non comm yg lain insert history log ada di web service save update
                     {
-                        db.OpenConnection(ref conn);
-                        db.cmd.CommandText = "[dbo].[usp_NWC_insertHistoryLog]";
-                        db.cmd.CommandType = CommandType.StoredProcedure;
-                        db.cmd.Parameters.Clear();
+                        try
+                        {
+                            db.OpenConnection(ref conn);
+                            db.cmd.CommandText = "[dbo].[usp_NWC_insertHistoryLog]";
+                            db.cmd.CommandType = CommandType.StoredProcedure;
+                            db.cmd.Parameters.Clear();
 
-                        db.AddInParameter(db.cmd, "listName", item.ListName);
-                        db.AddInParameter(db.cmd, "listItemID", item.ItemID.Value);
-                        db.AddInParameter(db.cmd, "action", 1);
-                        db.AddInParameter(db.cmd, "currentLogin", CurrentLogin);
-                        db.AddInParameter(db.cmd, "currentLoginName", CurrentLoginName);
-                        db.AddInParameter(db.cmd, "currentLayer", "0");
+                            db.AddInParameter(db.cmd, "listName", item.ListName);
+                            db.AddInParameter(db.cmd, "listItemID", item.ItemID.Value);
+                            db.AddInParameter(db.cmd, "action", 1);
+                            db.AddInParameter(db.cmd, "currentLogin", CurrentLogin);
+                            db.AddInParameter(db.cmd, "currentLoginName", CurrentLoginName);
+                            db.AddInParameter(db.cmd, "currentLayer", "0");
 
-                        db.cmd.ExecuteNonQuery();
-                        db.CloseConnection(ref conn);
+                            db.cmd.ExecuteNonQuery();
+                            db.CloseConnection(ref conn);
+                        }
+
+                        catch (Exception ex)
+                        {
+                            db.CloseConnection(ref conn);
+                            throw ex;
+                        }
                     }
-
-                    catch (Exception ex)
-                    {
-                        db.CloseConnection(ref conn);
-                        throw ex;
-                    }
-                    
+                    #endregion
                     #endregion
 
                     #region Start Workflow
-
-                    StartData startData = new StartData();
-                    startData.se_headerid = (int)item.ItemID;
-                    startData.se_tablename = item.ModuleCode;
-
-                    NWCParamModel nwcParamModel = new NWCParamModel();
-                    nwcParamModel.startData = startData;
-
-                    NintexWorkflowCloud nwc = new NintexWorkflowCloud();
-                    nwc.url = "https://daikin.workflowcloud.com/api/v1/workflow/published/e13eb321-e44c-4242-a21e-ae024e620017/instances?token=CL9crPPiU0OJMX16I2Imuqm61SlxPsXNYNw4zePxxT3l0K1j5umw8PIafK5BpoYpL4fitN";
-                    nwc.param = nwcParamModel;
-
-                    //StartWorkflowBySystemAccount(nwc);
-                    Task.Run(async () => { await new Program().StartNWC(nwc); }).Wait();
+                    StartWorkflowAfterGenerateCode(item.ModuleCode, (int)item.ItemID, (int)item.TransID, item.ListName, item.NAC_Workflow_ID);
                     #endregion
 
 
@@ -329,23 +563,6 @@ namespace Daikin.JobSchedulers
                 else
                 {
                     #region Start Workflow
-                    //var StartData = new
-                    //{
-                    //    se_headerid = item.ItemID,
-                    //    se_tablename = item.TableName
-                    //};
-
-                    //var NWCParamModel = new
-                    //{
-                    //    StartData
-                    //};
-
-                    //var NintexWorkflowCloud = new
-                    //{
-                    //    url = "https://daikin.workflowcloud.com/api/v1/workflow/published/e13eb321-e44c-4242-a21e-ae024e620017/swagger.json?token=CL9crPPiU0OJMX16I2Imuqm61SlxPsXNYNw4zePxxT3l0K1j5umw8PIafK5BpoYpL4fitN",
-                    //    NWCParamModel
-                    //};
-
                     StartData startData = new StartData();
                     startData.se_headerid = (int)item.ItemID;
                     startData.se_tablename = item.TableName;
@@ -353,13 +570,9 @@ namespace Daikin.JobSchedulers
                     NWCParamModel nwcParamModel = new NWCParamModel();
                     nwcParamModel.startData = startData;
 
-                    //string token = Program.GetToken();
                     NintexWorkflowCloud nwc = new NintexWorkflowCloud();
-                    nwc.url = "https://au.nintex.io/workflows/v1/designs/e13eb321-e44c-4242-a21e-ae024e620017/instances";
+                    nwc.url = "https://daikin.workflowcloud.com/api/v1/workflow/published/8a6eb64d-43b7-41f8-8ef8-ee7e5c90b2a4/instances?token=AMdaBAo6P3AEmS0pJ9ZAqw8l2Ieq3OjSMhTs8g0FJfYE6Vi8ztkqTyrsWQD1VERi9ycmUz";
                     nwc.param = nwcParamModel;
-
-                    //Task.Run(async () => { await new Program().StartNWC(nwc); }).Wait();
-                    //StartWorkflowBySystemAccount(nwc);
                     #endregion
                 }
 
@@ -367,6 +580,34 @@ namespace Daikin.JobSchedulers
 
             return count + " of " + total;
         }
+
+        //public static string 
+
+        public static void StartWorkflowAfterGenerateCode(string Module_Code, int Item_ID, int Transaction_ID, string List_Name, string Workflow_ID)
+        {
+            if (Module_Code == "M016") //Purchase Request
+            {
+                Task.Run(async () =>
+                {
+                    await ntxManager.NonCommercial_StartWorkflow_V2(Item_ID, Transaction_ID, Module_Code, List_Name);
+                }).Wait();
+            }
+            else if (Module_Code == "M025") //PIB
+            {
+                Task.Run(async () =>
+                {
+                    await ntxManager.Commercial_StartWorkflow(Item_ID, Transaction_ID, Module_Code, Workflow_ID);
+                }).Wait();
+            }
+            else //Claim Reimbursement
+            {
+                Task.Run(async () =>
+                {
+                    await ntxManager.ClaimReimbursement_StartWorkflow(Item_ID, Module_Code);
+                }).Wait();
+            }
+        }
+
 
         public static void WriteToFile(string Message)
         {
@@ -390,117 +631,6 @@ namespace Daikin.JobSchedulers
                     sw.WriteLine(Message);
                 }
             }
-        }
-
-        public async static void StartWorkflowBySystemAccount(NintexWorkflowCloud nwc)
-        {
-            try
-            {
-                //string sBody = JsonConvert.SerializeObject(nwc.param);
-                string sBody = new JavaScriptSerializer().Serialize(nwc.param);
-
-                HttpClient client = new HttpClient();
-                client.BaseAddress = new Uri(nwc.url);
-
-                client.DefaultRequestHeaders
-                    .Accept
-                    .Add(new MediaTypeWithQualityHeaderValue("application/json")); //ACCEPT Header
-
-                HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, nwc.url);
-
-                //HttpContent request1 = new StringContent(sBody, Encoding.UTF8, "application/json");
-                //string jsonContent = request1.ReadAsStringAsync().Result;
-
-                request.Content = new StringContent(sBody, Encoding.UTF8, "application/json");
-
-                using (var response = await client.SendAsync(request))
-                {
-                    response.EnsureSuccessStatusCode();
-                    var result = await response.Content.ReadAsStringAsync();
-                    //return result; //instance guid
-                }
-
-            }
-            catch (Exception ex)
-            {
-                throw ex;
-            }
-        }
-
-        public async Task StartNWC(NintexWorkflowCloud nwc)
-        {
-
-            string sBody = new JavaScriptSerializer().Serialize(nwc.param);
-
-            HttpClient client = new HttpClient();
-            client.BaseAddress = new Uri(nwc.url);
-
-            client.DefaultRequestHeaders
-                .Accept
-                .Add(new MediaTypeWithQualityHeaderValue("application/json")); //ACCEPT Header
-            //string token = Program.GetToken();
-            //client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-
-            HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, nwc.url);
-
-            request.Content = new StringContent(sBody, Encoding.UTF8, "application/json");
-
-            using (var response = await client.SendAsync(request))
-            {
-                response.EnsureSuccessStatusCode();
-                var result = await response.Content.ReadAsStringAsync();
-                //return result; //instance guid
-            }
-
-        }
-
-        public void InsertApprovalLog(string listName, int listItemID, int action, string CurrentLogin, string CurrentLoginName, string currentLayer)
-        {
-            try
-            {
-                db.OpenConnection(ref conn);
-                db.cmd.CommandText = "[dbo].[usp_NWC_insertHistoryLog]";
-                db.cmd.CommandType = CommandType.StoredProcedure;
-                db.cmd.Parameters.Clear();
-
-                db.AddInParameter(db.cmd, "listName", listName);
-                db.AddInParameter(db.cmd, "listItemID", listItemID);
-                db.AddInParameter(db.cmd, "action", action);
-                db.AddInParameter(db.cmd, "currentLogin", CurrentLogin);
-                db.AddInParameter(db.cmd, "currentLoginName", CurrentLoginName);
-                db.AddInParameter(db.cmd, "currentLayer", currentLayer);
-
-                db.cmd.ExecuteNonQuery();
-                db.CloseConnection(ref conn);
-            }
-
-            catch (Exception ex)
-            {
-                db.CloseConnection(ref conn);
-                throw ex;
-            }
-        }
-
-        public static string GetToken()
-        {
-            string url = "https://us.nintex.io/authentication/v1/token";
-
-            HttpClient client = new HttpClient();
-            var requestBody = new
-            {
-                client_id = "bd3797e5-2c76-4834-90f1-70060fe10844",
-                client_secret = "sKtUsKRNNtWsJLROQtUsPMtWVsMNtRTsLOtWRWsPtVsRtRsNtSPsMLItT2IsRtVsFRtTsNtUsFMOtUsOFtRsQRJFtT2utUsItRsOtSVsO2N",
-                grant_type = "client_credentials"
-            };
-            var jsonBody = new JavaScriptSerializer().Serialize(requestBody);
-            var HttpContent = new StringContent(jsonBody, Encoding.UTF8, "application/json");
-            var response = client.PostAsync(url, HttpContent).Result;
-            var responseJson = response.Content.ReadAsStringAsync().Result;
-            var responseObject = new JavaScriptSerializer().Deserialize<dynamic>(responseJson);
-            Console.WriteLine(responseObject);
-            string accessToken = responseObject["access_token"];
-
-            return accessToken;
         }
 
     }

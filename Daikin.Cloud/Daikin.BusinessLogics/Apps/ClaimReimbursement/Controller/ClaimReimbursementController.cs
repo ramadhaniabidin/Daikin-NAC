@@ -30,7 +30,7 @@ namespace Daikin.BusinessLogics.Apps.ClaimReimbursement.Controller
 
                 db.cmd.Parameters.Clear();
                 db.AddInParameter(db.cmd, "TableName", model.TableName);
-                db.AddInParameter(db.cmd, "PageIndex", model.PageIndex);
+                db.AddInParameter(db.cmd, "PageIndex",Convert.ToInt32(model.PageIndex));
                 db.AddInParameter(db.cmd, "PageSize", 10);
                 db.AddInParameter(db.cmd, "FilterBy", model.FilterBy);
                 db.AddInParameter(db.cmd, "StartDate", model.StartDate);
@@ -40,9 +40,56 @@ namespace Daikin.BusinessLogics.Apps.ClaimReimbursement.Controller
                 db.AddInParameter(db.cmd, "PaymentStatus", model.PaymentStatus);
                 db.AddInParameter(db.cmd, "PostingStatus", model.PostingStatus);
                 db.AddInParameter(db.cmd, "BranchName", model.BranchName);
-                db.AddInParameter(db.cmd, "PendingApproverRoleID", model.PendingApproverRoleID);
+                db.AddInParameter(db.cmd, "PendingApproverRoleID", Convert.ToInt32 (model.PendingApproverRoleID));
+                db.AddInParameter(db.cmd, "PendingApproverRole", model.PendingApproverRole);
+                db.AddInParameter(db.cmd, "ListName", model.ListName);
+
+
+                db.AddInParameter(db.cmd, "CurrentLogin", model.CurrentLogin);
+                db.AddOutParameter(db.cmd, "@RecordCount", SqlDbType.Int);
+                db.AddOutParameter(db.cmd, "@GrandTotal", SqlDbType.Decimal);
+
+                reader = db.cmd.ExecuteReader();
+                dt.Load(reader);
+                db.CloseDataReader(reader);
+                RecordCount = Convert.ToInt32(db.cmd.Parameters["@RecordCount"].Value);
+                GrandTotal = Convert.ToDecimal(db.cmd.Parameters["@GrandTotal"].Value);
+                db.CloseConnection(ref conn);
+                return dt.Rows.Count > 0 ? Utility.ConvertDataTableToList<GeneralHeaderModel>(dt) : new List<GeneralHeaderModel>();
+            }
+            catch (Exception ex)
+            {
+                db.CloseConnection(ref conn);
+                throw ex;
+            }
+        }
+
+        public List<GeneralHeaderModel> ListDataAffilite(FilterHeaderSearchModel model, out int RecordCount, out decimal GrandTotal)
+        {
+            dt = new DataTable();
+            RecordCount = 0;
+            try
+            {
+                db.OpenConnection(ref conn);
+                db.cmd.CommandText = "dbo.usp_ClaimReimbursement_ListData";
+                db.cmd.CommandType = CommandType.StoredProcedure;
+
+                db.cmd.Parameters.Clear();
+                db.AddInParameter(db.cmd, "TableName", "AffiliateClaimHeader");
+                db.AddInParameter(db.cmd, "PageIndex", Convert.ToInt32(model.PageIndex));
+                db.AddInParameter(db.cmd, "PageSize", 10);
+                db.AddInParameter(db.cmd, "FilterBy", model.FilterBy);
+                db.AddInParameter(db.cmd, "StartDate", model.StartDate);
+                db.AddInParameter(db.cmd, "EndDate", model.EndDate);
+                db.AddInParameter(db.cmd, "SearchBy", model.SearchBy);
+                db.AddInParameter(db.cmd, "Keywords", model.Keywords);
+                db.AddInParameter(db.cmd, "PaymentStatus", model.PaymentStatus);
+                db.AddInParameter(db.cmd, "PostingStatus", model.PostingStatus);
+                db.AddInParameter(db.cmd, "BranchName", model.BranchName);
+                db.AddInParameter(db.cmd, "PendingApproverRoleID", Convert.ToInt32(model.PendingApproverRoleID));
                 db.AddInParameter(db.cmd, "PendingApproverRole", model.PendingApproverRole);
                 db.AddInParameter(db.cmd, "LIstName", model.ListName);
+                //db.AddInParameter(db.cmd, "")
 
 
                 db.AddInParameter(db.cmd, "CurrentLogin", model.CurrentLogin);
@@ -182,6 +229,46 @@ namespace Daikin.BusinessLogics.Apps.ClaimReimbursement.Controller
                 db.CloseConnection(ref conn);
             }
         }
+        public List<OptionModel> GetMasterRoleApproverCR()
+        {
+            try
+            {
+                List<OptionModel> listOption = new List<OptionModel>();
+                dt = new DataTable();
+
+                db.OpenConnection(ref conn);
+                db.cmd.CommandText = "usp_MasterRoleApproverCR_GetList";
+                db.cmd.CommandType = CommandType.StoredProcedure;
+
+                db.cmd.Parameters.Clear();
+
+                reader = db.cmd.ExecuteReader();
+                dt.Load(reader);
+                db.CloseDataReader(reader);
+
+                OptionModel data = new OptionModel();
+
+                foreach (DataRow row in dt.Rows)
+                {
+                    data = new OptionModel();
+
+                    data.Code = Utility.GetStringValue(row, "Name");
+                    data.Name = Utility.GetStringValue(row, "Name");
+                    listOption.Add(data);
+                }
+
+                return listOption.OrderBy(o => o.Name).ToList();
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+            finally
+            {
+                db.CloseConnection(ref conn);
+            }
+        }
+
 
     }
 }

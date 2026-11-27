@@ -159,6 +159,39 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
             }
         }
 
+        [WebMethod]
+        public string GetPendingApprovalRole()
+        {
+            try
+            {
+                OptionModel data = new OptionModel();
+                data.Code = "";
+                data.Name = "All";
+                data.Selected = true;
+
+                var MasterRoleApproverCR = ctrlGen.GetMasterRoleApproverCR();
+                MasterRoleApproverCR.Insert(0, data);
+
+
+                var result = new
+                {
+                    ProcessSuccess = true,
+                    InfoMessage = "OK",
+                    MasterRoleApproverCR = MasterRoleApproverCR,
+                };
+                return new JavaScriptSerializer().Serialize(result);
+            }
+            catch (Exception ex)
+            {
+                var result = new
+                {
+                    ProcessSuccess = false,
+                    InfoMessage = ex.Message
+                };
+                return new JavaScriptSerializer().Serialize(result);
+            }
+        }
+
 
 
     }

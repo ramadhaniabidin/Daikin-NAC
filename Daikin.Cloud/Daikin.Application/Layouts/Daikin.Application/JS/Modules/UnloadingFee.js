@@ -41,8 +41,8 @@ NWF.FormFiller.Events.RegisterAfterReady(function () {
     //var currRow = NWF$(".repeatingSection .nf-repeater-row:not('.nf-repeater-row-hidden')").last();
     var currRow = NWF$(".repeatingSection .nf-repeater-row:not('.nf-repeater-row-hidden')");
     currRow.find(".description").removeClass("hidden");
-    currRow.find(".description label").html(('Unloading Fee - ') + vendorName);
-    
+    currRow.find(".description label").html(('UNLOADING FEE - ') + vendorName.toUpperCase());
+
 });
 
 NWF.FormFiller.Events.RegisterRepeaterRowAdded(function () {
@@ -50,9 +50,10 @@ NWF.FormFiller.Events.RegisterRepeaterRowAdded(function () {
     currRow.find(".dDescription").removeClass("hidden");
     var currRow1 = NWF$(".repeatingSection .nf-repeater-row:not('.nf-repeater-row-hidden')").first().find('.description label').html();
     currRow.find(".description label").html(('UNLOADING FEE - ') + vendorName.toUpperCase());
-    currRow.find(".dDescription label").html(('Unloading Fee - ') + vendorName);
-    currRow.find(".dDescription input").val(('Unloading Fee - ') + vendorName);
-   
+    currRow.find(".dDescription label").html(('UNLOADING FEE - ') + vendorName.toUpperCase());
+    currRow.find(".dDescription input").val(('UNLOADING FEE - ') + vendorName.toUpperCase());
+    currRow.find(".description input").val(('UNLOADING FEE - ') + vendorName.toUpperCase());
+
 });
 
 function PopUp_ShowDialog(shownPopup, module, currentRow) {
@@ -319,7 +320,7 @@ function PopUp_SelectItem(id) {
         vendorName = NWF$("#" + VendorName).val();
         var param = {
             input: {
-                searchTabl: "[Daikin_Nintex_Dev].[dbo].[MasterBank]",
+                searchTabl: "[dbo].[MasterBank]",
                 searchCol: "code",
                 searchVal: bankKeyID,
                 searchLike: 1,
@@ -360,7 +361,9 @@ function PopUp_SelectItem(id) {
                 var currRow = NWF$(".repeatingSection .nf-repeater-row:not('.nf-repeater-row-hidden')");
                 currRow.find(".dDescription").removeClass("hidden");
                 currRow.find(".description label").html(('UNLOADING FEE - ') + vendorName.toUpperCase());
-                currRow.find(".dDescription label").html(('Unloading Fee - ') + vendorName);
+                currRow.find(".dDescription label").html(('UNLOADING FEE - ') + vendorName.toUpperCase());
+                currRow.find(".dDescription input").val(('UNLOADING FEE - ') + vendorName.toUpperCase());
+                currRow.find(".description input").val(('UNLOADING FEE - ') + vendorName.toUpperCase());
 
             },
             error: function (xhr) {

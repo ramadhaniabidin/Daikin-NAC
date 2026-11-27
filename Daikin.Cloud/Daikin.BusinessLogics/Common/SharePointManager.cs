@@ -680,7 +680,7 @@ namespace Daikin.BusinessLogics.Common
 
                         item.Attachments.Add(File_Name, imgByte);
                         string fileName = System.IO.Path.GetFileName(PathFile);
-                        if (List_Name.ToUpper() == "COMMERCIALS") item["Link Attachment"] = "/Lists/Commercials/Attachments/" + Item_ID.ToString() + "/" + fileName;
+                        item["Link Attachment"] = "/Lists/" + List_Name + "/Attachments/" + Item_ID.ToString() + "/" + fileName;
                         item.Update();
                         Web.AllowUnsafeUpdates = false;
                     }
@@ -931,6 +931,147 @@ namespace Daikin.BusinessLogics.Common
             catch (Exception ex)
             {
                 throw ex;
+            }
+        }
+
+        public Dictionary<string, object> RetrieveAttachmentBase64(string SiteURL, string ListName, int ItemID, string FileName)
+        {
+            try
+            {
+                SPListItem item = new SPSite(SiteURL).OpenWeb().Lists[ListName].GetItemById(ItemID);
+                SPAttachmentCollection attchList = item.Attachments;
+                using (SPSite site = new SPSite(SiteURL))
+                {
+                    using (SPWeb web = site.OpenWeb())
+                    {
+                        if (attchList.Count == 0)
+                        {
+                            return new Dictionary<string, object>
+                            {
+                                {"Success", false }, {"Message", "There are no attachments" }, {"Base64", "" }
+                            };
+                        }
+                        foreach (string currAttach in attchList)
+                        {
+                            if (currAttach.StartsWith(FileName, StringComparison.OrdinalIgnoreCase))
+                            {
+                                string fileUrl = attchList.UrlPrefix + currAttach;
+                                string urlPrefix = attchList.UrlPrefix;
+                                Console.WriteLine(urlPrefix);
+                                SPFile file = web.GetFile(fileUrl);
+                                using(Stream fileStream = file.OpenBinaryStream())
+                                {
+                                    using(MemoryStream memoryStream = new MemoryStream())
+                                    {
+                                        fileStream.CopyTo(memoryStream);
+                                        string base64 = Convert.ToBase64String(memoryStream.ToArray());
+                                        return new Dictionary<string, object>
+                                        {
+                                            {"Success", true }, {"Message", "File retrieved successfully" }, {"Base64", base64 }
+                                        };
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    return new Dictionary<string, object>
+                    {
+                        {"Success", false }, {"Message", "File not found" }, {"Base64", "" }
+                    };
+                }
+                   
+            }
+            catch(Exception ex)
+            {
+                return new Dictionary<string, object>
+                {
+                    {"Success", false }, {"Message", ex.Message }, {"Base64", "" }
+                };
+            }
+        }
+
+        public Dictionary<string, object> RetrieveAttachmentBase64(string FileName)
+        {
+            string filePath = $@"\\dbs1\Nintex\Subcon\PO_Data\PrintOut\DONE\{FileName}.pdf";
+            try
+            {
+                if (!File.Exists(filePath))
+                {
+                    return new Dictionary<string, object>
+                    {
+                        {"Success", false },
+                        {"Message", "File not found" },
+                        {"Base64", "" }
+                    };
+                }
+                byte[] fileBytes = File.ReadAllBytes(filePath);
+                string base64String = Convert.ToBase64String(fileBytes);
+                return new Dictionary<string, object>
+                {
+                    {"Success", true },
+                    {"Message", "File retrieved successfully" },
+                    {"Base64", base64String }
+                };
+            }
+            catch(Exception ex)
+            {
+                return new Dictionary<string, object>
+                {
+                    {"Success", false },
+                    {"Message", ex.Message },
+                    {"Base64", "" }
+                };
+            }
+        }
+
+        public Dictionary<string, object> RetrieveDocumentBase64(string siteUrl, string fileUrl)
+        {
+            try
+            {
+                using (SPSite site = new SPSite(siteUrl))
+                {
+                    using (SPWeb web = site.OpenWeb())
+                    {
+                        SPFile file = web.GetFile(fileUrl);
+
+                        if (file == null || !file.Exists)
+                        {
+                            return new Dictionary<string, object>
+                            {
+                                { "Success", false },
+                                { "Message", "File not found" },
+                                { "Base64", "" }
+                            };
+                        }
+
+                        using (Stream fileStream = file.OpenBinaryStream())
+                        {
+                            using (MemoryStream memoryStream = new MemoryStream())
+                            {
+                                fileStream.CopyTo(memoryStream);
+                                string base64 = Convert.ToBase64String(memoryStream.ToArray());
+
+                                return new Dictionary<string, object>
+                                {
+                                    { "Success", true },
+                                    { "Message", "File retrieved successfully" },
+                                    { "Base64", base64 }
+                                };
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                return new Dictionary<string, object>
+                {
+                    { "Success", false },
+                    { "Message", ex.Message },
+                    { "Base64", "" },
+                    { "SiteUrl", siteUrl },
+                    { "DocUrl", fileUrl }
+                };
             }
         }
 

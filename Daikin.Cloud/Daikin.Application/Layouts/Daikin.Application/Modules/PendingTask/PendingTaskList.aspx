@@ -43,6 +43,7 @@
                 </label>
             </div>
             <button type="button" class="btn btn-primary button-search" ng-click="Search()">Search</button>
+<%--            <button type="button" class="btn btn-primary button-excel" ng-click="Excel()">Excel</button>--%>
         </div>
 
         <div class="form-style-2" style="width: 95%;">
@@ -59,7 +60,7 @@
                 </thead>
                 <tbody>
                     <tr ng-repeat="PendingTask in PendingTasks">
-                        <td><a ng-href="{{PendingTask.ApprovalUrl}}" >{{PendingTask.ItemTitle}}</a></td>
+                        <td><a ng-href="{{PendingTask.ApprovalUrl}}" target="_blank">{{PendingTask.ItemTitle}}</a></td>
                         <td>{{PendingTask.RequestorName}}</td>
                         <td>{{PendingTask.PendingApproverRole}}</td>
                         <td>{{PendingTask.Branch}}</td>

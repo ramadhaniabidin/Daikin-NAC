@@ -13,15 +13,15 @@
 <asp:Content ID="PageHead" ContentPlaceHolderID="PlaceHolderAdditionalPageHead" runat="server">
     <script type="text/javascript" src="/_layouts/15/Daikin.Application/JS/jquery-3.3.1.min.js"></script>
 
-
     <link href="/_layouts/15/Daikin.Application/CSS/jquery-ui.css" rel="stylesheet" />
-    <script type="text/javascript" src="/_layouts/15/Daikin.Application/JS/jquery-ui.min.js"></script>
-    <script type="text/javascript" src="/_layouts/15/Daikin.Application/JS/BaseLogic.js?id=<%= Guid.NewGuid().ToString() %>"></script>
+    <script src="/_layouts/15/Daikin.Application/JS/jquery-ui.min.js"></script>
+
     <link type="text/css" rel="Stylesheet" href="/_layouts/15/Daikin.Application/CSS/style.css?id=<%= Guid.NewGuid().ToString() %>" />
     <link type="text/css" rel="Stylesheet" href="/_layouts/15/Daikin.Application/CSS/daikin.css?id=<%= Guid.NewGuid().ToString() %>" />
-
+    <link type="text/css" rel="Stylesheet" href="/_layouts/15/Daikin.Application/CSS/font-awesome/css/font-awesome.min.css?id=<%= Guid.NewGuid().ToString() %>" />
 
     <script type="text/javascript" src="/_layouts/15/Daikin.Application/JS/angular.min.js"></script>
+    <script src="/_layouts/15/Daikin.Application/JS/ng-file-upload.min.js"></script>
     <script src="/_layouts/15/Daikin.Application/JS/Pager.js?id=<%= Guid.NewGuid().ToString() %>"></script>
     <script src="/_layouts/15/Daikin.Application/JS/BaseLogic.js?id=<%= Guid.NewGuid().ToString() %>"></script>
     <script type="text/javascript" src="/_layouts/15/Daikin.Application/JS/Modules/ClaimReimbursement.js?id=<%= Guid.NewGuid().ToString() %>"></script>
@@ -103,6 +103,11 @@
                         <select class="select-field" ng-model="PaymentStatus" ng-options="o as o.Name for o in ddlPaymentStatus"></select>
                     </label>
 
+<%--                    <label>
+                        <span>Requestor Department</span>
+                        <input type="text" ng-model="RequestorDepartment" class="input-field" ng-keypress="SearchHelper($event)" />
+                    </label>--%>
+
                     <label>
                         <span>Search By</span>
                         <select class="select-field" ng-model="SearchBy" ng-options="o as o.Name for o in ddlSearchBy"></select>
@@ -145,6 +150,7 @@
                         <th>Nintex number</th>
                         <th>Requester</th>
                         <th>Branch</th>
+                        <th>Department</th>
                         <th>Created Date</th>
                         <th>Amount</th>
                         <th>Approval Date</th>
@@ -166,7 +172,7 @@
                         <td bgcolor="{{i.colorCode}}" ng-show="['1','6','7','4'].indexOf(i.Approval_Status)>=0"><a ng-href="/Lists/Claim%20Reimbursement/DispForm.aspx?ID={{i.Item_ID}}">{{ i.Form_No }}</a></td>--%>
                         <td bgcolor="{{i.colorCode}}">{{i.Requester_Name}}</td>
                         <td bgcolor="{{i.colorCode}}">{{i.Branch}}</td>
-
+                        <td bgcolor="{{i.colorCode}}">{{i.Department}}</td>
                         <td bgcolor="{{i.colorCode}}">{{i.Created_Date | date : 'dd-MMM-yyyy HH:mm'}}</td>
                         <td bgcolor="{{i.colorCode}}">{{i.Grand_Total | number}}</td>
                         <td style="cursor: pointer" ng-click="ApproverLog(i)" ng-show="i.Approval_Date !== null" bgcolor="{{i.colorCode}}"><a>{{i.Approval_Date | date : 'dd-MMM-yyyy HH:mm'}}</a></td>

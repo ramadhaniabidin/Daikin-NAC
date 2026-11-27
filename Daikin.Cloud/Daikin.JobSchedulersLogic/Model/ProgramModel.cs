@@ -14,6 +14,7 @@ namespace Daikin.JobSchedulersLogic.Model
     {
         public string url { get; set; }
         public NWCParamModel param { get; set; }
+        public string endpoint { get; set;}
     }
 
     public class NWCParamModel
@@ -24,12 +25,32 @@ namespace Daikin.JobSchedulersLogic.Model
     public class StartData
     {
         public int se_headerid { get; set; }
+        public int se_itemid { get; set; }
         public string se_tablename { get; set; }
+        public string se_modulecode { get; set; }
+        public string se_listname { get; set; }
+        public string se_ponumber { get; set; }
 
     }
     public class Options
     {
         public string callbackUrl { get; set; }
         public string instanceToken { get; set; }
+    }
+
+    public class ParamStartData
+    {
+        public string se_ponumber { get; set; }
+    }
+
+    public class GetAttachmentFromSFParam
+    {
+        public ParamStartData startData { get; set; }
+    }
+
+    public class GetAttachmentFromSF
+    {
+        public string url { get; set; }
+        public GetAttachmentFromSFParam param { get; set; }
     }
 }

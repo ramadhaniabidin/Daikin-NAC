@@ -50,6 +50,7 @@ namespace Daikin.BusinessLogics.Apps.ClaimReimbursement.Model
 
         public string Procurement_Department { get; set; }
         public string MIGO { get; set; }
+        public string RequestorDepartment { get; set; }
     }
 
     public class GeneralHistoryLogModel

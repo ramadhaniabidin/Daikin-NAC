@@ -56,7 +56,7 @@ app.service("svc", function ($http) {
 
 app.controller('ctrl', function ($scope, svc) {
     $scope.pageNo = 1;
-    $scope.rowlimit = 10;
+    $scope.rowlimit = 20;
     $scope.PendingTasks = [];
     $scope.Keywords = '';
 
@@ -126,6 +126,10 @@ app.controller('ctrl', function ($scope, svc) {
 
             return format;
         } else return null;
+    }
+
+    $scope.Excel = function () {
+        location.href = '/_layouts/15/Daikin.Application/Reports/PendingTasks.aspx?searchby=' + $scope.SearchBy.Code + '&keywords=' + $scope.Keywords;
     }
 
     $scope.TaskApprovalGetPendingTaskApproval = (pageNo) => {

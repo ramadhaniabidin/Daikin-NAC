@@ -21,11 +21,16 @@ app.directive("datepicker", function () {
                     ngModelCtrl.$setViewValue(dateText);
                 });
             };
-            var options = {
-                dateFormat: "d M yy",
+            const options = {
+                showButtonPanel: true,
+                changeMonth: true,
+                changeYear: true,
+                dateFormat: "d-M-yy",
+                showOtherMonths: true,
+                selectOtherMonths: true,
                 onSelect: function (dateText) {
                     updateModel(dateText);
-                }
+                },
             };
             elem.datepicker(options);
         }
@@ -117,12 +122,9 @@ app.service("svc", function ($http) {
     }
 
     this.svc_ListData = function (model) {
-
         var param = {
             model: model
-        }        
-
-         console.log('param svc_ListData',param);
+        };
         var response = $http({
             method: "post",
             url: "/_layouts/15/Daikin.Application/WebServices/ClaimReimbursement.asmx/ListData",
@@ -133,14 +135,10 @@ app.service("svc", function ($http) {
     }
 
     this.svc_ListLog = function (Trans_ID, Module_Code) {
-
         var param = {
             Form_No: Trans_ID,
             Module_Code: Module_Code,
-        }
-
-        // console.log(param);
-
+        };
         var response = $http({
             method: "post",
             url: "/_layouts/15/Daikin.Application/WebServices/ClaimReimbursement.asmx/GetHistoryLog",
@@ -151,11 +149,7 @@ app.service("svc", function ($http) {
     }
 
     this.svc_ListLogByTransID = function (Transaction_ID, Module_Code) {
-
         var param = { Transaction_ID, Module_Code }
-
-        // console.log(param);
-
         var response = $http({
             method: "post",
             url: "/_layouts/15/Daikin.Application/WebServices/ClaimReimbursement.asmx/GetHistoryLogByTransactionID",
@@ -164,6 +158,30 @@ app.service("svc", function ($http) {
         });
         return response;
     }
+
+    this.svc_GetCurrentLogin = function () {
+        const param = {
+            WithPattern: true
+        };
+        const response = $http({
+            method: "post",
+            url: "/_layouts/15/Daikin.Application/WebServices/NonCommercials.asmx/GetCurrentLogin",
+            data: JSON.stringify(param),
+            dataType: "json"
+        });
+
+        return response;
+    };
+
+    this.svc_GetRuleExcelButton = function () {
+        const response = $http({
+            method: "post",
+            url: "/_layouts/15/Daikin.Application/WebServices/ClaimReimbursement.asmx/GetRuleButtonExcel",
+            data: {},
+            dataType: "json"
+        });
+        return response;
+    };
 
 });
 
@@ -174,6 +192,18 @@ app.controller('ctrl', function ($scope, svc) {
     $scope.Branch = {};
     $scope.PendingApprovalRole = {};
     $scope.ddlPendingApprovalRole = [];
+    $scope.RequestorDepartment = "";
+    $scope.ShowExcelButton = false;
+
+    $scope.Modules = {
+        'M001': { ListName: 'Business Relation', RDLC: 'EntertainmentReport', ReportName: 'BusinessRelationReport' },
+        'M002': { ListName: 'Travel Expense', RDLC: 'TravelExpenseReport', ReportName: 'TravelExpenseReport' },
+        'M003': { ListName: 'Unloading Fee', RDLC: 'UnloadingFeeReport', ReportName: 'UnloadingFeeReport' },
+        'M004': { ListName: 'Modern Channel', RDLC: 'ModernChannelReport', ReportName: 'ModernChannelReport' },
+        'M012': { ListName: 'General Rebate', RDLC: 'GeneralRebateReport', ReportName: 'GeneralRebateReport' },
+        'M013': { ListName: 'Revise Rebate', RDLC: 'ReviseRebateReport', ReportName: 'ReviseRebateReport' },
+        'M021': { ListName: 'Claim Rebate', RDLC: 'ClaimRebateReport', ReportName: 'ClaimRebateReport' }
+    };
 
     var modal = document.getElementById("appModal");
     window.onclick = function (event) {
@@ -239,7 +269,6 @@ app.controller('ctrl', function ($scope, svc) {
         for (var i = 0; i < $scope.Items.length; i++) {
             var entity = $scope.Items[i];
             if (entity.Current_Index_Approver == 2) {
-                console.log('entity:', entity);
                 updateSelected(action, entity.Item_ID);
             }
         }
@@ -255,7 +284,6 @@ app.controller('ctrl', function ($scope, svc) {
     var updateSelected = function (action, id) {
         if (action === 'add' && $scope.selected.indexOf(id) === -1) {
             $scope.selected.push(id);
-            console.log(id, 'selected push id');
         }
         if (action === 'remove' && $scope.selected.indexOf(id) !== -1) {
             $scope.selected.splice($scope.selected.indexOf(id), 1);
@@ -275,14 +303,12 @@ app.controller('ctrl', function ($scope, svc) {
     $scope.ApproverLog = function (obj) {
         $scope.showModal = 'block';
         var proc = "";
-        console.log(obj.ID, 'obj ID');
         proc = svc.svc_ListLogByTransID(obj.ID, $scope.Module.Code);
 
         proc.then(function (response) {
             var data = JSON.parse(response.data.d);
 
             if (data.ProcessSuccess) {
-                console.log(data);
                 $scope.Logs = data.Logs;
                 $scope.Module_Name = $scope.Module.Name;
                 $scope.Nintex_No = obj.Form_No;
@@ -308,14 +334,10 @@ app.controller('ctrl', function ($scope, svc) {
         var proc = svc.svc_GetOptions();
         proc.then(function (response) {
             var data = JSON.parse(response.data.d);
-            console.log(data);
             if (data.ProcessSuccess) {
                 $scope.ddlModule = [...$scope.ddlModule, ...data.Items];
-                //$scope.Module = $scope.ddlModule[0];
                 var module_code = GetQueryString()['module'];
-
                 $scope.ddlBranch = data.listBranch;
-                console.log('GetModuleOptions - Branch: ', data.Branch);
                 var br = data.Branch;
 
                 if (data.Branch == undefined) {
@@ -327,9 +349,8 @@ app.controller('ctrl', function ($scope, svc) {
                 if (br == '') {
                     $scope.Branch = data.listBranch[0];
                 } else {
-                    $scope.Branch = data.listBranch.find(o => o.Code == data.Branch);
+                    $scope.Branch = data.listBranch.find(o => o.Name == data.Branch);
                 }
-                console.log($scope.Branch, '$scope.Branch');
 
                 if (module_code == undefined) {
                     $scope.Module = $scope.ddlModule[0];
@@ -354,7 +375,6 @@ app.controller('ctrl', function ($scope, svc) {
         var proc = svc.svc_GetPendingApprovalRole();
         proc.then(function (response) {
             var data = JSON.parse(response.data.d);
-            console.log(data);
             if (data.ProcessSuccess) {
                 $scope.ddlPendingApprovalRole = data.MasterRoleApproverCR;
                 $scope.MasterRoleApproverCR = data.MasterRoleApproverCR[0];
@@ -403,6 +423,7 @@ app.controller('ctrl', function ($scope, svc) {
     $scope.ddlSearchBy = [
         { Code: 'Form_No', Name: 'Nintex No' },
         { Code: 'Requester_Name', Name: 'Requester' },
+        { Code: 'Department', Name: 'Department' },
     ];
 
     $scope.SearchBy = $scope.ddlSearchBy[0];
@@ -420,6 +441,57 @@ app.controller('ctrl', function ($scope, svc) {
             location.href = $scope.Module.Module_Url;
     }
 
+    $scope.GenerateExcelParam = function(currLogin){
+        const Branch = ($scope.Branch.Name === undefined || $scope.Branch.Name === 'All') ? '' : $scope.Branch.Name;
+        const param = {
+            TableName: $scope.Module.Table_Name,
+            FilterBy: $scope.FilterBy.Code,
+            StartDate: $scope.Date.Start,
+            EndDate: $scope.Date.End,
+            PageIndex: 1,
+            PageSize: 1000,
+            SearchBy: $scope.SearchBy.Code,
+            Keywords: $scope.Keywords,
+            PaymentStatus: $scope.PaymentStatus.Code,
+            PostingStatus: $scope.PostingStatus.Code,
+            BranchName: Branch,
+            ListName: $scope.Modules[$scope.Module.Code]["ListName"],
+            PendingApproverRole: '',
+            CurrentLogin: (currLogin === undefined || currLogin === null) ? '' : currLogin
+        };
+        const entriesString = Object.entries(param)
+          .map(([key, value]) => `${key}=${value}`)
+          .join('&');
+        return entriesString;
+    };
+
+    $scope.ExportListToExcel = function () {
+        const rdlc = $scope.Modules[$scope.Module.Code]["RDLC"];
+        const reportName = $scope.Modules[$scope.Module.Code]["ReportName"]
+        const dataSet = 'UNDataset';        
+        const prom = svc.svc_GetCurrentLogin();
+        prom.then(function (response) {
+            const data = JSON.parse(response.data.d);
+            if (data.Success) {
+                const currLogin = data.CurreLogin;
+                const entriesString = $scope.GenerateExcelParam(currLogin);                
+                const url = "https://sp3.daikin.co.id:8443/_layouts/15/daikin.webapps/Report.aspx"
+                    + "?SP=usp_ClaimReimbursement_ListData"
+                    +"&RDLC=" + rdlc
+                    +"&DataSet=" + dataSet
+                    +"&export=EXCELOPENXML"
+                    +"&download=true&ReportName=" + reportName + "&" + entriesString;
+                location.href = url;
+            } else {
+                console.log(data);
+            }
+        }).catch(function (err) {
+
+        });
+
+
+    };
+
     /* Pagination */
     $scope.ItemIDs = [];
     $scope.TaskIDs = [];
@@ -434,10 +506,10 @@ app.controller('ctrl', function ($scope, svc) {
         var StartDate = $scope.Date.Start;
         var EndDate = $scope.Date.End;
         var Branch = $scope.Branch == undefined ? '' : $scope.Branch.Name;
+        var RequestorDepartment = $scope.RequestorDepartment == undefined ? '' : $scope.RequestorDepartment;
         if (Branch == 'All') {
             Branch = '';
         }
-        console.log(isReviseRebate, $scope.Module)
 
         var param = {
             TableName: TableName,
@@ -453,7 +525,8 @@ app.controller('ctrl', function ($scope, svc) {
             PostingStatus: $scope.PostingStatus.Code,
             BranchName: Branch,
             ListName: listName,
-            PendingApproverRole: $scope.PendingApprovalRole.Code == undefined ? '' : $scope.Pending_Approver_Role.Code,
+            PendingApproverRole: $scope.PendingApprovalRole.Code,
+            //RequestorDepartment: RequestorDepartment
             //CurrentLogin: 'daikin\\urohman',
         }; 
          
@@ -463,7 +536,6 @@ app.controller('ctrl', function ($scope, svc) {
             var proc = svc.svc_ListData(param);
             proc.then(function (response) {
                 var data = JSON.parse(response.data.d);
-                console.log(data);
                 if (data.ProcessSuccess) {
                     $scope.GrandTotal = data.GrandTotal;
                     $scope.Total = 0;
@@ -491,14 +563,31 @@ app.controller('ctrl', function ($scope, svc) {
             });
         }
     }
+
     $scope.Search = function () {
         $scope.ListData(1);
-    }
+    };
+
+    $scope.GetRuleExcelButton = function () {
+        const prom = svc.svc_GetRuleExcelButton();
+        prom.then(function (response) {
+            const data = JSON.parse(response.data.d);
+            if (data.Success) {
+                $scope.ShowExcelButton = data.Show;
+            } else {
+                console.log(data);
+            }
+        }).catch(function (err) {
+            console.log(err);
+        });
+    };
 
     $scope.GetModuleOptions($scope.ListData(1));
+    //$scope.GetRuleExcelButton();
     /*End Of Pagination*/
 
-    console.log($scope.FilterBy, 'Filter By');
+
+
     $("body").on("click", ".Pager .page", function () {
         $scope.ListData(parseInt($(this).attr('page')));
     });

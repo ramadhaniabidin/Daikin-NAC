@@ -1,0 +1,10 @@
+name: "Daikin Selected Projects CodeQL Config"
+
+paths:
+  - Daikin.Cloud/Daikin.Application
+  - Daikin.Cloud/Daikin.BusinessLogics
+  - Daikin.Cloud/Daikin.JobSchedulers
+  - Daikin.Cloud/Daikin.JobSchedulersLogic
+
+paths-ignore:
+  - '**/*.js'

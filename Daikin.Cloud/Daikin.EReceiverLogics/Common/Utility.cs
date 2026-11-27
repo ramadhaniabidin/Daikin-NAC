@@ -507,7 +507,8 @@ namespace Daikin.ERecieverLogics.Common
             }
             catch
             {
-                return "Data Source=dbs1.daikin.co.id;Initial Catalog=Daikin_Nintex_Dev;User ID=nintex;Password=Daikin#12345";
+                //return "Data Source=dbs1.daikin.co.id;Initial Catalog=Daikin_Nintex_Dev;User ID=nintex;Password=Daikin#12345";
+                return "Data Source=SPDEV;Initial Catalog=Daikin_Nintex_Development;User ID=sa;Password=7CxNsjEhHcWRgd*4FNY^";
             }
         }
         #endregion

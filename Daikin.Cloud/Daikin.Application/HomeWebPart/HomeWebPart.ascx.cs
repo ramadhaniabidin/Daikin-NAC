@@ -38,9 +38,10 @@ namespace Daikin.Application.HomeWebPart
                     FilterHeaderSearchModel model = new FilterHeaderSearchModel();
                     model.PageIndex = 1;
                     model.PageSize = 10000;
-                    lists = new PendingTaskController().GetPendingTaskList(SPContext.Current.Site.Url, SPContext.Current.Web,
-                        SPContext.Current.Web.CurrentUser.Name, model, out RecordCount);
-                    TotalPendingTaskList.InnerHtml = RecordCount.ToString();
+                    RecordCount = new PendingTaskController().GetCountPendingTask(SPContext.Current.Web.CurrentUser.Name, SPContext.Current.Web.CurrentUser.LoginName);
+                    //lists = new PendingTaskController().GetPendingTaskList(SPContext.Current.Site.Url, SPContext.Current.Web,
+                    //    SPContext.Current.Web.CurrentUser.Name, model, out RecordCount);
+                    //TotalPendingTaskList.InnerHtml = RecordCount.ToString();
                 }
                 catch (Exception ex)
                 {

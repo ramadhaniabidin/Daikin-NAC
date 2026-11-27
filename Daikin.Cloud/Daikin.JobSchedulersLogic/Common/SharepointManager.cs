@@ -4,6 +4,7 @@ using Microsoft.SharePoint.Workflow;
 using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Data.SqlClient;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -645,47 +646,70 @@ namespace Daikin.JobSchedulersLogic.Common.Model
             });
         }
 
+        public void UploadAttachment_SaveErrorLog(int Item_ID, string Message)
+        {
+            using(var conn = new SqlConnection(Utility.GetSqlConnection()))
+            {
+                conn.Open();
+                using(var cmd = new SqlCommand("POSubcon_SaveAttachment_ErrorLog_Save", conn))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.Clear();
+                    cmd.Parameters.AddWithValue("@Item_ID", Item_ID);
+                    cmd.Parameters.AddWithValue("@Message", Message);
+                    cmd.ExecuteNonQuery();
+                }
+            }
+        }
+
         public void UploadFileInCustomList(string List_Name, int Item_ID, string PathFile, string Url_Site)
         {
-            string File_Name = Path.GetFileName(PathFile);
-
-            FileStream fs = new FileStream(PathFile, FileMode.Open, FileAccess.Read);
-
-            Byte[] imgByte = new byte[fs.Length];
-            fs.Read(imgByte, 0, System.Convert.ToInt32(fs.Length));
-            fs.Close();
-            SPSecurity.RunWithElevatedPrivileges(delegate ()
+            try
             {
-                using (SPSite Site = new SPSite(Url_Site))
+                string File_Name = Path.GetFileName(PathFile);
+                Console.WriteLine($"Path file: {PathFile}");
+                FileStream fs = new FileStream(PathFile, FileMode.Open, FileAccess.Read);
+                Byte[] imgByte = new byte[fs.Length];
+                fs.Read(imgByte, 0, System.Convert.ToInt32(fs.Length));
+                fs.Close();
+                SPSecurity.RunWithElevatedPrivileges(delegate ()
                 {
-                    using (SPWeb Web = Site.OpenWeb())
+                    using (SPSite Site = new SPSite(Url_Site))
                     {
-                        Web.AllowUnsafeUpdates = true;
-                        SPList List = Web.Lists[List_Name];
-                        SPListItem item = List.GetItemById(Item_ID);
-                        SPAttachmentCollection attchList = item.Attachments;
-                        int countElem = attchList.Count;
-                        if (countElem > 0)
+                        using (SPWeb Web = Site.OpenWeb())
                         {
-                            for (int i = 0; i < countElem; i++)
+                            Web.AllowUnsafeUpdates = true;
+                            SPList List = Web.Lists[List_Name];
+                            SPListItem item = List.GetItemById(Item_ID);
+                            SPAttachmentCollection attchList = item.Attachments;
+                            int countElem = attchList.Count;
+                            if (countElem > 0)
                             {
-                                string currAttch = attchList[i];
-                                if (currAttch.ToUpper() == File_Name.ToUpper())
+                                for (int i = 0; i < countElem; i++)
                                 {
-                                    attchList.Delete(File_Name);
-                                    break;
+                                    string currAttch = attchList[i];
+                                    if (currAttch.ToUpper() == File_Name.ToUpper())
+                                    {
+                                        attchList.Delete(File_Name);
+                                        break;
+                                    }
                                 }
                             }
-                        }
 
-                        item.Attachments.Add(File_Name, imgByte);
-                        string fileName = System.IO.Path.GetFileName(PathFile);
-                        if (List_Name.ToUpper() == "COMMERCIALS") item["Link Attachment"] = "/Lists/Commercials/Attachments/" + Item_ID.ToString() + "/" + fileName;
-                        item.Update();
-                        Web.AllowUnsafeUpdates = false;
+                            item.Attachments.Add(File_Name, imgByte);
+                            string fileName = System.IO.Path.GetFileName(PathFile);
+                            //if (List_Name.ToUpper() == "PO SUBCON") item["Link Attachment"] = $"/Lists/{List_Name}/Attachments/{Item_ID.ToString()}/{fileName}";
+                            item["Link Attachment"] = $"/Lists/{List_Name}/Attachments/{Item_ID.ToString()}/{fileName}";
+                            item.Update();
+                            Web.AllowUnsafeUpdates = false;
+                        }
                     }
-                }
-            });
+                });
+            }
+            catch(Exception ex)
+            {
+                UploadAttachment_SaveErrorLog(Item_ID, ex.Message);
+            }
 
         }
 

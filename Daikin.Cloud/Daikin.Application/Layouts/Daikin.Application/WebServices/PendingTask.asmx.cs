@@ -44,8 +44,9 @@ namespace Daikin.Application.Layouts.WebServices {
             string SiteUrl = SPContext.Current.Site.Url;
                 
             string CurrentLogin = oWeb.CurrentUser.Name;
+                string CurrentUsername = oWeb.CurrentUser.LoginName;
                 int RecordCount = 0;
-            var data = pta.GetPendingTaskList(SiteUrl, oWeb, CurrentLogin, model, out RecordCount);
+            var data = pta.GetPendingTaskList(SiteUrl, oWeb, CurrentLogin, CurrentUsername, oWeb.CurrentUser.Email, model, out RecordCount);
 
             var result = new
             {
@@ -53,6 +54,7 @@ namespace Daikin.Application.Layouts.WebServices {
                 InfoMessage = "OK",
                 RecordCount = RecordCount,
                 CurrentLogin = CurrentLogin,
+                CurrentUsername = CurrentUsername,
                 SiteUrl = SiteUrl,
                 //datas = datas,
                 data = data,

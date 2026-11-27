@@ -19,12 +19,12 @@
 
 <asp:Content ID="Main" ContentPlaceHolderID="PlaceHolderMain" runat="server">
     <div class="container mt-5" ng-app="app" ng-controller="ctrl">
-        <div class="row" style="height: 700px; display: flex; justify-content:center">
+        <div class="row" style="height: 1500px; display: flex; justify-content:center">
             <div class="col-6 text-center">
                 <img src="/SiteAssets/InternalMemo.png" alt="Memo1" />
             </div>
         </div>
-        <div class="row" style="margin-top:50px; display: flex; justify-content:center">
+        <div class="row" style="margin-top:10px; display: flex; justify-content:center">
             <div class="col text-center">
                 <div class="form-check">
                     <label for="Agree" class="form-check-label">

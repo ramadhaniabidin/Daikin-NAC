@@ -1,4 +1,5 @@
-﻿using Microsoft.SharePoint;
+﻿using Daikin.BusinessLogics.Common.Model;
+using Microsoft.SharePoint;
 using Microsoft.SharePoint.Utilities;
 using System;
 using System.Collections.Generic;
@@ -23,9 +24,12 @@ namespace Daikin.BusinessLogics.Common
         public static string LevelAccessMessage = "You don't have permission to trigger this action";
         //public const string SpSiteUrl = "http://drc-hr/Lists/Scheduled%20Payment";
         //public const string SpSiteUrl ="https://sp3.daikin.co.id:8443/Lists/Scheduled%20Payment"; 
-        public const string SpSiteUrl = "https://sp3.daikin.co.id:8443/";
-        public const string SpSiteUrl_DEV = "http://spdev:3473/";
+        public const string SpSiteUrl = "https://sp3.daikin.co.id:3473/";
+        public const string Old_SpSiteUrl = "https://sp3.daikin.co.id:8443/";
+        public const string SpSiteUrl_DEV = "https://spdev:3473/";
         private const string ENCRYPTION_KEY = "G21Express";
+        public static readonly string SiteId = ConfigurationManager.AppSettings["SiteId"];
+        public static readonly string WebId = ConfigurationManager.AppSettings["WebId"];
 
         #region Encryption/decryption
         /// <summary>
@@ -85,6 +89,20 @@ namespace Daikin.BusinessLogics.Common
 
         #endregion
 
+        public List<string> ListRemarks(SPWeb web, string Module_Name)
+        {
+            SPList list = web.Lists["Master Finance Check"];
+            var q = new SPQuery { Query = @"<Where><Eq><FieldRef Name='Module' /><Value Type='Text'>" + Module_Name + "</Value></Eq></Where>" };
+            List<string> listRem = new List<string>();
+
+            var r = list.GetItems(q);
+            foreach (SPListItem i in r)
+            {
+                listRem.Add(i["Title"].ToString());
+            }
+            return listRem;
+        }
+
         public string CutOffInputSystem(string ModuleCode)
         {
             try
@@ -125,26 +143,32 @@ namespace Daikin.BusinessLogics.Common
         DatabaseManager db = new DatabaseManager();
         SqlConnection conn = new SqlConnection();
 
-        public void UpdateDocumentReceived(string ID, string Module_ID)
+        public CommonResponseModel UpdateDocumentReceived(string ID, string Module_ID)
         {
-            //usp_Utility_UpdateDocumentReceived
             try
             {
                 db.OpenConnection(ref conn);
                 db.cmd.CommandText = "dbo.usp_Utility_UpdateDocumentReceived";
                 db.cmd.CommandType = CommandType.StoredProcedure;
                 db.cmd.Parameters.Clear();
-
                 db.AddInParameter(db.cmd, "ID", ID);
                 db.AddInParameter(db.cmd, "Module_ID", Module_ID);
-
                 db.cmd.ExecuteNonQuery();
                 db.CloseConnection(ref conn);
+                return new CommonResponseModel
+                {
+                    Success = true,
+                    Message = "OK"
+                };
             }
             catch (Exception ex)
             {
                 db.CloseConnection(ref conn);
-                throw ex;
+                return new CommonResponseModel
+                {
+                    Success = false,
+                    Message = $"Error occurred at UpdateDocumentReceived method in Utility | {ex.Message}"
+                };
             }
         }
 
@@ -208,6 +232,7 @@ namespace Daikin.BusinessLogics.Common
 
         public void GetPendingApproverReplace(string listName, int itemID, string userName)
         {
+            db.CloseConnection(ref conn);
             try
             {
                 db.OpenConnection(ref conn);
@@ -441,22 +466,18 @@ namespace Daikin.BusinessLogics.Common
 
         public static void SaveLog(string Process_Name, string Nintex_No, string Source_File, string Sys_Message, int Status)
         {
-            DatabaseManager db = new DatabaseManager();
-            SqlConnection conn = new SqlConnection();
-            db.OpenConnection(ref conn);
-            db.cmd.CommandText = "usp_BatchProcessLog_Save";
-            db.cmd.CommandType = CommandType.StoredProcedure;
-            db.cmd.Parameters.Clear();
-
-            db.AddInParameter(db.cmd, "Process_Name", Process_Name);
-            db.AddInParameter(db.cmd, "Nintex_No", Nintex_No);
-            db.AddInParameter(db.cmd, "Source_File", Source_File);
-            db.AddInParameter(db.cmd, "Sys_Message", Sys_Message);
-            db.AddInParameter(db.cmd, "Status", Status);
-
-            db.cmd.ExecuteNonQuery();
-
-            db.CloseConnection(ref conn);
+            using (var con = new SqlConnection(new Utility().GetSqlConnection()))
+            using (var cmd = new SqlCommand("usp_BatchProcessLog_Save", con))
+            {
+                con.Open();
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.Add(new SqlParameter { ParameterName = "Process_Name", Value = Process_Name, Direction = ParameterDirection.Input });
+                cmd.Parameters.Add(new SqlParameter { ParameterName = "Nintex_No", Value = Nintex_No, Direction = ParameterDirection.Input });
+                cmd.Parameters.Add(new SqlParameter { ParameterName = "Source_File", Value = Source_File, Direction = ParameterDirection.Input });
+                cmd.Parameters.Add(new SqlParameter { ParameterName = "Sys_Message", Value = Sys_Message, Direction = ParameterDirection.Input });
+                cmd.Parameters.Add(new SqlParameter { ParameterName = "Status", Value = Status, Direction = ParameterDirection.Input });
+                cmd.ExecuteNonQuery();
+            }
         }
 
         public static void WriteToFile(string Message, bool timestampPrefix = true)
@@ -502,28 +523,6 @@ namespace Daikin.BusinessLogics.Common
             {
                 //pass
             }
-
-            if (string.IsNullOrEmpty(result))
-                switch (key)
-                {
-                    case "SiteUrl":
-                        return "https://sp3.daikin.co.id:8443";
-                    case "NetworkUser":
-                        return @"daikin\lrosandy";
-                    case "NetworkPass":
-                        return "Aircon123";
-                    case "NetworkPath":
-                        return @"\\dbs\Nintex";
-                    case "SystemUser":
-                        return @"daikin\sp_farm";
-                    case "TransList":
-                        return @"Claim Rembursement";
-                    case "TransListWorkflow":
-                        return @"Claim Rembursement Workflow";
-                    default:
-                        break;
-                }
-
             return result;
         }
 
@@ -540,11 +539,13 @@ namespace Daikin.BusinessLogics.Common
         {
             try
             {
-                return ConfigurationManager.ConnectionStrings["cnstr"].ToString();
+                return ConfigurationManager.ConnectionStrings["cnstr"].ConnectionString;
             }
             catch
             {
-                return "Data Source=SPDEV;Initial Catalog=Daikin_Nintex_Dev;User ID=sa;Password=7CxNsjEhHcWRgd*4FNY^";
+                //return "Data Source=SPDEV;Initial Catalog=Daikin_Nintex_Dev;User ID=sa;Password=7CxNsjEhHcWRgd*4FNY^";
+                //return "Data Source=SPDEV;Initial Catalog=Daikin_Testing;User ID=sa;Password=7CxNsjEhHcWRgd*4FNY^";
+                return"Data Source=dbs1.daikin.co.id;Initial Catalog=Daikin_Nintex;User ID=nintex;Password=Daikin#12345";
             }
         }
         #endregion
@@ -1241,6 +1242,52 @@ namespace Daikin.BusinessLogics.Common
             return web.SiteUsers[objInfo.LoginName];
         }
 
+        public static string GetValueFromArray(string[] data, int index)
+        {
+            try
+            {
+                return data[index];
+            }
+            catch
+            {
+                return "";
+            }
+        }
+
+        public static List<T> MapReaderToList<T>(SqlDataReader _reader) where T : new()
+        {
+            List<T> list = new List<T>();
+            PropertyInfo[] props = typeof(T).GetProperties();
+            var propertyMap = props.Select(p => new { Prop = p, Ordinal = Utility.SafeGetOrdinal(_reader, p.Name) }).Where(x => x.Ordinal != -1).ToList();
+            while (_reader.Read())
+            {
+                var item = new T();
+                foreach (var mapp in propertyMap)
+                {
+                    if (!_reader.IsDBNull(mapp.Ordinal)) mapp.Prop.SetValue(item, _reader.GetValue(mapp.Ordinal));
+                }
+                list.Add(item);
+            }
+            return list;
+        }
+
+        public static int SafeGetOrdinal(SqlDataReader reader, string columnName)
+        {
+            for (int i = 0; i < reader.FieldCount; i++)
+            {
+                if (reader.GetName(i).Equals(columnName, StringComparison.OrdinalIgnoreCase)) return i;
+            }
+            return -1;
+        }
+
+        public static void MoveFile(string source, string destination)
+        {
+            if (File.Exists(destination))
+            {
+                File.Delete(destination);
+            }
+            File.Move(source, destination);
+        }
 
     }
 }
