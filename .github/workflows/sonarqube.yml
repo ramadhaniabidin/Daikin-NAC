@@ -61,7 +61,7 @@ jobs:
           winget install --id Microsoft.DotNet.Framework.DeveloperPack.4.5.2 --exact --silent --accept-package-agreements --accept-source-agreements
           
           $projects = @(
-            "Daikin.Cloud\Daikin.JobSchedulerLogic\Daikin.JobSchedulerLogic.csproj",
+            "Daikin.Cloud\Daikin.JobSchedulersLogic\Daikin.JobSchedulersLogic.csproj",
             "Daikin.Cloud\Daikin.JobSchedulers\Daikin.JobSchedulers.csproj",
             "Daikin.Cloud\Daikin.BusinessLogics\Daikin.BusinessLogics.csproj"
           )
