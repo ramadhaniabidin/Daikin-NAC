@@ -88,7 +88,7 @@ jobs:
             /d:sonar.exclusions="**/*.js"
 
           foreach ($proj in $foundProjects) {
-            msbuild $proj /t:Rebuild /p:Configuration=Release
+            msbuild $proj /t:Rebuild /p:Configuration=Release /p:TargetFrameworkVersion=v4.7.2
           }
 
           & "${{ runner.temp }}\scanner\dotnet-sonarscanner.exe" end `
