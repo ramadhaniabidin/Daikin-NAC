@@ -13,4 +13,10 @@ namespace Daikin.JobSchedulersLogic.Model
             get; set;
         }
     }
+
+    public class FolderModel
+    {
+        public string Module_Code { get; set; }
+        public string Path_Location { get; set; }
+    }
 }

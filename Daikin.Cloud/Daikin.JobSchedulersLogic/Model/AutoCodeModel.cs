@@ -68,6 +68,9 @@ namespace Daikin.JobSchedulersLogic.Model
         }
 
         public string WorkflowName { get; set; }
+        public string NAC_Workflow_ID { get; set; }
+        public string RequesterName { get; set; }
+        public string RequesterAccount { get; set; }
     }
 
 

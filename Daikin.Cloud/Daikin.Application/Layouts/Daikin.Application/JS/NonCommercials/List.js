@@ -1,4 +1,4 @@
-﻿var app = angular.module('app', ['ngFileUpload']);
+﻿const app = angular.module('app', ['ngFileUpload']);
 
 app.directive('button', function () {
     return {
@@ -18,17 +18,24 @@ app.directive("datepicker", function () {
         restrict: "A",
         require: "ngModel",
         link: function (scope, elem, attrs, ngModelCtrl) {
-            var updateModel = function (dateText) {
+            const updateModel = function (dateText) {
                 scope.$apply(function () {
                     ngModelCtrl.$setViewValue(dateText);
                 });
             };
-            var options = {
-                dateFormat: "d M yy",
+
+            const options = {
+                showButtonPanel: true,
+                changeMonth: true,
+                changeYear: true,
+                dateFormat: "d-M-yy",
+                showOtherMonths: true,
+                selectOtherMonths: true,
                 onSelect: function (dateText) {
                     updateModel(dateText);
-                }
+                },
             };
+
             elem.datepicker(options);
         }
     }
@@ -45,7 +52,7 @@ app.directive('format', ['$filter', function ($filter) {
             });
 
             elem.bind('blur', function (event) {
-                var plainNumber = elem.val().replace(/[^\d|\-+|\.+]/g, '');
+                const plainNumber = elem.val().replace(/[^\d|\-+|\.+]/g, '');
                 elem.val($filter(attrs.format)(plainNumber));
             });
         }
@@ -86,9 +93,9 @@ app.directive('ngFile', ['$parse', function ($parse) {
 }]);
 
 app.filter("FormatDate", function () {
-    var re = /\/Date\(([0-9]*)\)\//;
+    const re = /\/Date\(([0-9]*)\)\//;
     return function (x) {
-        var m = x.match(re);
+        const m = x.match(re);
         if (m) return new Date(parseInt(m[1]));
         else return null;
     };
@@ -97,44 +104,42 @@ app.filter("FormatDate", function () {
 
 app.service("svc", function ($http) {
     this.svc_ListsGetListById = function (ID) {
-        var param = {
+        const param = {
             Form_No: ID,
         };
-        var response = $http({
+        const response = $http({
             method: "post",
             url: "/_layouts/15/WebServices/NonCommercials.asmx/ListsGetListById",
             data: JSON.stringify(param),
             dataType: "json"
         });
         return response;
-    }
+    };
 
     this.svc_listGetListData = function () {
-        var response = $http({
+        const response = $http({
             method: "post",
             url: "/_layouts/15/Daikin.Application/WebServices/NonCommercials.asmx/ListGetListData",
             data: {},
             dataType: "json"
         });
         return response;
-    }
+    };
 
     this.svc_ListsGetLists = function (model) {
-        var param = { model }
-        console.log(param, 'List NC');
-        var response = $http({
+        const param = { model }
+        const response = $http({
             method: "post",
             url: "/_layouts/15/Daikin.Application/WebServices/NonCommercials.asmx/ListData",
             data: JSON.stringify(param),
             dataType: "json"
         });
         return response;
-    }
+    };
 
     this.svc_LoadApproverRoles = function (Module_ID) {
-        var param = { Module_ID: Module_ID }
-
-        var response = $http({
+        const param = { Module_ID: Module_ID }
+        const response = $http({
             method: "post",
             url: "/_layouts/15/Daikin.Application/WebServices/NonCommercials.asmx/LoadApproverRoles",
             data: JSON.stringify(param),
@@ -142,31 +147,30 @@ app.service("svc", function ($http) {
         });
         return response;
 
-    }
+    };
 
-    this.svc_ListLog = function (Trans_ID, Module_Code) {
-
-        var param = {
+    this.svc_ListLog = function (Trans_ID, Module_Code, Transaction_ID) {
+        const param = {
             Form_No: Trans_ID,
             Module_Code: Module_Code,
-        }
-
-        var response = $http({
+            Transaction_ID: Transaction_ID
+        };
+        const response = $http({
             method: "post",
-            url: "/_layouts/15/Daikin.Application//WebServices/Master.asmx/GetHistoryLog",
+            url: "/_layouts/15/Daikin.Application/WebServices/Master.asmx/GetHistoryLog",
             data: JSON.stringify(param),
             dataType: "json"
         });
         return response;
-    }
+    };
 
     this.svc_listsGetListsCreateNewForm = function (params) {
-        var param = {
+        const param = {
             Procurement_Department_ID: params.Procurement_Department_ID,
             Code: params.Code
-        }
+        };
 
-        var response = $http({
+        const response = $http({
             method: "post",
             url: "/_layouts/15/Daikin.Application/WebServices/NonCommercials.asmx/ListsGetListsCreateNewForm",
             data: JSON.stringify(param),
@@ -174,13 +178,27 @@ app.service("svc", function ($http) {
         });
 
         return response;
-    }
+    };
+
+    this.svc_GetCurrentLogin = function () {
+        const param = {
+            WithPattern: true
+        };
+        const response = $http({
+            method: "post",
+            url: "/_layouts/15/Daikin.Application/WebServices/NonCommercials.asmx/GetCurrentLogin",
+            data: JSON.stringify(param),
+            dataType: "json"
+        });
+
+        return response;
+    };
 });
 
 
 app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
     const now = new Date();
-    var options = {
+    const options = {
         year: "numeric",
         month: "short",
     };
@@ -188,7 +206,7 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
     let DateNow = now.toLocaleDateString(undefined, options);
 
     $scope.showModal = 'none';
-
+    $scope.currentLogin = '';
     $scope.now = DateNow;
     $scope.Param = {
         Module: {},
@@ -214,15 +232,9 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
 
 
     $scope.MIGOs = [
-        {
-            Code: '', Name: 'All'
-        },
-        {
-            Code: '0', Name: 'Pending'
-        },
-        {
-            Code: '1', Name: 'Completed'
-        }
+        { Code: '', Name: 'All' },
+        { Code: '0', Name: 'Pending' },
+        { Code: '1', Name: 'Completed' }
     ];
 
     $scope.Statuses = [
@@ -233,6 +245,7 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
         { Code: '6', Name: 'Rejected' },
         { Code: '7', Name: 'Approved' },
         { Code: '8', Name: 'Draft' },
+        { Code: '13', Name: 'Waiting For MIGO' },
     ];
 
     $scope.SearchsBy = [
@@ -246,75 +259,46 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
 
     $scope.IsCreatedNewForm = true;
 
-    $scope.ListsGetListById = () => {
+    $scope.ExportToExcel = function () {
+        const reportData = getReportData($scope.Param.Module.Code);
+        const rdlc = reportData.rdlc;
+        const dataSet = reportData.dataSet;
+        if (!rdlc) return;
+
         try {
-            var id = GetQueryString()['ID']; //Nintex No
-
-            //    if (id != undefined) {
-            //        var proc = svc.svc_ListsGetListById(id);
-            //        proc.then(function (response) {
-            //            var data = JSON.parse(response.data.d);
-            //            if (data.ProcessSuccess) {
-            //                console.log(data);
-
-            //            } else {
-            //                alert(data.InfoMessage);
-            //            }
-            //        }, function (data, status) {
-            //            console.log(data.statusText + ' - ' + data.data.Message);
-            //        });
-            //    } else {
-            //        $scope.listGetListData();
-            //    }
-            if (id != undefined) {
-                $scope.Param.Keywords = id;
-
-                $scope.listGetListData();
-                $scope.ListsGetLists(1);
-
-            } else {
-                $scope.listGetListData();
-            }
-
+            const payload = getListDataPayload($scope.Param, 1, true, $scope.currentLogin);
+            const entriesString = Object.entries(payload)
+                .map(([key, value]) => `${key}=${value}`)
+                .join('&');
+            const url = "https://sp3.daikin.co.id:8443/_layouts/15/daikin.webapps/Report.aspx"
+                + "?SP=usp_Utility_ListDataNonCommercials"
+                + "&RDLC=" + rdlc
+                + "&DataSet=" + dataSet
+                + "&export=EXCELOPENXML"
+                + "&download=true&ReportName=" + rdlc + "&" + entriesString;
+            window.open(url, '_blank');
         } catch (e) {
-            console.log(e.message);
-            $scope.listGetListData();
+            console.error(e);
         }
-    }
+    };
 
     $scope.listGetListData = () => {
         try {
             $scope.onChangeDDLModule();
-            var proc = svc.svc_listGetListData();
-            proc.then(function (response) {
-                var data = JSON.parse(response.data.d);
-                if (data.ProcessSuccess) {
-                    console.log(data);
-                    $scope.Modules = data.Modules;
-                    $scope.Param.Module = data.Modules[0];
+            const proc = svc.svc_listGetListData();
 
-                    $scope.Branches = data.Branches;
-                    $scope.Param.Branch = data.Branches[0];
-
-                    $scope.Param.FilterBy = $scope.FiltersBy[0];
-                    $scope.Param.Status = $scope.Statuses[0];
-
-                    $scope.Param.MIGO = $scope.MIGOs[0];
-
-                    $scope.Departments = data.Departments;
-                    $scope.Param.Department = $scope.Departments[0];
-
-                    $scope.Param.SearchBy = $scope.SearchsBy[0];
-
-                } else {
-                    alert(data.InfoMessage);
+            proc.then(response => {
+                const data = JSON.parse(response.data.d);
+                if (!data.ProcessSuccess) {
+                    console.error(data.InfoMessage);
+                    return;
                 }
-            }, function (data, status) {
-                console.log(data.statusText + ' - ' + data.data.Message);
+                onSuccessGetListData(data);
+            }).catch(err => {
+                console.error(err);
             });
-
         } catch (e) {
-            console.log(e.message);
+            console.error(e.message);
         }
     }
 
@@ -328,72 +312,26 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
         $scope.GrandTotal = 0;
         $scope.Total = 0;
         try {
-            const MasterApprover = 'Master Approver Non Commercials';
-            console.log($scope.Param.Module.Code);
-
-            $scope.SearchsBy = [
-                { Code: 'Form_No', Name: 'Nintex No' },
-                { Code: 'Requester_Name', Name: 'Requester' },
-            ];
-
-            if ($scope.Param.Module.Code == 'M014') {
-                $scope.SearchsBy.push(
-                    { Code: 'Remarks', Name: 'Remarks' },
-                    { Code: 'Vendor_Name', Name: 'Vendor Name' }
-                );
+            let moduleCode = $scope.Param.Module.Code;
+            if (!moduleCode) {
+                moduleCode = 'M016';
             }
-            if ($scope.Param.Module.Code == 'M016') {
-                $scope.SearchsBy.push(
-                    { Code: 'Dealer', Name: 'Dealer Name' }
-                );
-            }
-            if ($scope.Param.Module.Code == 'M015' || $scope.Param.Module.Code == 'M017' || $scope.Param.Module.Code == 'M018' || $scope.Param.Module.Code == 'M020') {
-                $scope.SearchsBy.push(
-                    { Code: 'Material', Name: 'Material Anaplan' },
-                    { Code: 'Vendor_Name', Name: 'Vendor Name' }
-                );
-            }
-            if ($scope.Param.Module.Code == 'M016' || $scope.Param.Module.Code == 'M017') {
-                $scope.SearchsBy.push(
-                    { Code: 'Dealer_Name', Name: 'Dealer Name' }
-                );
-            }
-            if ($scope.Param.Module.Code == 'M020') {
-                $scope.SearchsBy.push(
-                    { Code: 'Contract', Name: 'Contract' }
-                );
-            }
-            $scope.Param.SearchBy = $scope.SearchsBy[0];
-
-            var module_code = $scope.Param.Module.Code == undefined ? '' : $scope.Param.Module.Code;
-            var proc = svc.svc_LoadApproverRoles(module_code);
-            proc.then(function (response) {
-                var data = JSON.parse(response.data.d);
-                if (data.ProcessSuccess) {
-                    // console.log(data);
-                    $scope.Items = [];
-                    $scope.ddlPendingApprover = data.listApproverRole;
-                    $scope.PendingApproverRole = data.listApproverRole[0];
-
-
-                    $scope.colspan = 4;
-                    if (['M016', 'M017', 'M018'].indexOf($scope.Param.Module.Code) >= 0) $scope.colspan = 6;
-                    else if (['M020'].indexOf($scope.Param.Module.Code) >= 0) $scope.colspan = 5;
-                    else if (['M015'].indexOf($scope.Param.Module.Code) >= 0) $scope.colspan = 7;
-
-                    $scope.IsCreatedNewForm = true;
-                    if (['M018', 'M017', 'M015'].indexOf($scope.Param.Module.Code) >= 0) $scope.IsCreatedNewForm = false;
-                } else {
-                    console.log(data.InfoMessage, 'onChangeDDLModule');
+            mapSearchByOptions(moduleCode);
+            const proc = svc.svc_LoadApproverRoles(moduleCode);
+            proc.then(response => {
+                const data = JSON.parse(response.data.d);
+                if (!data.ProcessSuccess) {
+                    console.error(data.InfoMessage, 'onChangeDDLModule');
+                    return;
                 }
-            }, function (data, status) {
-                console.log(data.statusText + ' - ' + data.data.Message);
+                onSuccessLoadApproverRoles(data, moduleCode);
+            }).catch(err => {
+                console.error(err);
             });
-
         } catch (e) {
-            console.log(e.message);
+            console.error(e.message);
         }
-    }
+    };
 
     $scope.selected = [];
     $scope.ItemIDs = [];
@@ -404,68 +342,20 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
     $scope.Form = false;
     $scope.ListsGetLists = (PageIndex) => {
         try {
-            var param = {
-                TableName: $scope.Param.Module.Table_Name,
-                FilterBy: $scope.Param.FilterBy.Code,
-                StartDate: $scope.Param.Start,
-                EndDate: $scope.Param.End,
-                PageIndex: PageIndex,
-                SearchBy: $scope.Param.SearchBy.Code,
-                Keywords: $scope.Param.Keywords,
-                PageSize: 10,
-                MIGO: $scope.Param.MIGO.Code,
-                // RecordCount:0,
-                // GrandTotal:0,
-                Procurement_Department: $scope.Param.Department.Name,
-                PaymentStatus: 0,
-                PostingStatus: $scope.Param.Status.Code,
-                BranchName: $scope.Param.Branch.Name,
-                ModuleId: $scope.Param.Module.Code,
-                PendingApproverRole: $scope.PendingApproverRole.Name == undefined ? '' : $scope.PendingApproverRole.Name,
-            }
-
-            // console.log($scope.PendingApproverRole);
-            var proc = svc.svc_ListsGetLists(param);
-            proc.then(function (response) {
-                var data = JSON.parse(response.data.d);
-                if (data.ProcessSuccess) {
-                    console.log(data);
-                    $scope.GrandTotal = data.GrandTotal;
-                    $scope.Total = 0;
-                    if ($scope.Param.Module.Code == "M018") {
-                        data.Items.forEach(e => {
-                            let SubStringFormCode = e.PO_No.substring(2, 0);
-
-                            if (SubStringFormCode == "PC") e.check = true;
-                        });
-                    }
-                    $scope.Items = data.Items;
-
-                    for (x in $scope.Items) {
-                        $scope.Total += $scope.Items[x].Grand_Total;
-                        for (y in $scope.Items[x]) {
-                            if (y.endsWith('Date')) {
-                                $scope.Items[x][y] = $scope.ConvertJSONDate($scope.Items[x][y]);
-                            }
-                        }
-                    }
-                    $(".Pager").ASPSnippets_Pager({
-                        ActiveCssClass: "current",
-                        PagerCssClass: "pager",
-                        PageIndex: data.PageIndex,
-                        PageSize: data.PageSize,
-                        RecordCount: data.RecordCount
-                    });
-
-                } else {
-                    alert(data.InfoMessage);
+            const param = getListDataPayload($scope.Param, PageIndex);
+            const proc = svc.svc_ListsGetLists(param);
+            proc.then(response => {
+                const data = JSON.parse(response.data.d);
+                if (!data.ProcessSuccess) {
+                    console.error(data.InfoMessage);
+                    return;
                 }
-            }, function (data, status) {
-                console.log(data.statusText + ' - ' + data.data.Message);
+                onSuccessGetLists(data);
+            }).catch(err => {
+                console.error(err);
             });
-
         } catch (e) {
-            console.log(e.message);
+            console.error(e.message);
         }
     }
 
@@ -477,8 +367,8 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
         if (x == null)
             return x;
 
-        var re = /\/Date\(([0-9]*)\)\//;
-        var m = x.match(re);
+        const re = /\/Date\(([0-9]*)\)\//;
+        const m = x.match(re);
         if (m)
             return new Date(parseInt(m[1]));
         else
@@ -487,64 +377,194 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
 
     $scope.closeModal = function () {
         $scope.showModal = 'none';
-    }
+    };
 
     $scope.ApproverLog = function (obj) {
         $scope.showModal = 'block';
-        var proc = svc.svc_ListLog(obj.Form_No, $scope.Param.Module.Code);
-
-        proc.then(function (response) {
-            var data = JSON.parse(response.data.d);
-            // console.log(data);
-            if (data.ProcessSuccess) {
-                $scope.Logs = data.Logs;
-                $scope.Module_Name = $scope.Param.Module.Name;
-                $scope.Nintex_No = obj.Form_No;
-                $scope.Pending_Approver_Name = obj.Pending_Approver_Name;
-                $scope.Pending_Approver_Role = obj.Pending_Approver_Role;
-            } else {
-                alert(data.InfoMessage);
+        const proc = svc.svc_ListLog(obj.Form_No, $scope.Param.Module.Code, obj.ID);
+        proc.then(response => {
+            const data = JSON.parse(response.data.d);
+            if (!data.ProcessSuccess) {
+                console.error(data.InfoMessage);
+                return;
             }
-        }, function (data, status) {
-            console.log(data.statusText + ' - ' + data.data.Message);
+            onSuccessApproverLog(data, obj);
+        }).catch(err => {
+            console.error(err);
         });
-
-    }
+    };
 
     $scope.listsGetListsCreateNewForm = () => {
-        try {
-            let param = {
-                Procurement_Department_ID: $scope.Param.Department.Code ? $scope.Param.Department.Code : 2,
-                Code: $scope.Param.Module.Code
-            }
-            // console.log($scope.Param.Module.Code)
-
-            if ($scope.Param.Module.Code == "M016") {
-                location.href = "/_layouts/15/Daikin.WebApps/Master/Display.aspx?module=M016";
-            }
-            else {
-                var proc = svc.svc_listsGetListsCreateNewForm(param);
-                proc.then(function (response) {
-                    var data = JSON.parse(response.data.d);
-                    if (data.ProcessSuccess) {
-                        console.log(data);
-
-                        var objIndex = data.ProcDept.findIndex(o => o.Code == $scope.Param.Module.Code);
-                        if (objIndex !== -1) {
-                            location.href = data.ProcDept[objIndex].Module_Url;
-                        }
-                        console.log(data.ProcDept[objIndex].Module_Url);
-                    } else {
-                        alert(data.InfoMessage);
-                    }
-                }, function (data, status) {
-                    console.log(data.statusText + ' - ' + data.data.Message);
-                });
-            }
-        } catch (e) {
-            console.log(e.message);
+        if (['M014', 'M016', 'M020'].indexOf($scope.Param.Module.Code) >= 0) {
+            globalThis.location.href = $scope.Param.Module.Module_Url;
         }
-    }
+    };
 
-    $scope.listGetListData();
-});
+    function mapSearchByOptions(moduleCode) {
+        const searchByOptions = [
+            { Code: 'Form_No', Name: 'Nintex No' },
+            { Code: 'Requester_Name', Name: 'Requester' }
+        ];
+
+        if (moduleCode === 'M014') {
+            searchByOptions.push(
+                { Code: 'Remarks', Name: 'Remarks' },
+                { Code: 'Vendor_Name', Name: 'Vendor Name' },
+                { Code: 'Material', Name: 'Material Anaplan' }
+            );
+        }
+
+        if (moduleCode === 'M015') {
+            searchByOptions.push(
+                { Code: 'Material', Name: 'Material Anaplan' },
+                { Code: 'Vendor_Name', Name: 'Vendor Name' },
+                { Code: 'Purchasing_Document', Name: 'SAP PO Number' }
+            );
+        }
+
+        if (moduleCode === 'M016') {
+            searchByOptions.push(
+                { Code: 'Dealer_Name', Name: 'Dealer Name' }
+            );
+        }
+
+        if (moduleCode === 'M017') {
+            searchByOptions.push(
+                { Code: 'Dealer_Name', Name: 'Dealer Name' },
+                { Code: 'Material', Name: 'Material Anaplan' },
+                { Code: 'Vendor_Name', Name: 'Vendor Name' }
+            );
+        }
+
+        if (moduleCode === 'M018') {
+            searchByOptions.push(
+                { Code: 'Material', Name: 'Material Anaplan' },
+                { Code: 'Vendor_Name', Name: 'Vendor Name' },
+                { Code: 'Purchasing_Document', Name: 'SAP PO Number' }
+            );
+        }
+
+        if (moduleCode === 'M020') {
+            searchByOptions.push(
+                { Code: 'Material', Name: 'Material Anaplan' },
+                { Code: 'Vendor_Name', Name: 'Vendor Name' },
+                { Code: 'Purchasing_Document', Name: 'SAP PO Number' },
+                { Code: 'Contract', Name: 'Contract' }
+            );
+        }
+
+        $scope.SearchsBy = searchByOptions;
+        const existingSearchBy = searchByOptions.find(o => o.Code === $scope.Param.SearchBy.Code);
+        $scope.Param.SearchBy = (existingSearchBy && existingSearchBy.Code) ? existingSearchBy : $scope.SearchsBy[0];
+    };
+
+    function onSuccessLoadApproverRoles(data, moduleCode) {
+        $scope.Items = [];
+        $scope.ddlPendingApprover = data.listApproverRole;
+        $scope.PendingApproverRole = data.listApproverRole[0];
+
+        $scope.colspan = 4;
+        if (['M016', 'M017', 'M018'].indexOf(moduleCode) >= 0) $scope.colspan = 6;
+        else if (['M020'].indexOf(moduleCode) >= 0) $scope.colspan = 5;
+        else if (['M015'].indexOf(moduleCode) >= 0) $scope.colspan = 7;
+
+        $scope.IsCreatedNewForm = ['M015', 'M017', 'M018'].indexOf(moduleCode) <= -1;
+    };
+
+    function onSuccessGetListData(data) {
+        $scope.Modules = data.Modules;
+        $scope.Param.Module = data.Modules[0];
+
+        $scope.Branches = data.Branches;
+        $scope.Param.Branch = data.Branches[0];
+
+        $scope.Param.FilterBy = $scope.FiltersBy[0];
+        $scope.Param.Status = $scope.Statuses[0];
+
+        $scope.Param.MIGO = $scope.MIGOs[0];
+
+        $scope.Departments = data.Departments;
+        $scope.Param.Department = $scope.Departments[0];
+
+        $scope.Param.SearchBy = $scope.SearchsBy[0];
+        $scope.currentLogin = data.CurrentLogin;
+    };
+
+    function onSuccessApproverLog(data, obj) {
+        $scope.Logs = data.Logs;
+        $scope.Module_Name = $scope.Param.Module.Name;
+        $scope.Nintex_No = obj.Form_No;
+        $scope.Pending_Approver_Name = obj.Pending_Approver_Name;
+        $scope.Pending_Approver_Role = obj.Pending_Approver_Role;
+    };
+
+    function onSuccessGetLists(data) {
+        $scope.GrandTotal = data.GrandTotal;
+        $scope.Total = 0;
+        $scope.Items = data.Items;
+        for (x in $scope.Items) {
+            $scope.Total += $scope.Items[x].Grand_Total;
+            for (y in $scope.Items[x]) {
+                if (y.endsWith('Date')) {
+                    $scope.Items[x][y] = $scope.ConvertJSONDate($scope.Items[x][y]);
+                }
+            }
+        }
+        pagination(data);
+    };
+
+    function pagination(data) {
+        $(".Pager").ASPSnippets_Pager({
+            ActiveCssClass: "current",
+            PagerCssClass: "pager",
+            PageIndex: data.PageIndex,
+            PageSize: data.PageSize,
+            RecordCount: data.RecordCount
+        });
+    };
+
+    function getReportData(moduleCode) {
+        if (moduleCode === 'M014') return { rdlc: 'ContractReport', dataSet: 'dsContract' };
+        if (moduleCode === 'M016') return { rdlc: 'PurchaseRequestReport', dataSet: 'dsPurchaseRequest' };
+        if (moduleCode === 'M020') return { rdlc: 'POContractReport', dataSet: 'dsPOContract' };
+        if (moduleCode === 'M018') return { rdlc: 'POReleaseReport', dataSet: 'dsPORelease' };
+        if (moduleCode === 'M017') return { rdlc: 'QCFReport', dataSet: 'dsQCF' };
+        return { rdlc: '', dataSet: '' };
+    };
+
+    function getListDataPayload(param, pageIndex, isExcel = false, currLogin = '') {
+        const pageSize = isExcel ? 1000000 : 10;
+        const approverRole = ($scope.PendingApproverRole && $scope.PendingApproverRole.Name) ? $scope.PendingApproverRole.Name : '';
+
+        const payload = {
+            TableName: param.Module.Table_Name,
+            FilterBy: param.FilterBy.Code,
+            StartDate: param.Start,
+            EndDate: param.End,
+            PageIndex: pageIndex,
+            SearchBy: param.SearchBy.Code,
+            Keywords: param.Keywords,
+            PageSize: pageSize,
+            MIGO: param.MIGO.Code,
+            Procurement_Department: param.Department.Name,
+            PaymentStatus: 0,
+            PostingStatus: param.Status.Code,
+            BranchName: param.Branch.Name,
+            ModuleId: param.Module.Code
+        };
+
+        if (isExcel) {
+            payload['PendingApproverRoleName'] = approverRole;
+        } else {
+            payload['PendingApproverRole'] = approverRole;
+        }
+
+        if (currLogin) {
+            payload['CurrentLogin'] = currLogin;
+        }
+
+        return payload;
+    };
+
+        $scope.listGetListData();
+    });

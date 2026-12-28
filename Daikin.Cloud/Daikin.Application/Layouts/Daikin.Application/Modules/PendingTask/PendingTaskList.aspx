@@ -43,6 +43,7 @@
                 </label>
             </div>
             <button type="button" class="btn btn-primary button-search" ng-click="Search()">Search</button>
+<%--            <button type="button" class="btn btn-primary button-excel" ng-click="Excel()">Excel</button>--%>
         </div>
 
         <div class="form-style-2" style="width: 95%;">

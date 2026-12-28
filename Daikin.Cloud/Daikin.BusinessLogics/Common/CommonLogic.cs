@@ -8,36 +8,29 @@ using System.Data.SqlClient;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Xml;
+using System.Xml.Linq;
+using System.Net;
+using System.Text.RegularExpressions;
+using System.IO;
+using System.Net.Mail;
+using System.Web.Script.Serialization;
+using System.DirectoryServices;
+using System.Configuration;
+using System.DirectoryServices;
 
 namespace Daikin.BusinessLogics.Common
 {
     public class CommonLogic
     {
-        DatabaseManager db = new DatabaseManager();
+        private readonly DatabaseManager db = new DatabaseManager();
+        private static readonly string HEADER_ID_KEY = "Header_ID";
+        private static readonly string NOT_EXISTS_KEY = "NOT EXISTS";
+        private readonly string LDAP = "LDAP://DC=daikin,DC=co,DC=id";
         SqlConnection conn = new SqlConnection();
+        private readonly Utility util = new Utility();
 
         #region Daikin Used
-
-        public int GetItemID_ByPONumber(string po_number)
-        {
-            int item_id = new int();
-            try
-            {
-                db.OpenConnection(ref conn);
-                db.cmd.CommandText = $"SELECT ID FROM Daikin_Nintex_Development.SAP.POSubconHeader WHERE PO_No = '{po_number}'";
-                db.cmd.CommandType = CommandType.Text;
-                SqlDataReader reader = db.cmd.ExecuteReader();
-                while (reader.Read())
-                {
-                    item_id = reader.GetInt32(0);
-                }
-                return item_id;
-            }
-            catch(Exception ex)
-            {
-                throw ex;
-            }
-        }
 
         public void InsertLog(LogModel log)
         {
@@ -57,10 +50,39 @@ namespace Daikin.BusinessLogics.Common
                 db.cmd.ExecuteNonQuery();
                 db.CloseConnection(ref conn);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 db.CloseConnection(ref conn);
-                throw ex;
+                throw;
+            }
+        }
+
+        public void POSubconInsertApprovalLog(int listItemID, int action, string CurrentLogin, string CurrentLoginName, string currentLayer, string comments, string approverRole)
+        {
+            try
+            {
+                db.OpenConnection(ref conn);
+                db.cmd.CommandText = "[dbo].[usp_NWC_POSubcon_InsertHistoryLog]";
+                db.cmd.CommandType = CommandType.StoredProcedure;
+                db.cmd.Parameters.Clear();
+
+                db.AddInParameter(db.cmd, "ListName", "PO Subcon");
+                db.AddInParameter(db.cmd, "ListItemID", listItemID);
+                db.AddInParameter(db.cmd, "ApprovalCode", action);
+                db.AddInParameter(db.cmd, "CurrLogin", CurrentLogin);
+                db.AddInParameter(db.cmd, "CurrLoginName", CurrentLoginName);
+                db.AddInParameter(db.cmd, "Position", approverRole);
+                db.AddInParameter(db.cmd, "CurrLayer", currentLayer);
+                db.AddInParameter(db.cmd, "Comment", comments);
+
+                db.cmd.ExecuteNonQuery();
+                db.CloseConnection(ref conn);
+            }
+
+            catch (Exception)
+            {
+                db.CloseConnection(ref conn);
+                throw;
             }
         }
 
@@ -82,10 +104,10 @@ namespace Daikin.BusinessLogics.Common
 
                 return dt;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 db.CloseConnection(ref conn);
-                throw ex;
+                throw;
             }
         }
 
@@ -107,41 +129,83 @@ namespace Daikin.BusinessLogics.Common
 
                 return dt;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 db.CloseConnection(ref conn);
-                throw ex;
-            }
-        }
-
-        public DataTable GetMappingAttributeDetailsNonCom(string ListName, int isMarketing)
-        {
-            try
-            {
-                DataTable dt = new DataTable();
-
-                db.OpenConnection(ref conn);
-                db.cmd.CommandText = "dbo.usp_MasterMappingColumnDetailNonCom_GetByListName";
-                db.cmd.CommandType = CommandType.StoredProcedure;
-                db.cmd.Parameters.Clear();
-                db.AddInParameter(db.cmd, "ListName", ListName);
-                db.AddInParameter(db.cmd, "isMarketing", isMarketing);
-                SqlDataReader reader = db.cmd.ExecuteReader();
-                dt.Load(reader);
-                db.CloseDataReader(reader);
-                db.CloseConnection(ref conn);
-
-                return dt;
-            }
-            catch (Exception ex)
-            {
-                db.CloseConnection(ref conn);
-                throw ex;
+                throw;
             }
         }
 
 
         #endregion
+
+        public string GetUserProfile(string user_logon, string property_name)
+        {
+            try
+            {
+                string property_value = "";
+                user_logon = user_logon.Substring(7).TrimStart().TrimEnd();
+                db.OpenConnection(ref conn);
+                db.cmd.CommandText = "dbo.usp_Temp_GetUserProfile";
+                db.cmd.CommandType = CommandType.StoredProcedure;
+                db.cmd.Parameters.Clear();
+                db.AddInParameter(db.cmd, "user_logon", user_logon);
+                db.AddInParameter(db.cmd, "property_name", property_name);
+
+                SqlDataReader reader = db.cmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    property_value = reader.GetString(reader.GetOrdinal("PropertyValue"));
+                }
+
+                db.CloseConnection(ref conn);
+                db.CloseDataReader(reader);
+                return property_value;
+            }
+            catch (Exception)
+            {
+                db.CloseConnection(ref conn);
+                throw;
+            }
+
+        }
+
+        public Dictionary<string, object> GetAllAdAttributesByEmail(string email)
+        {
+            var result = new Dictionary<string, object>();
+            var domainUser = ConfigurationManager.AppSettings["NetworkUser"];
+            var password = ConfigurationManager.AppSettings["NetworkPass"];
+            using (var entry = new DirectoryEntry(
+                LDAP,
+                domainUser,        // e.g. "DAIKIN\\svc_scheduler"
+                password,
+                AuthenticationTypes.Secure))
+            using (var searcher = new DirectorySearcher(entry))
+            {
+                searcher.Filter = $"(&(objectCategory=person)(objectClass=user)(mail={email}))";
+                searcher.SearchScope = SearchScope.Subtree;
+
+                SearchResult sr = searcher.FindOne();
+                if (sr == null)
+                    return null;
+
+                foreach (string propName in sr.Properties.PropertyNames)
+                {
+                    var values = sr.Properties[propName];
+
+                    if (values.Count == 1)
+                    {
+                        result[propName] = values[0];
+                    }
+                    else
+                    {
+                        result[propName] = values.Cast<object>().ToList();
+                    }
+                }
+            }
+
+            return result;
+        }
 
         public bool IsDataExists(string TableName, string FieldKey, string FieldValue)
         {
@@ -162,12 +226,12 @@ namespace Daikin.BusinessLogics.Common
                 db.CloseDataReader(reader);
                 db.CloseConnection(ref conn);
 
-                return dt.Rows.Count > 0 ? true : false;
+                return dt.Rows.Count > 0;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 db.CloseConnection(ref conn);
-                throw ex;
+                throw;
             }
         }
 
@@ -181,10 +245,10 @@ namespace Daikin.BusinessLogics.Common
                 db.cmd.ExecuteNonQuery();
                 db.CloseConnection(ref conn, true);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 db.CloseConnection(ref conn);
-                throw ex;
+                throw;
             }
         }
 
@@ -206,37 +270,10 @@ namespace Daikin.BusinessLogics.Common
 
                 return id;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 db.CloseConnection(ref conn);
-                throw ex;
-            }
-        }
-
-        public void InsertAutoCodeBatch(string TableName, string DetailName, int TransID, string LastName, int ItemID, string ColumnName, string Format, int LenghtOfString)
-        {
-            try
-            {
-                db.OpenConnection(ref conn);
-                db.cmd.CommandText = "dbo.usp_AutoCodeBatch_Save";
-                db.cmd.CommandType = CommandType.StoredProcedure;
-                db.cmd.Parameters.Clear();
-                db.AddInParameter(db.cmd, "TableName", TableName);
-                db.AddInParameter(db.cmd, "DetailName", DetailName);
-                db.AddInParameter(db.cmd, "TransID", TransID);
-                db.AddInParameter(db.cmd, "LastName", LastName);
-                db.AddInParameter(db.cmd, "ItemID", ItemID);
-                db.AddInParameter(db.cmd, "ColumnName", ColumnName);
-                db.AddInParameter(db.cmd, "Format", Format);
-                db.AddInParameter(db.cmd, "LenghtOfString", LenghtOfString);
-
-                db.cmd.ExecuteNonQuery();
-                db.CloseConnection(ref conn);
-            }
-            catch(Exception ex)
-            {
-                db.CloseConnection(ref conn);
-                throw ex;
+                throw;
             }
         }
 
@@ -245,54 +282,47 @@ namespace Daikin.BusinessLogics.Common
             try
             {
                 db.OpenConnection(ref conn);
-                db.cmd.CommandText = "[dbo].[usp_NWC_insertHistoryLog]";
-                db.cmd.CommandType = CommandType.StoredProcedure;
-                db.cmd.Parameters.Clear();
+                if(listName.ToUpper().Contains("CONTRACT") || listName.ToUpper().Contains("PURCHASE REQUEST") || listName.ToUpper().Contains("QCF") || listName.ToUpper().Contains("PO") || listName.ToUpper().Contains("PO RELEASE"))
+                {
+                    db.cmd.CommandText = "[dbo].[usp_NonComm_InsertApprovalLog]";
+                    db.cmd.CommandType = CommandType.StoredProcedure;
+                    db.cmd.Parameters.Clear();
 
-                db.AddInParameter(db.cmd, "listName", listName);
-                db.AddInParameter(db.cmd, "listItemID", listItemID);
-                db.AddInParameter(db.cmd, "action", action);
-                db.AddInParameter(db.cmd, "currentLogin", CurrentLogin);
-                db.AddInParameter(db.cmd, "currentLoginName", CurrentLoginName);
-                db.AddInParameter(db.cmd, "currentLayer", currentLayer);
-                db.AddInParameter(db.cmd, "comments", comments);
+                    db.AddInParameter(db.cmd, "ListName", listName);
+                    db.AddInParameter(db.cmd, "ListItemID", listItemID);
+                    db.AddInParameter(db.cmd, "Action", action);
+                    db.AddInParameter(db.cmd, "CurrentLogin", CurrentLogin);
+                    db.AddInParameter(db.cmd, "CurrLoginName", CurrentLoginName);
+                    db.AddInParameter(db.cmd, "Comment", comments);
 
-                db.cmd.ExecuteNonQuery();
-                db.CloseConnection(ref conn);
+                    db.cmd.ExecuteNonQuery();
+                    db.CloseConnection(ref conn);
+                }
+
+                else
+                {
+                    db.cmd.CommandText = "[dbo].[usp_NWC_insertHistoryLog]";
+                    db.cmd.CommandType = CommandType.StoredProcedure;
+                    db.cmd.Parameters.Clear();
+
+                    db.AddInParameter(db.cmd, "listName", listName);
+                    db.AddInParameter(db.cmd, "listItemID", listItemID);
+                    db.AddInParameter(db.cmd, "action", action);
+                    db.AddInParameter(db.cmd, "currentLogin", CurrentLogin);
+                    db.AddInParameter(db.cmd, "currentLoginName", CurrentLoginName);
+                    db.AddInParameter(db.cmd, "currentLayer", currentLayer);
+                    db.AddInParameter(db.cmd, "comments", comments);
+
+                    db.cmd.ExecuteNonQuery();
+                    db.CloseConnection(ref conn);
+                }
+
             }
 
-            catch (Exception ex)
+            catch (Exception)
             {
                 db.CloseConnection(ref conn);
-                throw ex;
-            }
-        }
-
-        public void POSubconInsertApprovalLog(string listName, int listItemID, int action, string CurrentLogin, string currentLayer, string comments, string approverRole)
-        {
-            try
-            {
-                db.OpenConnection(ref conn);
-                db.cmd.CommandText = "[dbo].[usp_NWC_POSubcon_InsertHistoryLog]";
-                db.cmd.CommandType = CommandType.StoredProcedure;
-                db.cmd.Parameters.Clear();
-
-                db.AddInParameter(db.cmd, "ListName", listName);
-                db.AddInParameter(db.cmd, "ListItemID", listItemID);
-                db.AddInParameter(db.cmd, "ApprovalCode", action);
-                db.AddInParameter(db.cmd, "CurrLogin", CurrentLogin);
-                db.AddInParameter(db.cmd, "Position", approverRole);
-                db.AddInParameter(db.cmd, "CurrLayer", currentLayer);
-                db.AddInParameter(db.cmd, "Comment", comments);
-
-                db.cmd.ExecuteNonQuery();
-                db.CloseConnection(ref conn);
-            }
-
-            catch (Exception ex)
-            {
-                db.CloseConnection(ref conn);
-                throw ex;
+                throw;
             }
         }
 
@@ -314,30 +344,10 @@ namespace Daikin.BusinessLogics.Common
 
                 return dt;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 db.CloseConnection(ref conn);
-                throw ex;
-            }
-        }
-
-        public void ExecAdditionalSP(int ListItemID, string SPName)
-        {
-            try
-            {
-                db.OpenConnection(ref conn);
-                db.cmd.CommandText = SPName;
-                db.cmd.CommandType = CommandType.StoredProcedure;
-                db.cmd.Parameters.Clear();
-                db.AddInParameter(db.cmd, "ListItemID", ListItemID);
-
-                db.cmd.ExecuteNonQuery();
-                db.CloseConnection(ref conn);
-            }
-            catch (Exception ex)
-            {
-                db.CloseConnection(ref conn);
-                throw ex;
+                throw;
             }
         }
 
@@ -361,10 +371,10 @@ namespace Daikin.BusinessLogics.Common
                 db.cmd.ExecuteNonQuery();
                 db.CloseConnection(ref conn);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 db.CloseConnection(ref conn);
-                throw ex;
+                throw;
             }
         }
 
@@ -389,13 +399,38 @@ namespace Daikin.BusinessLogics.Common
                 db.CloseConnection(ref conn);
                 return Utility.ConvertDataTableToList<OptionModel>(dt);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 db.CloseConnection(ref conn);
-                throw ex;
+                throw;
             }
         }
 
+        public DataTable GetMappingAttributeDetailsNonCom(string ListName, int isMarketing)
+        {
+            try
+            {
+                DataTable dt = new DataTable();
+
+                db.OpenConnection(ref conn);
+                db.cmd.CommandText = "dbo.usp_MasterMappingColumnDetailNonCom_GetByListName";
+                db.cmd.CommandType = CommandType.StoredProcedure;
+                db.cmd.Parameters.Clear();
+                db.AddInParameter(db.cmd, "ListName", ListName);
+                db.AddInParameter(db.cmd, "isMarketing", isMarketing);
+                SqlDataReader reader = db.cmd.ExecuteReader();
+                dt.Load(reader);
+                db.CloseDataReader(reader);
+                db.CloseConnection(ref conn);
+
+                return dt;
+            }
+            catch (Exception)
+            {
+                db.CloseConnection(ref conn);
+                throw;
+            }
+        }
 
         public void AutoCodeBatch(string ListName, int ItemID, int TransID)
         {
@@ -412,10 +447,10 @@ namespace Daikin.BusinessLogics.Common
                 db.cmd.ExecuteNonQuery();
                 db.CloseConnection(ref conn);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 db.CloseConnection(ref conn);
-                throw ex;
+                throw;
             }
         }
         
@@ -438,10 +473,10 @@ namespace Daikin.BusinessLogics.Common
 
                 return Module_Code;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 db.CloseConnection(ref conn);
-                throw ex;
+                throw;
             }
         }
 
@@ -453,11 +488,8 @@ namespace Daikin.BusinessLogics.Common
                 db.OpenConnection(ref conn);
                 db.cmd.CommandText = "usp_Approval_CheckApprovalbyListName";
                 db.cmd.CommandType = CommandType.StoredProcedure;
-
                 db.cmd.Parameters.Clear();
                 db.AddInParameter(db.cmd, "ListName", ListName);
-                //db.AddInParameter(db.cmd, "TransactionId", TransactionID);
-
                 SqlDataReader reader = db.cmd.ExecuteReader();
                 dt.Load(reader);
                 db.CloseDataReader(reader);
@@ -473,9 +505,10 @@ namespace Daikin.BusinessLogics.Common
                 var approvalCheck = Utility.ConvertDataTableToList<CheckApproval>(dt);
                 return approvalCheck;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                throw ex;
+                db.CloseConnection(ref conn);
+                throw;
             }
             finally
             {
@@ -518,9 +551,10 @@ namespace Daikin.BusinessLogics.Common
                 var approvalData = Utility.ConvertDataTableToList<GetApprovalData>(dt);
                 return approvalData;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                throw ex;
+                db.CloseConnection(ref conn);
+                throw;
             }
             finally
             {
@@ -528,40 +562,7 @@ namespace Daikin.BusinessLogics.Common
             }
         }
 
-        public void ApprovalLog(string ModuleCode, int HeaderID, string FormNo, string PICName, string PICUsername, DateTime ActionDate, string PICRole, string ApproverGroup)
-        {
-            try
-            {
-                db.OpenConnection(ref conn);
-
-                db.cmd.CommandText = "usp_Approval_Log";
-                db.cmd.CommandType = CommandType.StoredProcedure;
-
-                db.cmd.Parameters.Clear();
-                db.AddInParameter(db.cmd, "ModuleCode", ModuleCode);
-                db.AddInParameter(db.cmd, "TransactionHeaderID", HeaderID);
-                db.AddInParameter(db.cmd, "FormNo", FormNo);
-                db.AddInParameter(db.cmd, "ApprovalListItemID", 0);
-                db.AddInParameter(db.cmd, "PICName", PICName);
-                db.AddInParameter(db.cmd, "PICUsername", PICUsername);
-                db.AddInParameter(db.cmd, "ActionID", 0);
-                db.AddInParameter(db.cmd, "ActionName", "Submit Revise");
-                db.AddInParameter(db.cmd, "ActionDate", ActionDate);
-                db.AddInParameter(db.cmd, "Comments", "");
-                db.AddInParameter(db.cmd, "CurrentLayer", 0);
-                db.AddInParameter(db.cmd, "PICRole", PICRole);
-                db.AddInParameter(db.cmd, "ApproverGroup", ApproverGroup);
-
-                db.cmd.ExecuteNonQuery();
-                db.CloseConnection(ref conn);
-            }
-            catch (Exception ex)
-            {
-                throw ex;
-            }
-        }
-
-        public List<GeneralHistoryLogModel> GetHistoryLog(string Form_No, string ModuleCode)
+        public List<GeneralHistoryLogModel> GetHistoryLog(string Form_No, string ModuleCode, int Transaction_ID)
         {
 
             var dt = new DataTable();
@@ -574,9 +575,9 @@ namespace Daikin.BusinessLogics.Common
                 db.cmd.Parameters.Clear();
                 db.AddInParameter(db.cmd, "Form_No", Form_No);
                 db.AddInParameter(db.cmd, "Module_Code", ModuleCode);
+                db.AddInParameter(db.cmd, "Transaction_ID", Transaction_ID);
 
                 SqlDataReader reader = db.cmd.ExecuteReader();
-                dt = new DataTable();
                 dt.Load(reader);
                 db.CloseDataReader(reader);
 
@@ -585,11 +586,594 @@ namespace Daikin.BusinessLogics.Common
 
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 db.CloseConnection(ref conn);
+                throw;
+            }
+        }
+
+        public static List<string> GetXMLAttributesValue(string listName, int itemID, string attributeName)
+        {
+            List<string> listValue = new List<string>();
+            SPWeb web = new SPSite(Utility.SpSiteUrl).OpenWeb();
+            SPList list = web.Lists[listName];
+            SPListItem listItem = list.GetItemById(itemID);
+            string xmlDetails = listItem["Details"].ToString();
+            if (!string.IsNullOrEmpty(xmlDetails))
+            {
+                XmlDocument xmlDocument = new XmlDocument();
+                xmlDocument.LoadXml(xmlDetails);
+                XmlNodeList nodes = xmlDocument.SelectNodes($"//{attributeName}");
+                foreach (XmlNode node in nodes)
+                {
+                    if (node != null && node.InnerText != null)
+                    {
+                        string decodedValue = WebUtility.HtmlDecode(node.InnerText);
+                        decodedValue = Regex.Unescape(decodedValue);
+                        decodedValue = decodedValue.Replace("\u0026", "&");
+                        listValue.Add(decodedValue);
+                    }
+                }
+            }
+
+            return listValue;
+        }
+
+        public void SaveDataLog(string Module_Code, int Transaction_ID, string Form_No, string Message)
+        {
+            try
+            {
+                db.OpenConnection(ref conn);
+                db.cmd.CommandText = "SaveDataLog_Insert";
+                db.cmd.CommandType = CommandType.StoredProcedure;
+                db.cmd.Parameters.Clear();
+                db.AddInParameter(db.cmd, "Module_Code", Module_Code);
+                db.AddInParameter(db.cmd, "Transaction_ID", Transaction_ID);
+                db.AddInParameter(db.cmd, "Form_No", Form_No);
+                db.AddInParameter(db.cmd, "Message", Message);
+                db.cmd.ExecuteNonQuery();
+                db.CloseConnection(ref conn);
+            }
+            catch (Exception)
+            {
+                db.CloseConnection(ref conn);
+                throw;
+            }
+        }
+
+        public static string CreateEmailBody(string PO_Number, string Requester_Name)
+        {
+            StringBuilder sb = new StringBuilder();
+            sb.AppendFormat($"Dear {Requester_Name}, <br><br>" 
+                + $"PO Subcon No. <strong>{PO_Number}</strong> is ready to MIGO <br><br>"
+                + "Regards, <br>"
+                + "Administrator");
+            return sb.ToString();
+        }
+
+        public void SendEmail(string Receiver, string Base64pdf, string PO_Number, string Requester_Name)
+        {
+            byte[] pdfBytes = Convert.FromBase64String(Base64pdf);
+            MemoryStream pdfStream = new MemoryStream(pdfBytes);
+            System.Net.Mail.Attachment attachment = new System.Net.Mail.Attachment(pdfStream, $"{PO_Number}.pdf", "application/pdf");
+            MailMessage message = new MailMessage
+            {
+                From = new MailAddress("no-reply@daikin.co.id"),
+                Subject = $"{PO_Number} - Ready For MIGO",
+                Body = CreateEmailBody(PO_Number, Requester_Name),
+                IsBodyHtml = true
+            };
+            message.To.Add(new MailAddress(Receiver));
+            message.Attachments.Add(attachment);
+            using (var smtpClient = new SmtpClient("mail3.daikin.co.id"))
+            {
+                smtpClient.Port = 25;
+                smtpClient.EnableSsl = true;
+                smtpClient.Send(message);
+                pdfStream.Dispose();
+            }
+        }
+
+        public static bool ShowButtonExcel(string CurrLogin)
+        {
+            bool show = false;
+            using (var con = new SqlConnection(Utility.GetSqlConnection()))
+            {
+                con.Open();
+                using (var cmd = new SqlCommand("usp_GetRuleButtonExcel", con))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.AddWithValue("@CurrLogin", CurrLogin);
+                    using (var reader = cmd.ExecuteReader())
+                    {
+                        while(reader.Read())
+                        {
+                            show = reader.GetBoolean(0);
+                        }
+                    }
+                }
+            }
+            return show;
+        }
+
+        public static ListItemModel GetListItemProperties(string ListName, int ItemID)
+        {
+            SPWeb web = SPContext.Current.Web;
+            SPList list = web.Lists[ListName];
+            SPListItem listItem = list.GetItemById(ItemID);
+            return new ListItemModel
+            {
+                formStatus = listItem["Form_x0020_Status"] == null ? "" : listItem["Form_x0020_Status"].ToString(),
+                approvalStatus = listItem["Approval_x0020_Status"] == null ? "" : listItem["Approval_x0020_Status"].ToString(),
+                workflowStatus = listItem["Workflow_x0020_Status"] == null ? "" : listItem["Workflow_x0020_Status"].ToString(),
+                formNo = listItem["Title"].ToString(),
+                transID = (ListName.ToUpper().Contains("QCF") || ListName.Contains("Purchase Request")) ? listItem["Transaction_x0020_ID"].ToString() : "0",
+                vendorName = list.Fields.ContainsField("Vendor_x0020_Name") ? listItem["Vendor_x0020_Name"].ToString() : "",
+                //currentLogin = Utility.GetSPUser(listItem, "Created By").LoginName,
+                //currentLoginName = Utility.GetSPUser(listItem, "Created By").Name,
+                //taskResponderEmail = listItem["Task_x0020_Responder_x0020_Email"] == null ? "" : listItem["Task_x0020_Responder_x0020_Email"].ToString(),
+                //taskResponderName = listItem["Task_x0020_Responder_x0020_Name"] == null ? "" : listItem["Task_x0020_Responder_x0020_Name"].ToString(),
+                //taskResponderLogin = listItem["Task_x0020_Responder_x0020_Login"] == null ? "" : listItem["Task_x0020_Responder_x0020_Login"].ToString(),
+                //submittedBy = listItem["Submitted_x0020_By"] == null ? Utility.GetSPUser(listItem, "Created By").LoginName : listItem["Submitted_x0020_By"].ToString()
+            };
+        }
+
+        public static ListItemModel GetTaskResponder(string ListName, int ItemID)
+        {
+            string responderEmailKey = "";
+            string responderNameKey = "";
+            string responderLoginKey = "";
+            SPListItem listItem = SPContext.Current.Web.Lists[ListName].GetItemById(ItemID);
+            if(ListName.ToUpperInvariant().Contains("AFFILIATE"))
+            {
+                responderEmailKey = "Task_x0020_Responder_x0020_Email";
+                responderNameKey = "Task_x0020_Responder_x0020_Name";
+                responderLoginKey = "Task_x0020_Responder_x0020_Login";
+            }
+            return new ListItemModel
+            {
+                taskResponderEmail = listItem[responderEmailKey].ToString(),
+                taskResponderName = listItem[responderNameKey].ToString(),
+                taskResponderLogin = listItem[responderLoginKey].ToString()
+            };
+        }
+
+        public static ListItemModel GetItemSubmitter(string ListName, int ItemID)
+        {
+            SPWeb web = SPContext.Current.Web;
+            SPListItem listItem = web.Lists[ListName].GetItemById(ItemID);
+            bool specialCondition = ListName.ToUpperInvariant().Contains("QCF") || ListName.ToUpperInvariant().Contains("PO RELEASE");
+            return new ListItemModel
+            {
+                currentLogin = specialCondition ? web.EnsureUser(listItem["Submitted_x0020_By"].ToString()).LoginName : Utility.GetSPUser(listItem, "Created By").LoginName,
+                currentLoginName = specialCondition ? web.EnsureUser(listItem["Submitted_x0020_By"].ToString()).Name : Utility.GetSPUser(listItem, "Created By").Name
+            };
+        }
+
+        public static string QueryInsertHeader(SPListItem Item, DataTable Attributes)
+        {
+            var sb = new StringBuilder();
+            var tableName = Utility.GetStringValue(Attributes.Rows[0], "Table_Header");
+            sb.Append("INSERT INTO ");
+            sb.Append(tableName);
+            sb.Append("(");
+            for(int i = 0; i < Attributes.Rows.Count; i++)
+            {
+                var columnName = Utility.GetStringValue(Attributes.Rows[i], "Database_Column_Name");
+                if(i > 0)
+                {
+                    sb.Append(",");
+                }
+                sb.Append(columnName);
+            }
+            sb.Append(", Approval_Status, PIC_Team)");
+            return sb.ToString();
+        }
+
+        public static string QueryInsertValues(SPListItem Item, DataTable Attributes, string FormStatus)
+        {
+            List<string> values = new List<string>();
+            foreach(DataRow row in Attributes.Rows)
+            {
+                values.Add(Utility.getColumnValue(Utility.GetIntValue(row, "Sharepoint_Column_Type"), row, Item));
+            }
+            if (FormStatus == "Start") values.Add("2");
+            else if (FormStatus == "Draft") values.Add("8");
+            values.Add("'" + Utility.GetSPUser(Item, "Created By").LoginName + "'");
+            return "(" + string.Join(",", values) + ")";
+        }
+
+        public static string QueryUpdateHeader(SPListItem Item, DataTable Attributes, string TransID, string ListName, int Item_ID)
+        {
+            var sb = new StringBuilder();
+            var tableName = Utility.GetStringValue(Attributes.Rows[0], "Table_Header");
+            sb.Append($"UPDATE {tableName} SET ");
+            for(int i = 0; i < Attributes.Rows.Count; i++)
+            {
+                var row = Attributes.Rows[i];
+                int spType = Utility.GetIntValue(row, "Sharepoint_Column_Type");
+                string colName = Utility.GetStringValue(row, "Database_Column_Name");
+                string colValue = Utility.getColumnValue(spType, row, Item);
+                if(i > 0)
+                {
+                    sb.Append(", ");
+                }
+                sb.Append($"{colName} = {colValue}");
+            }
+            bool requireTransID = ListName.ToUpperInvariant().Contains("QCF") || ListName.ToUpperInvariant().Contains("PURCHASE REQUEST");
+            sb.Append($" OUTPUT INSERTED.ID WHERE Item_ID = {Item_ID} AND Is_New = 1");
+            if(requireTransID)
+            {
+                sb.Append($" AND ID = {TransID}");
+            }
+            return sb.ToString();
+        }
+
+        public int SaveUpdateHeader(SPListItem Item, DataTable Attributes, string TransID, string ListName, int Item_ID, string FormStatus, string ApprovalStatus)
+        {
+            string query = "";
+            if((FormStatus == "Start" || FormStatus == "Draft") && string.IsNullOrEmpty(ApprovalStatus))
+            {
+                query = QueryInsertHeader(Item, Attributes) + " OUTPUT INSERTED.ID VALUES " + QueryInsertValues(Item, Attributes, FormStatus);
+            }
+            else
+            {
+                query = QueryUpdateHeader(Item, Attributes, TransID, ListName, Item_ID);
+            }
+            return ExecQueryWithReturnID(query);
+        }
+
+        public static string QuerySaveUpdateHeader(SPListItem Item, DataTable Attributes, string TransID, string ListName, int Item_ID, string FormStatus, string ApprovalStatus)
+        {
+            string query = "";
+            if ((FormStatus == "Start" || FormStatus == "Draft") && string.IsNullOrEmpty(ApprovalStatus))
+            {
+                query = QueryInsertHeader(Item, Attributes) + " OUTPUT INSERTED.ID VALUES " + QueryInsertValues(Item, Attributes, FormStatus);
+            }
+            else
+            {
+                query = QueryUpdateHeader(Item, Attributes, TransID, ListName, Item_ID);
+            }
+            return query;
+        }
+
+        public static DefaultAttrModel GenerateAttribute(int Header_ID, string Code, int Item_ID, string Table_Name, string SPColumnName, string XML_string)
+        {
+            XElement root = XElement.Parse(XML_string);
+            foreach(var item in root.Descendants("Item"))
+            {
+                if (XMLManager.GetValue(item, "ID") == NOT_EXISTS_KEY) XMLManager.AddAttribute(item, "ID", "");
+                if (XMLManager.GetValue(item, HEADER_ID_KEY) == NOT_EXISTS_KEY) XMLManager.AddAttribute(item, HEADER_ID_KEY, Header_ID.ToString());
+                if (string.IsNullOrEmpty(XMLManager.GetValue(item, "ID"))) item.Element("ID").Value = Guid.NewGuid().ToString();
+            }
+            return new DefaultAttrModel
+            {
+                code = Code, item_id = Item_ID, TableName = Table_Name, SPColumnName = SPColumnName, XMLString = root.ToString()
+            };
+        }
+
+        public static DataTable GetDistinctMappings(DataTable dtAttrDetails)
+        {
+            DataView view = new DataView(dtAttrDetails);
+            return view.ToTable(true, "Sharepoint_Column", "Database_Column", "Table_Detail");
+        }
+
+        public static DefaultAttrModel BuildDefaultAttrModel(SPListItem listItem, DataTable distinctValues)
+        {
+            return new DefaultAttrModel
+            {
+                code = listItem["Title"].ToString(),
+                item_id = listItem.ID,
+                TableName = Utility.GetStringValue(distinctValues.Rows[0], "Table_Detail"),
+                SPColumnName = "Details",
+                XMLString = listItem["Details"].ToString()
+            };
+        }
+
+        public static DefaultAttrModel BuildDefaultAttrModel_V2(SPListItem listItem, DataTable distinctValues, string detailsColumn)
+        {
+            return new DefaultAttrModel
+            {
+                code = listItem["Title"].ToString(),
+                item_id = listItem.ID,
+                TableName = Utility.GetStringValue(distinctValues.Rows[0], "Table_Detail"),
+                SPColumnName = detailsColumn,
+                XMLString = listItem[detailsColumn].ToString()
+            };
+        }
+
+        public static DataTable BuildFilteredMappingTable(DataTable dtAttrDetails)
+        {
+            DataTable dtFilter = dtAttrDetails.Clone();
+            if (!dtAttrDetails.AsEnumerable().Any(r => r["Database_Column"].ToString() == "ID"))
+            {
+                dtFilter.Rows.Add("", "ID", "ID");
+            }
+            if (!dtAttrDetails.AsEnumerable().Any(r => r["Database_Column"].ToString() == HEADER_ID_KEY))
+            {
+                dtFilter.Rows.Add("", HEADER_ID_KEY, HEADER_ID_KEY);
+            }
+            foreach (DataRow row in dtAttrDetails.Rows)
+            {
+                dtFilter.ImportRow(row);
+            }               
+            return dtFilter;
+        }
+
+        public static string EnsureXmlHasIds(string xmlString, object headerId)
+        {
+            XElement root = XElement.Parse(xmlString);
+            foreach (var item in root.Descendants("Item"))
+            {
+                if (XMLManager.GetValue(item, "ID") == NOT_EXISTS_KEY)
+                {
+                    XMLManager.AddAttribute(item, "ID", "");
+                }
+                if (XMLManager.GetValue(item, HEADER_ID_KEY) == NOT_EXISTS_KEY)
+                {
+                    XMLManager.AddAttribute(item, HEADER_ID_KEY, headerId.ToString());
+                }
+                if (string.IsNullOrEmpty(XMLManager.GetValue(item, "ID")))
+                {
+                    item.Element("ID").Value = Guid.NewGuid().ToString();
+                }
+            }
+            return root.ToString();
+        }
+
+        public static void DeleteExistingDetailRecords(string tableName, int headerId)
+        {
+            string deleteQuery = $"DELETE {tableName} WHERE Header_ID = @ID";
+            using (var _conn = new SqlConnection(Utility.GetSqlConnection()))
+            {
+                _conn.Open();
+                using (var cmd = new SqlCommand(deleteQuery, _conn))
+                {
+                    cmd.CommandType = CommandType.Text;
+                    cmd.Parameters.Add(new SqlParameter { ParameterName = "ID", Value = headerId, SqlDbType = SqlDbType.Int, Direction = ParameterDirection.Input });
+                    cmd.ExecuteNonQuery();
+                }
+            }                
+        }
+
+        public void ExecuteDetailQueries(List<string> queries)
+        {
+            foreach (string query in queries)
+            {
+                ExecQuery(query);
+            }
+        }
+
+        public void ExecuteQueryDetail(List<string> queries, string ListName, int ItemID)
+        {
+            string sysMessage = "";
+            string compliedQuery = "";
+            for (int i = 0; i < queries.Count; i++)
+            {
+                try
+                {
+                    sysMessage = $"Insert detail row number: {i + 1} - Success";
+                    ExecQuery(queries[i]);
+                }
+                catch (Exception ex)
+                {
+                    sysMessage = $"Insert detail row number: {i + 1} - failed | {ex.GetType().Name} : {ex.Message}";
+                    compliedQuery = queries[i];
+                }
+                InsertLog(new LogModel
+                {
+                    EventName = $"Insert Detail | Row number: {i + 1}",
+                    CompiledQuery = compliedQuery,
+                    ListName = ListName,
+                    ListItemId = ItemID,
+                    SysMessage = sysMessage
+                });
+            }
+        }
+
+        public static List<string> GenerateQueryDetails(DataTable AttributeDetails, SPListItem ListItem, ListItemModel ItemProperties, string ListName, int ItemID, int HeaderID, bool DeleteExisting, string SPListDetailColumn)
+        {
+            DataTable distinctValues = GetDistinctMappings(AttributeDetails);
+            DefaultAttrModel attr = BuildDefaultAttrModel_V2(ListItem, distinctValues, SPListDetailColumn);
+            DataTable dtAttrDetailsFilter = BuildFilteredMappingTable(AttributeDetails);
+            attr.XMLString = EnsureXmlHasIds(attr.XMLString, HeaderID);
+            List<string> listQueryDetails = XMLManager.ConvertDataTableToSQL(dtAttrDetailsFilter, attr, ItemProperties.vendorName);
+            if (DeleteExisting)
+            {
+                DeleteExistingDetailRecords(attr.TableName, HeaderID);
+            }
+            return listQueryDetails;
+        }
+
+        public void FirstSubmitAction(string ListName, int ItemID, int HeaderID, SPListItem ListItem, string CurrentLogin, string CurrentLoginName)
+        {
+            AutoCodeBatch(ListName, ItemID, HeaderID);
+            string comment = ListName.ToUpper().Contains("PURCHASE REQUEST") ? ListItem["Purpose"].ToString() : "";
+            InsertApprovalLog(ListName, ItemID, 1, CurrentLogin, CurrentLoginName, "0", comment);
+        }
+
+        public string GetManagerDistinguishedName(string userEmail)
+        {
+            var ldapPath = "LDAP://DC=daikin,DC=co,DC=id";
+            var domainUser = "DAIKIN\\nintex2021";
+            var password = "Mq151k.$rqUd";
+
+            using (var entry = new DirectoryEntry(ldapPath, domainUser, password, AuthenticationTypes.Secure))
+            {
+                using (var searcher = new DirectorySearcher(entry))
+                {
+                    searcher.Filter = $"(&(objectCategory=person)(objectClass=user)(mail={userEmail}))";
+                    searcher.SearchScope = SearchScope.Subtree;
+                    SearchResult sr = searcher.FindOne();
+                    if (sr == null) return null;
+                    return sr.Properties["manager"][0].ToString();
+                }
+            }
+        }
+
+        public Dictionary<string, object> GetManagerData(string distinguishedName)
+        {
+            var result = new Dictionary<string, object>();
+            var ldapPath = "LDAP://DC=daikin,DC=co,DC=id";
+            var domainUser = "DAIKIN\\nintex2021";
+            var password = "Mq151k.$rqUd";
+
+            using (var entry = new DirectoryEntry(ldapPath, domainUser, password, AuthenticationTypes.Secure))
+            {
+                using (var searcher = new DirectorySearcher(entry))
+                {
+                    searcher.Filter = $"(&(objectCategory=person)(objectClass=user)(distinguishedname={distinguishedName}))";
+                    searcher.SearchScope = SearchScope.Subtree;
+                    SearchResult sr = searcher.FindOne();
+                    if (sr == null) return null;
+                    result["Manager Email"] = sr.Properties["mail"][0];
+                    result["Manager Name"] = sr.Properties["displayname"][0];
+                }
+            }
+            return result;
+        }
+
+        public List<string> GetAllADGroups()
+        {
+            List<string> groups = new List<string>();
+            var ldapPath = "LDAP://DC=daikin,DC=co,DC=id";
+            var domainUser = "DAIKIN\\nintex2021";
+            var password = "Mq151k.$rqUd";
+            try
+            {
+                using (DirectoryEntry entry = new DirectoryEntry(ldapPath, domainUser, password, AuthenticationTypes.Secure))
+                {
+                    using (DirectorySearcher searcher = new DirectorySearcher(entry))
+                    {
+                        searcher.Filter = "(&(objectClass=group))";
+                        searcher.PageSize = 100;
+
+                        using (SearchResultCollection results = searcher.FindAll())
+                        {
+                            foreach (SearchResult result in results)
+                            {
+                                string groupName = result.Properties["name"][0]?.ToString();
+                                if (!string.IsNullOrEmpty(groupName))
+                                {
+                                    groups.Add(groupName);
+                                }
+                            }
+                        }
+                    }
+                }
+                return groups;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error retrieving groups: {ex.Message}");
                 throw ex;
             }
         }
+       
+
+        public List<string> GetUserGroups(string userAccount)
+        {
+            var domainUser = ConfigurationManager.AppSettings["NetworkUser"];
+            var password = ConfigurationManager.AppSettings["NetworkPass"];
+            List<string> userGroups = new List<string>();
+
+            using (DirectoryEntry entry = new DirectoryEntry(LDAP, domainUser, password, AuthenticationTypes.Secure))
+            {
+                using (DirectorySearcher searcher = new DirectorySearcher(entry))
+                {
+                    searcher.Filter = $"(&(objectClass=user)(sAMAccountName={userAccount}))";
+                    searcher.PropertiesToLoad.Add("memberOf");
+
+                    SearchResult result = searcher.FindOne();
+
+                    if (result != null && result.Properties["memberOf"].Count > 0)
+                    {
+                        foreach (object memberOf in result.Properties["memberOf"])
+                        {
+                            string groupDN = memberOf.ToString();
+                            string groupName = ExtractGroupNameFromDN(groupDN);
+                            userGroups.Add(groupName);
+                        }
+                    }
+                }
+            }
+
+            return userGroups;
+        }
+
+        public async Task<List<string>> GetUserMockGroups(string userAccount)
+        {
+            List<string> groups = new List<string>();
+            using (SqlConnection _conn = new SqlConnection(Utility.GetSqlConnection()))
+            {
+                await _conn.OpenAsync();
+                string query = "SELECT * FROM GroupMock WHERE UserAccount = @account";
+                using (SqlCommand cmd = new SqlCommand(query, _conn))
+                {
+                    cmd.CommandType = CommandType.Text;
+                    cmd.Parameters.Add(db.AddInParameter("account", userAccount));
+                    using (SqlDataReader r = await cmd.ExecuteReaderAsync())
+                    {
+                        while(await r.ReadAsync())
+                        {
+                            groups.Add(r.GetString(r.GetOrdinal("GroupName")));
+                        }
+                    }
+                }
+            }
+            return groups;
+        }
+
+        private string ExtractGroupNameFromDN(string dn)
+        {
+            try
+            {
+                var cnPart = dn.Split(',').FirstOrDefault();
+                if (cnPart != null && cnPart.StartsWith("CN="))
+                {
+                    return cnPart.Substring(3);
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error extracting group name from DN: {ex.Message}");
+            }
+
+            return string.Empty;
+        }
+
+        public async Task<List<string>> GetUserAccessGroup(string userAccount)
+        {
+            List<string> AccessGroups = new List<string>();
+            List<string> ADGroups = await GetUserMockGroups(userAccount);
+            DataTable t = new DataTable();
+            t.Columns.Add("GroupName", typeof(string));
+            foreach (string group in ADGroups)
+            {
+                t.Rows.Add(group);
+            }
+            using (SqlConnection _conn = new SqlConnection(Utility.GetSqlConnection()))
+            {
+                await _conn.OpenAsync();
+                using (SqlCommand cmd = new SqlCommand("usp_GetUserAccessGroups", _conn))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    SqlParameter p = cmd.Parameters.AddWithValue("@ADGroups", t);
+                    p.SqlDbType = SqlDbType.Structured;
+                    p.TypeName = "GroupNameType";
+                    using (var _r = await cmd.ExecuteReaderAsync())
+                    {
+                        while (await _r.ReadAsync())
+                        {
+                            AccessGroups.Add(_r.GetString(0));
+                        }
+                    }
+                }
+            }
+            return AccessGroups;
+        }
+
+
     }
 }

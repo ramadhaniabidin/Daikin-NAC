@@ -24,6 +24,16 @@ namespace Daikin.BusinessLogics.Common.Model
         public bool RequireApproval { get; set; }
     }
 
+    public class NACLogModel
+    {
+        public string Module_Code { get; set; }
+        public int Item_ID { get; set; }
+        public int Transaction_ID { get; set; }
+        public string Instance_ID { get; set; }
+        public string Sys_Message { get; set; }
+        public int Trigger_Status { get; set; }
+    }
+
     public class GetApprovalData
     {
         public string ModuleCode { get; set; }
@@ -64,6 +74,7 @@ namespace Daikin.BusinessLogics.Common.Model
         public int Col6 { get; set; }
         public int Col7 { get; set; }
         public int Col8 { get; set; }
+        public int Col9 { get; set; }
         public int Revise { get; set; }
         public string ProcDept { get; set; }
     }

@@ -70,6 +70,9 @@ namespace Daikin.BusinessLogics.Apps.Commercials.Model
         public string Approval_Date { get; set; }
         public string Subcon_Category_Name { get; set; }
         public string Posting_Date { get; set; }
+        public string PO_Number_Sales_Force { get; set; }
+        public string Is_New { get; set; }
+        public string Form_Url { get; set; }
     }
 
     public class VendorSubconModel

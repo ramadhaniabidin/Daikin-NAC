@@ -1,4 +1,4 @@
-﻿var app = angular.module('app', []);
+﻿const app = angular.module('app', []);
 app.directive('button', function () {
     return {
         restrict: 'E',
@@ -16,16 +16,21 @@ app.directive("datepicker", function () {
         restrict: "A",
         require: "ngModel",
         link: function (scope, elem, attrs, ngModelCtrl) {
-            var updateModel = function (dateText) {
+            const updateModel = function (dateText) {
                 scope.$apply(function () {
                     ngModelCtrl.$setViewValue(dateText);
                 });
             };
-            var options = {
-                dateFormat: "d M yy",
+            const options = {
+                showButtonPanel: true,
+                changeMonth: true,
+                changeYear: true,
+                dateFormat: "d-M-yy",
+                showOtherMonths: true,
+                selectOtherMonths: true,
                 onSelect: function (dateText) {
                     updateModel(dateText);
-                }
+                },
             };
             elem.datepicker(options);
         }
@@ -51,9 +56,9 @@ app.directive('loading', ['$http', function ($http) {
 
 }]);
 app.filter("FormatDate", function () {
-    var re = /\/Date\(([0-9]*)\)\//;
+    const re = /\/Date\(([0-9]*)\)\//;
     return function (x) {
-        var m = x.match(re);
+        const m = x.match(re);
         if (m) return new Date(parseInt(m[1]));
         else return null;
     };
@@ -61,7 +66,7 @@ app.filter("FormatDate", function () {
 
 app.service("svc", function ($http) {
     this.svc_GetOptions2 = function (Table, Code, Name, Extra) {
-        var param = {
+        const param = {
             Table: Table,
             Code: Code,
             Name: Name,
@@ -69,7 +74,7 @@ app.service("svc", function ($http) {
             FilterValue: '',
             Extra: Extra
         };
-        var response = $http({
+        const response = $http({
             method: "post",
             url: "/_layouts/15/Daikin.Application/WebServices/ClaimReimbursement.asmx/GetOptions",
             data: JSON.stringify(param),
@@ -79,11 +84,11 @@ app.service("svc", function ($http) {
     }
 
     this.svc_UpdateDocReceived = function (List_Name, ItemIDs) {
-        var param = {
+        const param = {
             List_Name: List_Name,
             ItemIDs: ItemIDs,
         };
-        var response = $http({
+        const response = $http({
             method: "post",
             url: "/_layouts/15/Daikin.Application/WebServices/ClaimReimbursement.asmx/UpdateDocumentReceived",
             data: JSON.stringify(param),
@@ -93,11 +98,25 @@ app.service("svc", function ($http) {
 
     }
 
+    this.svc_GetCurrentLogin = function () {
+        const param = {
+            WithPattern: true
+        };
+        const response = $http({
+            method: "post",
+            url: "/_layouts/15/Daikin.Application/WebServices/NonCommercials.asmx/GetCurrentLogin",
+            data: JSON.stringify(param),
+            dataType: "json"
+        });
+
+        return response;
+    };
+
     this.svc_GetOptions = function () {
-        var param = {
+        const param = {
             ListName: 'Claim Reimbursement'
         };
-        var response = $http({
+        const response = $http({
             method: "post",
             url: "/_layouts/15/Daikin.Application/WebServices/ClaimReimbursement.asmx/ModuleOptions",
             data: JSON.stringify(param),
@@ -107,7 +126,7 @@ app.service("svc", function ($http) {
     }
 
     this.svc_GetPendingApprovalRole = function () {
-        var response = $http({
+        const response = $http({
             method: "post",
             url: "/_layouts/15/Daikin.Application/WebServices/ClaimReimbursement.asmx/GetPendingApprovalRole",
             data: {},
@@ -117,13 +136,12 @@ app.service("svc", function ($http) {
     }
 
     this.svc_ListData = function (model) {
-
-        var param = {
+        const param = {
             model: model
-        }        
+        };
 
-         console.log('param svc_ListData',param);
-        var response = $http({
+        console.log('param svc_ListData',param);
+        const response = $http({
             method: "post",
             url: "/_layouts/15/Daikin.Application/WebServices/ClaimReimbursement.asmx/ListData",
             data: JSON.stringify(param),
@@ -134,14 +152,12 @@ app.service("svc", function ($http) {
 
     this.svc_ListLog = function (Trans_ID, Module_Code) {
 
-        var param = {
+        const param = {
             Form_No: Trans_ID,
             Module_Code: Module_Code,
-        }
+        };
 
-        // console.log(param);
-
-        var response = $http({
+        const response = $http({
             method: "post",
             url: "/_layouts/15/Daikin.Application/WebServices/ClaimReimbursement.asmx/GetHistoryLog",
             data: JSON.stringify(param),
@@ -151,12 +167,8 @@ app.service("svc", function ($http) {
     }
 
     this.svc_ListLogByTransID = function (Transaction_ID, Module_Code) {
-
-        var param = { Transaction_ID, Module_Code }
-
-        // console.log(param);
-
-        var response = $http({
+        const param = { Transaction_ID, Module_Code };
+        const response = $http({
             method: "post",
             url: "/_layouts/15/Daikin.Application/WebServices/ClaimReimbursement.asmx/GetHistoryLogByTransactionID",
             data: JSON.stringify(param),
@@ -165,6 +177,15 @@ app.service("svc", function ($http) {
         return response;
     }
 
+    this.svc_GetRuleExcelButton = function () {
+        const response = $http({
+            method: "post",
+            url: "/_layouts/15/Daikin.Application/WebServices/ClaimReimbursement.asmx/GetRuleButtonExcel",
+            data: {},
+            dataType: "json"
+        });
+        return response;
+    };
 });
 
 app.controller('ctrl', function ($scope, svc) {
@@ -174,8 +195,10 @@ app.controller('ctrl', function ($scope, svc) {
     $scope.Branch = {};
     $scope.PendingApprovalRole = {};
     $scope.ddlPendingApprovalRole = [];
+    $scope.RequestorDepartment = "";
+    $scope.ShowExcelButton = false;
 
-    var modal = document.getElementById("appModal");
+    const modal = document.getElementById("appModal");
     window.onclick = function (event) {
         if (event.target == modal) {
             $scope.showModal = 'none';
@@ -186,22 +209,31 @@ app.controller('ctrl', function ($scope, svc) {
         if (x == null)
             return x;
 
-        var re = /\/Date\(([0-9]*)\)\//;
-        var m = x.match(re);
+        const re = /\/Date\(([0-9]*)\)\//;
+        const m = x.match(re);
         if (m)
             return new Date(parseInt(m[1]));
         else
             return null;
     }
 
+    $scope.Modules = {
+        'M001': {ListName: 'Business Relation', RDLC: 'EntertainmentReport', ReportName: 'BusinessRelationReport'},
+        'M002': {ListName: 'Travel Expense', RDLC: 'TravelExpenseReport', ReportName: 'TravelExpenseReport'},
+        'M003': {ListName: 'Unloading Fee', RDLC: 'UnloadingFeeReport', ReportName: 'UnloadingFeeReport'},
+        'M004': {ListName: 'Modern Channel', RDLC: 'ModernChannelReport', ReportName: 'ModernChannelReport'},
+        'M012': {ListName: 'General Rebate', RDLC: 'GeneralRebateReport', ReportName: 'GeneralRebateReport'},
+        'M013': {ListName: 'Revise Rebate', RDLC: 'ReviseRebateReport', ReportName: 'ReviseRebateReport'},
+        'M021': {ListName: 'Claim Rebate', RDLC: 'ClaimRebateReport', ReportName: 'ClaimRebateReport'}
+    };
 
     $scope.Received = function () {
         try {
-            var confirmDialog = confirm('Confirm received ?');
+            const confirmDialog = confirm('Confirm received ?');
             if (confirmDialog) {
-                var proc = svc.svc_UpdateDocReceived('Claim Reimbursement', $scope.selected);
+                const proc = svc.svc_UpdateDocReceived('Claim Reimbursement', $scope.selected);
                 proc.then(function (response) {
-                    var data = JSON.parse(response.data.d);
+                    const data = JSON.parse(response.data.d);
                     if (data.ProcessSuccess) {
                         alert('Physical Document has been confirmed successfully!');
                     } else {
@@ -220,9 +252,9 @@ app.controller('ctrl', function ($scope, svc) {
     $scope.selected = [];
 
     function getParameterByName(name) {
-        var url = window.location.href;
+        const url = window.location.href;
         name = name.replace(/[\[\]]/g, '\\$&');
-        var regex = new RegExp('[?&]' + name + '(=([^&#]*)|&|#|$)'),
+        const regex = new RegExp('[?&]' + name + '(=([^&#]*)|&|#|$)'),
             results = regex.exec(url);
         if (!results) return null;
         if (!results[2]) return '';
@@ -234,10 +266,10 @@ app.controller('ctrl', function ($scope, svc) {
     };
 
     $scope.selectAll = function ($event) {
-        var checkbox = $event.target;
-        var action = (checkbox.checked ? 'add' : 'remove');
-        for (var i = 0; i < $scope.Items.length; i++) {
-            var entity = $scope.Items[i];
+        const checkbox = $event.target;
+        const action = (checkbox.checked ? 'add' : 'remove');
+        for (let i = 0; i < $scope.Items.length; i++) {
+            const entity = $scope.Items[i];
             if (entity.Current_Index_Approver == 2) {
                 console.log('entity:', entity);
                 updateSelected(action, entity.Item_ID);
@@ -252,7 +284,7 @@ app.controller('ctrl', function ($scope, svc) {
         return $scope.selected.length === $scope.Items.length;
     };
 
-    var updateSelected = function (action, id) {
+    const updateSelected = function (action, id) {
         if (action === 'add' && $scope.selected.indexOf(id) === -1) {
             $scope.selected.push(id);
             console.log(id, 'selected push id');
@@ -263,8 +295,8 @@ app.controller('ctrl', function ($scope, svc) {
     };
 
     $scope.updateSelection = function ($event, id) {
-        var checkbox = $event.target;
-        var action = (checkbox.checked ? 'add' : 'remove');
+        const checkbox = $event.target;
+        const action = (checkbox.checked ? 'add' : 'remove');
         updateSelected(action, id);
     };
 
@@ -274,12 +306,12 @@ app.controller('ctrl', function ($scope, svc) {
     }
     $scope.ApproverLog = function (obj) {
         $scope.showModal = 'block';
-        var proc = "";
+        let proc = "";
         console.log(obj.ID, 'obj ID');
         proc = svc.svc_ListLogByTransID(obj.ID, $scope.Module.Code);
 
         proc.then(function (response) {
-            var data = JSON.parse(response.data.d);
+            const data = JSON.parse(response.data.d);
 
             if (data.ProcessSuccess) {
                 console.log(data);
@@ -305,40 +337,34 @@ app.controller('ctrl', function ($scope, svc) {
     $scope.Module = {};
     $scope.ddlModule = [];
     $scope.GetModuleOptions = function (x) {
-        var proc = svc.svc_GetOptions();
+        const proc = svc.svc_GetOptions();
         proc.then(function (response) {
-            var data = JSON.parse(response.data.d);
+            const data = JSON.parse(response.data.d);
             console.log(data);
             if (data.ProcessSuccess) {
                 $scope.ddlModule = [...$scope.ddlModule, ...data.Items];
-                //$scope.Module = $scope.ddlModule[0];
-                var module_code = GetQueryString()['module'];
-
+                const module_code = GetQueryString()['module'];
                 $scope.ddlBranch = data.listBranch;
-                console.log('GetModuleOptions - Branch: ', data.Branch);
-                var br = data.Branch;
+                // let br = data.Branch;
 
-                if (data.Branch == undefined) {
-                    br = '';
-                } else if (data.Branch == '') {
-                    br = '';
-                }
+                // if (data.Branch == undefined) {
+                //     br = '';
+                // } else if (data.Branch == '') {
+                //     br = '';
+                // }
 
-                if (br == '') {
-                    $scope.Branch = data.listBranch[0];
-                } else {
-                    $scope.Branch = data.listBranch.find(o => o.Name == data.Branch);
-                }
-                console.log($scope.Branch, '$scope.Branch');
+                // if (br == '') {
+                //     $scope.Branch = data.listBranch[0];
+                // } else {
+                //     $scope.Branch = data.listBranch.find(o => o.Name == data.Branch);
+                // }
 
+                $scope.Branch = data.Branch ? data.listBranch.find(o => o.Name === data.Branch) : data.listBranch[0];
                 if (module_code == undefined) {
                     $scope.Module = $scope.ddlModule[0];
                 } else {
                     $scope.Module = $scope.ddlModule.find(o => o.Code == module_code);
                 }
-
-                //if (!!x)
-                //x();
             }
         }, function (data, status) {
             console.log(data.statusText + ' - ' + data.data.Message);
@@ -351,9 +377,9 @@ app.controller('ctrl', function ($scope, svc) {
             $scope.MasterRoleApproverCR = [];
         }
 
-        var proc = svc.svc_GetPendingApprovalRole();
+        const proc = svc.svc_GetPendingApprovalRole();
         proc.then(function (response) {
-            var data = JSON.parse(response.data.d);
+            const data = JSON.parse(response.data.d);
             console.log(data);
             if (data.ProcessSuccess) {
                 $scope.ddlPendingApprovalRole = data.MasterRoleApproverCR;
@@ -366,7 +392,6 @@ app.controller('ctrl', function ($scope, svc) {
     }
 
     $scope.ddlFilterBy = [
-        //{ Code: "", Name: "Please Select" },
         { Code: 'Created_Date', Name: 'Created Date' },
         { Code: 'Approval_Date', Name: 'Approval Date' },
         { Code: 'MIRO_Date', Name: 'MIRO Date' },
@@ -377,7 +402,6 @@ app.controller('ctrl', function ($scope, svc) {
     $scope.FilterBy = $scope.ddlFilterBy[0];
 
     $scope.ddlPaymentStatus = [
-        //{ Code: "", Name: "Please Select" },
         { Code: '', Name: 'All' },
         { Code: '1', Name: 'Paid' },
         { Code: '0', Name: 'Unpaid' },
@@ -386,7 +410,6 @@ app.controller('ctrl', function ($scope, svc) {
     $scope.PaymentStatus = $scope.ddlPaymentStatus[0];
 
     $scope.ddlPostingStatus = [
-        //{ Code: "", Name: "Please Select" },
         { Code: '', Name: 'All' },
         { Code: '1', Name: 'Submitted' },
         { Code: '4', Name: 'Pending Approval' },
@@ -403,6 +426,7 @@ app.controller('ctrl', function ($scope, svc) {
     $scope.ddlSearchBy = [
         { Code: 'Form_No', Name: 'Nintex No' },
         { Code: 'Requester_Name', Name: 'Requester' },
+        { Code: 'Department', Name: 'Department' },
     ];
 
     $scope.SearchBy = $scope.ddlSearchBy[0];
@@ -414,11 +438,65 @@ app.controller('ctrl', function ($scope, svc) {
     };
 
     $scope.CreateNewForm = function () {
-        if ($scope.Module.Code == 'M001')
-            location.href = 'Memo.aspx?module=' + $scope.Module.Code;
-        else 
-            location.href = $scope.Module.Module_Url;
-    }
+        //if ($scope.Module.Code == 'M001')
+        //    location.href = 'Memo.aspx?module=' + $scope.Module.Code;
+        //else 
+        //    location.href = $scope.Module.Module_Url;
+        const url = $scope.Module.Code === 'M001' ? 'Memo.aspx?module=' + $scope.Module.Code : $scope.Module.Module_Url;
+        window.open(url, '_blank');
+    };
+
+    $scope.GenerateExcelParam = function(currLogin){
+        const Branch = ($scope.Branch.Name === undefined || $scope.Branch.Name === 'All') ? '' : $scope.Branch.Name;
+        const param = {
+            TableName: $scope.Module.Table_Name,
+            FilterBy: $scope.FilterBy.Code,
+            StartDate: $scope.Date.Start,
+            EndDate: $scope.Date.End,
+            PageIndex: 1,
+            PageSize: 1000,
+            SearchBy: $scope.SearchBy.Code,
+            Keywords: $scope.Keywords,
+            PaymentStatus: $scope.PaymentStatus.Code,
+            PostingStatus: $scope.PostingStatus.Code,
+            BranchName: Branch,
+            ListName: $scope.Modules[$scope.Module.Code]["ListName"],
+            PendingApproverRole: '',
+            CurrentLogin: (currLogin === undefined || currLogin === null) ? '' : currLogin
+        };
+        const entriesString = Object.entries(param)
+          .map(([key, value]) => `${key}=${value}`)
+          .join('&');
+        return entriesString;
+    };
+
+    $scope.ExportListToExcel = function () {
+        const rdlc = $scope.Modules[$scope.Module.Code]["RDLC"];
+        const reportName = $scope.Modules[$scope.Module.Code]["ReportName"]
+        const dataSet = 'UNDataset';        
+        const prom = svc.svc_GetCurrentLogin();
+        prom.then(function (response) {
+            const data = JSON.parse(response.data.d);
+            if (data.Success) {
+                const currLogin = data.CurreLogin;
+                const entriesString = $scope.GenerateExcelParam(currLogin);                
+                const url = "https://sp3.daikin.co.id:8443/_layouts/15/daikin.webapps/Report_SPDEV.aspx"
+                    + "?SP=usp_ClaimReimbursement_ListData"
+                    +"&RDLC=" + rdlc
+                    +"&DataSet=" + dataSet
+                    +"&export=EXCELOPENXML"
+                    +"&download=true&ReportName=" + reportName + "&" + entriesString;
+                console.log(url);
+                location.href = url;
+            } else {
+                console.log(data);
+            }
+        }).catch(function (err) {
+
+        });
+
+
+    };
 
     /* Pagination */
     $scope.ItemIDs = [];
@@ -427,23 +505,22 @@ app.controller('ctrl', function ($scope, svc) {
     $scope.Keywords = '';
     $scope.GrandTotal = 0;
     $scope.ListData = function (PageIndex) {
-        var TableName = $scope.Module.Table_Name;
-        var isReviseRebate = $scope.Module.Name == 'Revise Rebate' ? true : false
-        var FilterBy = $scope.FilterBy.Code;
-        var listName = $scope.Module.List_Name
-        var StartDate = $scope.Date.Start;
-        var EndDate = $scope.Date.End;
-        var Branch = $scope.Branch == undefined ? '' : $scope.Branch.Name;
+        let TableName = $scope.Module.Table_Name;
+        let isReviseRebate = $scope.Module.Name == 'Revise Rebate' ? true : false
+        let FilterBy = $scope.FilterBy.Code;
+        let listName = $scope.Module.List_Name
+        let StartDate = $scope.Date.Start;
+        let EndDate = $scope.Date.End;
+        let Branch = $scope.Branch == undefined ? '' : $scope.Branch.Name;
+        let RequestorDepartment = $scope.RequestorDepartment == undefined ? '' : $scope.RequestorDepartment;
         if (Branch == 'All') {
             Branch = '';
         }
         console.log(isReviseRebate, $scope.Module)
 
-        var param = {
+        let param = {
             TableName: TableName,
             FilterBy: FilterBy,
-            //StartDate: StartDate.toISOString().split('T')[0],
-            //EndDate: EndDate.toISOString().split('T')[0],
             StartDate: StartDate,
             EndDate: EndDate,
             PageIndex: PageIndex,
@@ -454,24 +531,23 @@ app.controller('ctrl', function ($scope, svc) {
             BranchName: Branch,
             ListName: listName,
             PendingApproverRole: $scope.PendingApprovalRole.Code,
-            //CurrentLogin: 'daikin\\urohman',
         }; 
          
 
         if (TableName != undefined) {
-
-            var proc = svc.svc_ListData(param);
+            $scope.Items = [];
+            let proc = svc.svc_ListData(param);
             proc.then(function (response) {
-                var data = JSON.parse(response.data.d);
+                let data = JSON.parse(response.data.d);
                 console.log(data);
                 if (data.ProcessSuccess) {
                     $scope.GrandTotal = data.GrandTotal;
                     $scope.Total = 0;
                     $scope.Items = data.Items;
 
-                    for (x in $scope.Items) {
+                    for (let x in $scope.Items) {
                         $scope.Total += $scope.Items[x].Grand_Total;
-                        for (y in $scope.Items[x]) {
+                        for (let y in $scope.Items[x]) {
                             if (y.endsWith('Date')) {
                                 $scope.Items[x][y] = $scope.ConvertJSONDate($scope.Items[x][y]);
                             }
@@ -495,8 +571,24 @@ app.controller('ctrl', function ($scope, svc) {
         $scope.ListData(1);
     }
 
-    $scope.GetModuleOptions($scope.ListData(1));
     /*End Of Pagination*/
+
+    $scope.GetRuleExcelButton = function () {
+        const prom = svc.svc_GetRuleExcelButton();
+        prom.then(function (response) {
+            const data = JSON.parse(response.data.d);
+            if (data.Success) {
+                $scope.ShowExcelButton = data.Show;
+            } else {
+                console.log(data);
+            }
+        }).catch(function (err) {
+            console.log(err);
+        });
+    };
+
+    $scope.GetModuleOptions($scope.ListData(1));
+    $scope.GetRuleExcelButton();
 
     console.log($scope.FilterBy, 'Filter By');
     $("body").on("click", ".Pager .page", function () {
@@ -508,11 +600,5 @@ app.controller('ctrl', function ($scope, svc) {
             $scope.Search();
         }
     };
-
-
-    //setTimeout(function(){ 
-    //    $scope.Search();
-    //}, 3000);
-
 
 });

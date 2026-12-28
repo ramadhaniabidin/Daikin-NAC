@@ -22,11 +22,16 @@ app.directive("datepicker", function () {
                     ngModelCtrl.$setViewValue(dateText);
                 });
             };
-            var options = {
-                dateFormat: "d M yy",
+            const options = {
+                showButtonPanel: true,
+                changeMonth: true,
+                changeYear: true,
+                dateFormat: "d-M-yy",
+                showOtherMonths: true,
+                selectOtherMonths: true,
                 onSelect: function (dateText) {
                     updateModel(dateText);
-                }
+                },
             };
             elem.datepicker(options);
         }
@@ -218,6 +223,7 @@ app.controller('ctrl', function ($scope, svc) {
                 { Name: 'Receiver Document' },
                 { Name: 'Verifier Document' },
                 { Name: 'Finance Verifier 2' },
+                { Name: 'Pending SAP Post' }
             ]
         } else {
             if ($scope.Module.Code == 'M014') {
@@ -247,7 +253,8 @@ app.controller('ctrl', function ($scope, svc) {
                     { Name: 'Receiver Document' },
                     { Name: 'Verifier Document' },
                     { Name: 'Finance Verifier 2' },
-                    { Name: 'Tax Verification' }
+                    { Name: 'Tax Verification' },
+                    { Name: 'Pending SAP Post' }
                 ]
             } else if ($scope.Module.Code == 'M019') {
                 $scope.tableHead = [
@@ -258,7 +265,8 @@ app.controller('ctrl', function ($scope, svc) {
                     { Name: 'Manager Service Operation' },
                     { Name: 'Assistant GM Service / Svc. Planning Manager' },
                     { Name: 'Finance Verifier - Subcon 2' },
-                    { Name: 'Finance Receiver - Subcon' }
+                    { Name: 'Admin Receiver - Subcon' },
+                    { Name: 'Waiting For MIRO' }
                 ]
             } else if ($scope.Module.Code == 'M010') {
                 $scope.tableHead = [
@@ -267,7 +275,8 @@ app.controller('ctrl', function ($scope, svc) {
                     { Name: 'Receiver Document' },
                     { Name: 'Verifier Document' },
                     { Name: 'Verifier Document 2' },
-                    { Name: 'Tax Verification' }
+                    { Name: 'Tax Verification' },
+                    { Name: 'Pending SAP Post' }
                 ]
             } else if ($scope.Module.Code == 'M011') {
                 $scope.tableHead = [
@@ -276,7 +285,8 @@ app.controller('ctrl', function ($scope, svc) {
                     { Name: 'Receiver Document' },
                     { Name: 'Finance Verification' },
                     { Name: 'Finance Verification 2' },
-                    { Name: 'Tax Verification' }
+                    { Name: 'Tax Verification' },
+                    { Name: 'Pending SAP Post' }
                 ]
             } else if ($scope.Module.Code == 'M020') {
                 $scope.tableHead = [
@@ -291,7 +301,8 @@ app.controller('ctrl', function ($scope, svc) {
                     { Name: 'Receiver Document' },
                     { Name: 'Finance Verification' },
                     { Name: 'Finance Senior Manager' },
-                    { Name: 'Payment Confirmation' }
+                    { Name: 'Payment Confirmation' },
+                    { Name: 'Waiting For MIRO' }
                 ]
             }
         }

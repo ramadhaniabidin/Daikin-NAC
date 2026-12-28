@@ -22,4 +22,10 @@ namespace Daikin.BusinessLogics.Common.Model
         public string Attachment_Selfie { get; set; }
         public int No { get; set; }
     }
+    public class ReportModel
+    {
+        public string Report_Name { get; set; }
+        public string Report_ID { get; set; }
+        public string Extension { get; set; }
+    }
 }

@@ -46,7 +46,7 @@ namespace Daikin.Application.Layouts.WebServices {
             string CurrentLogin = oWeb.CurrentUser.Name;
                 string CurrentUsername = oWeb.CurrentUser.LoginName;
                 int RecordCount = 0;
-            var data = pta.GetPendingTaskList(SiteUrl, oWeb, CurrentLogin, CurrentUsername, model, out RecordCount);
+            var data = pta.GetPendingTaskList(SiteUrl, oWeb, CurrentLogin, CurrentUsername, oWeb.CurrentUser.Email, model, out RecordCount);
 
             var result = new
             {

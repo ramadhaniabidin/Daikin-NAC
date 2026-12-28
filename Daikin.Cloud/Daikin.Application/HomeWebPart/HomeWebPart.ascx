@@ -8,7 +8,9 @@
 <%@ Control Language="C#" AutoEventWireup="true" CodeBehind="HomeWebPart.ascx.cs" Inherits="Daikin.Application.HomeWebPart.HomeWebPart" %>
 
 <link href="../_layouts/15/Daikin.Application/Assets/nav.css?id=<%= Guid.NewGuid().ToString() %>" rel="stylesheet" />
-
+<script type="text/javascript" src="../_layouts/15/Daikin.Application/JS/jquery-3.3.1.min.js"></script>
+<script type="text/javascript" src="../_layouts/15/Daikin.Application/JS/angular.min.js"></script>
+<script type="text/javascript" src="../_layouts/15/Daikin.Application/JS/MenuGallery.js"></script>
 
 <div>
     <div class="header-container">
@@ -26,9 +28,9 @@
         
         <li class="first-level left">
           <%--<i class="badge blink" runat="server" id="TotalPendingTaskList">99+</i>--%>
-          <img src="../_layouts/15/Daikin.Application/Assets/Task List/new.png" 
+          <img src="../_layouts/15/Daikin.Application/Assets/Task List/Icon Daikin Nintex-29.png" 
               width="90px"  class="mt-1" onclick="location.href='/_layouts/15/Daikin.Application/Modules/PendingTask/PendingTaskList.aspx'">
-          <!-- <i class="fa-solid fa-file-invoice-dollar icon"></i> -->
+           <i class="fa-solid fa-file-invoice-dollar icon"></i> 
           <span>Pending Task List</span>
         </li>
         <li class="first-level left">
@@ -111,7 +113,7 @@
           <span class="mb-2">Commercial</span>
           <ul class="submenu">
             <li class="submenu-col">
-              <a href="https://sp3.daikin.co.id:8443/_layouts/15/Daikin.WebApps/Commercials/FOB.aspx">
+              <a href="/_layouts/15/Daikin.Application/Commercials/FOB.aspx" target="_blank">
                 <img src="../_layouts/15/Daikin.Application/Assets/Commercial/Icon Daikin Nintex-15.png"
                     onmouseover="this.src='../_layouts/15/Daikin.Application/Assets/Commercial/gif/Icon%20Daikin%20Nintex-15.gif'" 
                     onmouseout="this.src='../_layouts/15/Daikin.Application/Assets/Commercial/Icon%20Daikin%20Nintex-15.png';" width="90px" class="mt-1">
@@ -119,7 +121,7 @@
               </a>
             </li>
             <li class="submenu-col">
-              <a href="https://sp3.daikin.co.id:8443/_layouts/15/Daikin.WebApps/Commercials/ServiceCost.aspx">
+              <a href="/_layouts/15/Daikin.Application/Commercials/ServiceCost.aspx" target="_blank">
                 <img src="../_layouts/15/Daikin.Application/Assets/Commercial/Icon Daikin Nintex-16.png"
                     onmouseover="this.src='../_layouts/15/Daikin.Application/Assets/Commercial/gif/Icon%20Daikin%20Nintex-16.gif'" 
                     onmouseout="this.src='../_layouts/15/Daikin.Application/Assets/Commercial/Icon%20Daikin%20Nintex-16.png';" width="90px" class="mt-1">
@@ -127,7 +129,7 @@
               </a>
             </li>
             <li class="submenu-col">
-              <a href="https://sp3.daikin.co.id:8443/Lists/PIB/NewForm.aspx">
+              <a href="/Lists/PIB/NewForm.aspx" target="_blank">
                 <img src="../_layouts/15/Daikin.Application/Assets/Commercial/Icon Daikin Nintex-17.png"
                     onmouseover="this.src='../_layouts/15/Daikin.Application/Assets/Commercial/gif/Icon%20Daikin%20Nintex-17.gif'" 
                     onmouseout="this.src='../_layouts/15/Daikin.Application/Assets/Commercial/Icon%20Daikin%20Nintex-17.png';" width="90px" class="mt-1">
@@ -135,7 +137,7 @@
               </a>
             </li>
             <li class="submenu-col">
-              <a href="http://spdev:3473/_layouts/15/daikin.application/commercials/List.aspx">
+              <a href="https://sp3.daikin.co.id:8443/Lists/Commercials/NewForm.aspx">
                 <img src="../_layouts/15/Daikin.Application/Assets/Commercial/Icon Daikin Nintex-18.png"
                     onmouseover="this.src='../_layouts/15/Daikin.Application/Assets/Commercial/gif/Icon%20Daikin%20Nintex-18.gif'" 
                     onmouseout="this.src='../_layouts/15/Daikin.Application/Assets/Commercial/Icon%20Daikin%20Nintex-18.png';" width="90px" class="mt-1">
@@ -143,12 +145,18 @@
               </a>
             </li>
             <li class="submenu-col">
-              <a href="https://sp3.daikin.co.id:8443/_Layouts/15/Daikin.WebApps/Commercials/List.aspx">
+                 <a target="_blank" href="/_layouts/15/Daikin.Application/Commercials/Commerciallist.aspx">
+                    <img src="../_layouts/15/Daikin.Application/Assets/Commercial/Icon Daikin Nintex-19.png"
+                        onmouseover="this.src='../_layouts/15/Daikin.Application/Assets/Commercial/gif/Icon%20Daikin%20Nintex-19.gif'" 
+                        onmouseout="this.src='../_layouts/15/Daikin.Application/Assets/Commercial/Icon%20Daikin%20Nintex-19.png';" width="90px" class="mt-1">
+                    <div class="submenu-title">Commercial List</div>
+                  </a>
+<%--              <a href="https://sp3.daikin.co.id:8443/_Layouts/15/Daikin.WebApps/Commercials/List.aspx">
                 <img src="../_layouts/15/Daikin.Application/Assets/Commercial/Icon Daikin Nintex-19.png"
                     onmouseover="this.src='../_layouts/15/Daikin.Application/Assets/Commercial/gif/Icon%20Daikin%20Nintex-19.gif'" 
                     onmouseout="this.src='../_layouts/15/Daikin.Application/Assets/Commercial/Icon%20Daikin%20Nintex-19.png';" width="90px" class="mt-1">
                 <div class="submenu-title">Commercial List</div>
-              </a>
+              </a>--%>
             </li>
           </ul>
         </li>
@@ -160,7 +168,8 @@
           <span class="mb-2">Non Commercial</span>
           <ul class="submenu">
             <li class="submenu-col">
-              <a href="https://sp3.daikin.co.id:8443/_Layouts/15/Daikin.WebApps/NonCommercials/Contract.aspx">
+              <%--<a href="https://sp3.daikin.co.id:8443/_Layouts/15/Daikin.WebApps/NonCommercials/Contract.aspx">--%>
+                <a href="https://sp3.daikin.co.id:3473/_Layouts/15/Daikin.Application/NonCommercials/Contract.aspx">
                 <img src="../_layouts/15/Daikin.Application/Assets/Non Commercial/Icon Daikin Nintex-21.png"
             onmouseover="this.src='../_layouts/15/Daikin.Application/Assets/Non Commercial/gif/Icon Daikin Nintex-21.gif'" 
             onmouseout="this.src='../_layouts/15/Daikin.Application/Assets/Non Commercial/Icon Daikin Nintex-21.png';" width="90px"  class="mt-1">
@@ -168,7 +177,8 @@
               </a>
             </li>
             <li class="submenu-col">
-              <a href="https://sp3.daikin.co.id:8443/_Layouts/15/Daikin.WebApps/NonCommercials/POContract.aspx">
+              <%--<a href="https://sp3.daikin.co.id:8443/_Layouts/15/Daikin.WebApps/NonCommercials/POContract.aspx">--%>
+                <a href="https://sp3.daikin.co.id:3473/_Layouts/15/Daikin.Application/NonCommercials/POContract.aspx">
                 <img src="../_layouts/15/Daikin.Application/Assets/Non Commercial/Icon Daikin Nintex-22.png"
             onmouseover="this.src='../_layouts/15/Daikin.Application/Assets/Non Commercial/gif/Icon Daikin Nintex-22.gif'" 
             onmouseout="this.src='../_layouts/15/Daikin.Application/Assets/Non Commercial/Icon Daikin Nintex-22.png';" width="90px"  class="mt-1">
@@ -176,7 +186,8 @@
               </a>
             </li>
             <li class="submenu-col">
-              <a href="https://sp3.daikin.co.id:8443/_layouts/15/Daikin.WebApps/Master/Display.aspx?module=M016">
+              <%--<a href="https://sp3.daikin.co.id:8443/_layouts/15/Daikin.WebApps/Master/Display.aspx?module=M016">--%>
+                <a href="/_layouts/15/Daikin.Application/NonCOmmercials/Display.aspx?module=M016">
                 <img src="../_layouts/15/Daikin.Application/Assets/Non Commercial/Icon Daikin Nintex-23.png"
             onmouseover="this.src='../_layouts/15/Daikin.Application/Assets/Non Commercial/gif/Icon Daikin Nintex-23.gif'" 
             onmouseout="this.src='../_layouts/15/Daikin.Application/Assets/Non Commercial/Icon Daikin Nintex-23.png';" width="90px"  class="mt-1">
@@ -184,7 +195,8 @@
               </a>
             </li>
             <li class="submenu-col">
-              <a href="https://sp3.daikin.co.id:8443/_Layouts/15/Daikin.WebApps/NonCommercials/List.aspx">
+              <%--<a href="https://sp3.daikin.co.id:8443/_Layouts/15/Daikin.WebApps/NonCommercials/List.aspx">--%>
+                <a href="/_Layouts/15/Daikin.Application/NonCommercials/List.aspx">
                 <img src="../_layouts/15/Daikin.Application/Assets/Non Commercial/Icon Daikin Nintex-24.png"
             onmouseover="this.src='../_layouts/15/Daikin.Application/Assets/Non Commercial/gif/Icon Daikin Nintex-24.gif'" 
             onmouseout="this.src='../_layouts/15/Daikin.Application/Assets/Non Commercial/Icon Daikin Nintex-24.png';" width="90px"  class="mt-1">
@@ -192,7 +204,8 @@
               </a>
             </li>
             <li class="submenu-col">
-              <a href="https://sp3.daikin.co.id:8443/_layouts/15/Daikin.WebApps/Master/Display.aspx?module=M016">
+              <%--<a href="https://sp3.daikin.co.id:8443/_layouts/15/Daikin.WebApps/Master/Display.aspx?module=M016">--%>
+                <a href="/_layouts/15/Daikin.Application/NonCOmmercials/Display.aspx?module=M016">
                 <img src="../_layouts/15/Daikin.Application/Assets/Non Commercial/Icon Daikin Nintex-25.png"
             onmouseover="this.src='../_layouts/15/Daikin.Application/Assets/Non Commercial/gif/Icon Daikin Nintex-25.gif'" 
             onmouseout="this.src='../_layouts/15/Daikin.Application/Assets/Non Commercial/Icon Daikin Nintex-25.png';" width="90px"  class="mt-1">
@@ -200,7 +213,8 @@
               </a>
             </li>
             <li class="submenu-col">
-              <a href="https://sp3.daikin.co.id:8443/_Layouts/15/Daikin.WebApps/NonCommercials/List.aspx">
+              <%--<a href="https://sp3.daikin.co.id:8443/_Layouts/15/Daikin.WebApps/NonCommercials/List.aspx">--%>
+                <a href="/_Layouts/15/Daikin.Application/NonCommercials/List.aspx">
                 <img src="../_layouts/15/Daikin.Application/Assets/Non Commercial/Icon Daikin Nintex-26.png"
             onmouseover="this.src='../_layouts/15/Daikin.Application/Assets/Non Commercial/gif/Icon Daikin Nintex-26.gif'" 
             onmouseout="this.src='../_layouts/15/Daikin.Application/Assets/Non Commercial/Icon Daikin Nintex-26.png';" width="90px"  class="mt-1">
@@ -208,7 +222,8 @@
               </a>
             </li>
             <li class="submenu-col">
-              <a href="http://spdev:3473/_Layouts/15/Daikin.Application/NonCommercials/List.aspx">
+              <%--<a href="https://sp3.daikin.co.id:8443/_Layouts/15/Daikin.WebApps/NonCommercials/List.aspx">--%>
+                <a href="/_Layouts/15/Daikin.Application/NonCommercials/List.aspx">
                 <img src="../_layouts/15/Daikin.Application/Assets/Non Commercial/Icon Daikin Nintex-27.png"
             onmouseover="this.src='../_layouts/15/Daikin.Application/Assets/Non Commercial/gif/Icon Daikin Nintex-27.gif'" 
             onmouseout="this.src='../_layouts/15/Daikin.Application/Assets/Non Commercial/Icon Daikin Nintex-27.png';" width="90px"  class="mt-1">
@@ -225,7 +240,7 @@
           <span class="mb-2">Payment Menu</span>
           <ul class="submenu">
             <li class="submenu-col">
-              <a href="https://sp3.daikin.co.id:8443/_layouts/15/Daikin.WebApps/FinanceMenu/List.aspx">
+              <a href="/_layouts/15/Daikin.Application/FinanceMenu/List.aspx">
                 <img src="../_layouts/15/Daikin.Application/Assets/Finance Payment/Icon Daikin Nintex-02.png"
             onmouseover="this.src='../_layouts/15/Daikin.Application/Assets/Finance Payment/gif/Icon Daikin Nintex-02.gif'" 
             onmouseout="this.src='../_layouts/15/Daikin.Application/Assets/Finance Payment/Icon Daikin Nintex-02.png';" width="90px" class="mt-1">
@@ -233,7 +248,7 @@
               </a>
             </li>
             <li class="submenu-col">
-              <a href="https://sp3.daikin.co.id:8443/_layouts/15/Daikin.WebApps/FinanceMenu/List.aspx">
+              <a href="/_layouts/15/Daikin.Application/FinanceMenu/List.aspx">
                 <img src="../_layouts/15/Daikin.Application/Assets/Finance Payment/Icon Daikin Nintex-03.png"
             onmouseover="this.src='../_layouts/15/Daikin.Application/Assets/Finance Payment/gif/Icon Daikin Nintex-03.gif'" 
             onmouseout="this.src='../_layouts/15/Daikin.Application/Assets/Finance Payment/Icon Daikin Nintex-03.png';" width="90px" class="mt-1">
@@ -241,14 +256,27 @@
               </a>
             </li>
             <li class="submenu-col">
-              <a href="https://sp3.daikin.co.id:8443/_layouts/15/Daikin.WebApps/FinanceMenu/List.aspx">
+              <a href="/_layouts/15/Daikin.Application/FinanceMenu/List.aspx">
                 <img src="../_layouts/15/Daikin.Application/Assets/Finance Payment/Icon Daikin Nintex-04.png"
             onmouseover="this.src='../_layouts/15/Daikin.Application/Assets/Finance Payment/gif/Icon Daikin Nintex-04.gif'" 
             onmouseout="this.src='../_layouts/15/Daikin.Application/Assets/Finance Payment/Icon Daikin Nintex-04.png';" width="90px" class="mt-1">
                 <div class="submenu-title">Schedule Payment</div>
               </a>
             </li>
+
+            <li class="submenu-col">
+              <a href="/_layouts/15/Daikin.Application/Modules/TaxPayment/List.aspx">
+                <img src="../_layouts/15/Daikin.Application/Assets/Claim And Reimbursement/Icon Daikin Nintex-29.png" width="90px" class="mt-1">
+                <div class="submenu-title">Tax Payment</div>
+              </a>
+            </li>
           </ul>
+        </li>
+
+        <li class="first-level right">
+            <img src="../_layouts/15/Daikin.Application/Assets/Claim And Reimbursement/Icon Daikin Nintex-28.png" width="90px" class="mt-1"
+                onclick="location.href='/_Layouts/15/Daikin.Application/Modules/BusinessPartners/BPList.aspx'"/>
+            <span class="mb-2">Business Partners</span>
         </li>
 
       </ul>

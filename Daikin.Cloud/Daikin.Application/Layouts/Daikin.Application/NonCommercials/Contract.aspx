@@ -28,6 +28,68 @@
 <asp:Content ID="Main" ContentPlaceHolderID="PlaceHolderMain" runat="server">
     <div class="container" ng-app="app" ng-controller="ctrl">
         <uc1:Loading runat="server" ID="Loading" />
+        <div id="appModal" class="modal" ng-style="{display: showModal}">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <span class="close" ng-click="CloseDialog()">&times;</span>
+                    <h2 style="color: white;">Select : {{ popUpModule }}</h2>
+                </div>
+                <div class="modal-body">
+                    <div class="label-field search-input" style="padding-bottom: 10px;">
+                        <div>
+                            <label>Cari Berdasarkan :</label>
+                            <div class="input-search">
+                                <select class="select-field" ng-model="popUpSearchBy" ng-change="PopUp_SearchBy_OnChange()">
+                                    <option ng-repeat="i in popUpSearchOptions">{{i.Text}}</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="label-field search-input" style="padding-bottom: 10px;">
+                        <div>
+                            <label>Masukkan Kata Kunci Pencarian :</label>
+                            <div class="input-search">
+                                <input type="text" class="input-field" ng-model="popUpSearchKeyword" ng-keypress="PopUp_SearchHelper($event)"/>
+                                <i style="padding: 10px; cursor: pointer;" class="fa fa-search" ng-click="PopUp_Search()"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <table class="table">
+                        <thead class="table-primary" style="font-size: 12px;">
+                            <tr>
+                                <th ng-repeat="i in popUpSearchOptions">
+                                    {{i.Text}}
+                                </th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr ng-show="popUpModule == 'Vendor'" ng-repeat="i in PopUpData">
+                                <td bgcolor="{{i.colorCode}}">{{i.Code}}</td>
+                                <td bgcolor="{{i.colorCode}}">{{i.Name}}</td>
+                                <%--<td bgcolor="{{i.colorCode}}">{{i.Type}}</td>--%>
+                                <td style="color: blue; cursor: pointer;" ng-click="PopUp_SelectItem(i.ID)">SELECT</td>
+                            </tr>
+                            <tr ng-show="popUpModule == 'Material Anaplan'" ng-repeat="i in PopUpData">
+                                <td ng-repeat="opt in popUpSearchOptions">
+                                    {{i[opt.Text]}}
+                                </td>
+                                <td style="color: blue; cursor: pointer;" ng-click="PopUp_SelectItem(i.ID)">SELECT</td>
+                                <%--<td ng-show="popUpModule == 'Material Anaplan'" style="color: blue; cursor: pointer;" ng-click="PopUp_SelectItem_Details(i.ID)">SELECT</td>--%>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div style="text-align: center; margin-bottom: 20px; margin-top: 20px; justify-content: center;">
+                    <button class="btn-paging" style="cursor: pointer;" ng-click="PopUp_Prev()">Previous</button>
+                    <span style="padding-left: 10px;" id="info-paging_items">Page : {{popUpCurrPageIndex}} of {{popUpTotalPageCount}} | {{popUpTotalRecords}} Result(s)</span>
+                    <button class="btn-paging" style="cursor: pointer;" ng-click="PopUp_Next()">Next</button>​​
+                </div>
+                <div class="modal-footer">
+                </div>
+            </div>
+        </div>
+
         <div class="form-style-2" style="float: left;">
             <label>
                 <span style="width:160px;">Form No</span>
@@ -75,7 +137,9 @@
 
             <label>
                 <span>Vendor Name</span>
-                <select class="select-field" ng-change="contractVendorOnChange();" ng-disabled="ContractHeader.IsDisabled" ng-model="VendorNonCommercials" ng-options="o as o.Name for o in ddlVendorNonCommercials"></select>
+                <%--<select class="select-field" ng-change="contractVendorOnChange();" ng-disabled="ContractHeader.IsDisabled" ng-model="VendorNonCommercials" ng-options="o as o.Name for o in ddlVendorNonCommercials"></select>--%>
+                <input type="text" ng-model="VendorNonCommercials.Name" class="input-field" readonly="readonly" ng-disabled="ContractHeader.ID > 0"/>
+                <i ng-show="ContractHeader.Approval_Status != '4'" style="padding: 10px; cursor: pointer;" class="fa fa-search" ng-click="PopUpDialog('Vendor', null)"></i>
             </label>
 
             <label>
@@ -109,7 +173,7 @@
         <div style="clear: both;"></div>
 
         <div class="form-style-2" style="float: none;width: 40%;">
-            <div ng-show="ContractHeader.IsShow">
+            <div ng-show="ContractHeader.IsShow && ContractHeader.ID == 0">
                 <input type='file' multiple ng-file='uploadFiles'>
                 <button type='button' ng-click='contractUploadingFile()' title="Add Attachment"> <i class="fa fa-plus"></i> Add</button>
             </div>
@@ -126,7 +190,7 @@
                     <tr ng-repeat="value in ContractAttachments">
                         <td><a target="_blank" ng-href="/Commercials/{{value.Attachment_FileName}}">{{value.Attachment_FileName}}</a></td>
                         <td ng-show="ContractHeader.IsShow" style="text-align: center">
-                            <button type='button' ng-click='contractDeletingFile($index);' title="Delete Attachment" ng-show="ContractHeader.IsShow"><i class="fa fa-trash"></i></button>
+                            <button type='button' ng-click='contractDeletingFile($index);' title="Delete Attachment" ng-show="ContractHeader.IsShow" ng-disabled="ContractHeader.ID > 0"><i class="fa fa-trash"></i></button>
                         </td>
                     </tr>
                 </tbody>
@@ -151,13 +215,18 @@
                         <td style="text-align:center;">{{value.No}}</td>
                         <td style="text-align:center;">
                             <!-- <%--<input type="text" ng-model="value.Material_Number" ng-blur="onBlurMaterialNo($index,value)" class="input-field" style="width:95%;height:95%" >--%> -->
-                            <select class="select-field" 
+<%--                           
+                                <select class="select-field" 
                                 ng-disabled="ContractHeader.IsDisabled" 
                                 ng-model="value.Material" 
                                 ng-change="contractContractDetailMaterialNoOnChange($index,value)" 
                                 style="width: 95%;"
                                 ng-options="o as o.Name for o in MaterialAnaplans">
-                            </select>
+                            </select>--%>
+
+
+                            <input style="width: 90%;" type="text" class="input-field" ng-model="value.Material.Name" readonly="readonly" ng-disabled="ContractHeader.ID > 0"/> 
+                            <i ng-show="ContractHeader.Approval_Status != '4'" style="padding: 10px; cursor: pointer;" class="fa fa-search" ng-click="PopUpDialog('Material Anaplan', $index)"></i>
                         </td>
                         <!-- <td style="text-align:center;"><input type="text" ng-disabled="ContractHeader.IsDisabled" ng-model="value.Material_Description" ng-blur="contractContractDetailMaterialDescriptionOnBlur($index,value)" class="input-field" style="width:95%;" /></td> -->
                         <td style="text-align:center;">
@@ -179,7 +248,7 @@
                             />
                         </td>
                         <td style="text-align:center" ng-show="ContractHeader.IsShow">
-                            <button type='button' ng-show="$index != 0" title="Delete Row {{value.No}}" ng-click='ContractContractDetailOnDelete($index);'> <i class="fa fa-trash"></i></button>
+                            <button type='button' ng-show="$index != 0 && Header.Approval_Status != '4'" ng-disabled="ContractHeader.ID > 0" title="Delete Row {{value.No}}" ng-click='ContractContractDetailOnDelete($index);'> <i class="fa fa-trash"></i></button>
                         </td>
                     </tr>
                 </tbody>
@@ -192,7 +261,7 @@
                         </td>
                         <td></td>
                         <td ng-show="ContractHeader.IsShow" style="text-align:center;padding: 8px;">
-                            <button type='button' title="Add New Row" ng-click='contractAddContractDetail()' title="Add Material"> <i class="fa fa-plus"></i> Add New Row</button>
+                            <button type='button' title="Add New Row" ng-click='contractAddContractDetail()' ng-disabled="ContractHeader.ID > 0" title="Add Material"> <i class="fa fa-plus"></i> Add New Row</button>
                         </td>
                     </tr>
                 </tfoot>
@@ -224,7 +293,7 @@
         <div class="form-style-2" style="margin-top: 20px;">
             <input type="button" value="Submit" ng-click="ContractApprovalSubmit()" ng-show="!IsRequestor && IsCurrentApprover && ContractHeader.Approval_Status == '4'" />
 
-            <button type='button' ng-click='contractSubmitCheck();' ng-show="ContractHeader.IsEdited && ContractHeader.IsShow"> <i class="fa fa-save"> Submit</i></button>
+            <button type='button' ng-click='contractSubmitCheck();' ng-show="ContractHeader.ID == 0"> <i class="fa fa-save"> Submit</i></button>
             <button type='button' ng-click='contractClose();'> <i class="fa fa-times"> Close</i></button>
         </div>
 
