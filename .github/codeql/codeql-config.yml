@@ -1,5 +1,5 @@
 paths:
-  - Daikin.Application
-  - Daikin.BusinessLogics
-  - Daikin.JobScheduler
-  - Daikin.JobSchedulerLogics
+  - Daikin.Cloud/Daikin.Application
+  - Daikin.Cloud/Daikin.BusinessLogics
+  - Daikin.Cloud/Daikin.JobScheduler
+  - Daikin.Cloud/Daikin.JobSchedulerLogics
