@@ -20,6 +20,7 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Model
         public string Requester_Email { get; set; }
 
         public string Requester_Department { get; set; }
+        public string Reference_No { get; set; }
 
         public string Procurement_Department { get; set; }
 
@@ -77,6 +78,7 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Model
 
         public int? Current_Index_Approver { get; set; }
 
+        public string Pending_Approver_Email { get; set; }
         public string Pending_Approver_Name { get; set; }
 
         public string Pending_Approver_Role { get; set; }
@@ -106,6 +108,8 @@ namespace Daikin.BusinessLogics.Apps.NonCommercials.Model
         public bool? IsDisabled { get; set; } = false;
 
         public bool? IsEdited { get; set; } = true;
+
+        public string NAC_Guid { get; set; }
 
         public List<ContractDetail> ContractDetail { get; set; }
 

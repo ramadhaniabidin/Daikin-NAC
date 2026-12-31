@@ -19,7 +19,7 @@ namespace Daikin.BusinessLogics.Apps.PendingTask.Controller
         SqlDataReader reader = null;
         DataTable dt = new DataTable();
 
-        public List<PendingTaskModel> GetPendingTaskList(string SiteUrl, SPWeb oWeb, string CurrentLogin, string CurrentUsername, FilterHeaderSearchModel model, out int RecordCount)
+        public List<PendingTaskModel> GetPendingTaskList(string SiteUrl, SPWeb oWeb, string CurrentLogin, string CurrentUsername, string CurrentUserEmail, FilterHeaderSearchModel model, out int RecordCount)
         {
             dt = new DataTable();
             try
@@ -31,6 +31,7 @@ namespace Daikin.BusinessLogics.Apps.PendingTask.Controller
                 db.cmd.Parameters.Clear();
                 db.AddInParameter(db.cmd, "CurrentUserLogin", CurrentLogin);
                 db.AddInParameter(db.cmd, "CurrentUsername", CurrentUsername);
+                db.AddInParameter(db.cmd, "CurrentUserEmail", CurrentUserEmail);
                 db.AddInParameter(db.cmd, "PageIndex", model.PageIndex);
                 db.AddInParameter(db.cmd, "PageSize", model.PageSize);
                 db.AddInParameter(db.cmd, "SearchBy", model.SearchBy);
@@ -52,6 +53,7 @@ namespace Daikin.BusinessLogics.Apps.PendingTask.Controller
                 throw ex;
             }
         }
+
         public int GetCountPendingTask(string CurrentLogin, string CurrentUsername)
         {
             try
@@ -78,6 +80,5 @@ namespace Daikin.BusinessLogics.Apps.PendingTask.Controller
                 throw ex;
             }
         }
-
     }
 }

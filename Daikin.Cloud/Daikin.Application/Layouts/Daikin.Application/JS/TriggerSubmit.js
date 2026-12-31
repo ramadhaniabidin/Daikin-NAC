@@ -1,6 +1,17 @@
 ﻿NWF.FormFiller.Events.RegisterAfterReady(function () {
+    if (window.location.href.indexOf("release")) {
+        if (window.location.href.indexOf("edit") !== -1 && NWF$('#' + cvApprovalStatus).val() == '4') {
+            // Hide the "add attachments" aspect of the attachments control            
+            console.log('Approval Status: ' + NWF$('#' + cvApprovalStatus).val());
+
+            console.log('Edit Mode!');
+            NWF$(".nf-attachmentsLink").hide();
+            NWF$(".nf-default-attachment-control td.propertysheet").hide();
+
+        }
+    }
+
     if ($('#' + ItemID).val() != null && $('#' + ItemID).val() != "")
-        console.log('Masuk', $('#' + ItemID).val())
         getApprover($('#' + ListName).val(), $('#' + ItemID).val())
 });
 

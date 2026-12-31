@@ -9,7 +9,8 @@
 <%@ Register Src="~/_controltemplates/15/Daikin.Application/Loading.ascx" TagPrefix="uc1" TagName="Loading" %>
 
 <asp:Content ID="PageHead" ContentPlaceHolderID="PlaceHolderAdditionalPageHead" runat="server">
-     <script type="text/javascript" src="/_layouts/15/Daikin.Application/JS/jquery-3.3.1.min.js"></script>
+     <%--<script type="text/javascript" src="/_layouts/15/Daikin.Application/JS/jquery-3.3.1.min.js"></script>--%>
+    <script type="text/javascript" src=""></script>
 
     <link href="/_layouts/15/Daikin.Application/CSS/jquery-ui.css" rel="stylesheet" />
     <script src="/_layouts/15/Daikin.Application/JS/jquery-ui.min.js"></script>
@@ -24,8 +25,9 @@
     <script src="/_layouts/15/Daikin.Application/JS/BaseLogic.js?id=<%= Guid.NewGuid().ToString() %>"></script>
     <script src="/_layouts/15/Daikin.Application/JS/Modules/ReportApprovalList.js?id=<%= Guid.NewGuid().ToString() %>"></script>
     
-    <script type="text/javascript" src="//ajax.googleapis.com/ajax/libs/jquery/2.2.4/jquery.min.js"></script>
-    <script type="text/javascript" src="//cdn.rawgit.com/rainabba/jquery-table2excel/1.1.0/dist/jquery.table2excel.min.js"></script>
+    <script type="text/javascript" src="https://ajax.googleapis.com/ajax/libs/jquery/2.2.4/jquery.min.js"></script>
+    <script type="text/javascript" src="https://cdn.rawgit.com/rainabba/jquery-table2excel/1.1.0/dist/jquery.table2excel.min.js"></script>
+    <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/jquery-table2excel/1.1.1/jquery.table2excel.min.js"></script>
     <script type="text/javascript" src="https://ajax.googleapis.com/ajax/libs/angularjs/1.6.9/angular.min.js"></script>
 </asp:Content>
 
@@ -108,6 +110,12 @@
                              <td ng-show="i.ModuleCode == 'M019' && i.ModuleCategory != 'Claim Reimbursement'">{{i.Col7}}</td>
                              <td ng-show="i.ModuleCode == 'M025' && i.ModuleCategory != 'Claim Reimbursement'">{{i.Col7}}</td>
                              <td ng-show="i.ModuleCode == 'M019' && i.ModuleCategory != 'Claim Reimbursement'">{{i.Col8}}</td>
+                             <td ng-show="i.ModuleCategory == 'Claim Reimbursement'">{{i.Col5}}</td>
+                             <td ng-show="i.ModuleCode == 'M018' && i.ModuleCategory != 'Claim Reimbursement'">{{i.Col6}}</td>
+                             <td ng-show="i.ModuleCode == 'M019' && i.ModuleCategory != 'Claim Reimbursement'">{{i.Col9}}</td>
+                             <td ng-show="i.ModuleCode == 'M011' && i.ModuleCategory != 'Claim Reimbursement'">{{i.Col7}}</td>
+                             <td ng-show="i.ModuleCode == 'M010' && i.ModuleCategory != 'Claim Reimbursement'">{{i.Col7}}</td>
+                             <td ng-show="i.ModuleCode == 'M025' && i.ModuleCategory != 'Claim Reimbursement'">{{i.Col8}}</td>
                              <td >{{i.Revise}}</td>
                         </tr>
                         <tr  class="tbodyReportTotal"  ng-show="i.Branch == 'Total'" >
@@ -132,6 +140,12 @@
                              <td ng-show="i.ModuleCode == 'M019' && i.ModuleCategory != 'Claim Reimbursement'">{{i.Col7}}</td>
                              <td ng-show="i.ModuleCode == 'M025' && i.ModuleCategory != 'Claim Reimbursement'">{{i.Col7}}</td>
                              <td ng-show="i.ModuleCode == 'M019' && i.ModuleCategory != 'Claim Reimbursement'">{{i.Col8}}</td>
+                             <td ng-show="i.ModuleCategory === 'Claim Reimbursement'">{{i.Col5}}</td>
+                             <td ng-show="i.ModuleCode == 'M018' && i.ModuleCategory != 'Claim Reimbursement'">{{i.Col6}}</td>
+                             <td ng-show="i.ModuleCode == 'M019' && i.ModuleCategory != 'Claim Reimbursement'">{{i.Col9}}</td>
+                             <td ng-show="i.ModuleCode == 'M011' && i.ModuleCategory != 'Claim Reimbursement'">{{i.Col7}}</td>
+                             <td ng-show="i.ModuleCode == 'M010' && i.ModuleCategory != 'Claim Reimbursement'">{{i.Col7}}</td>
+                             <td ng-show="i.ModuleCode == 'M025' && i.ModuleCategory != 'Claim Reimbursement'">{{i.Col8}}</td>
                              <td >{{i.Revise }}</td>
                         </tr>        
                 </tbody>   
@@ -158,6 +172,7 @@
                              <td >{{i.Col2}}</td>
                              <td >{{i.Col3}}</td>
                              <td >{{i.Col4}}</td>
+                             <td >{{i.Col5}}</td>
                              <td >{{i.Revise}}</td>
                         </tr> 
                 </tbody>   
@@ -205,6 +220,7 @@
                              <td >{{i.Col4}}</td>
                              <td >{{i.Col5}}</td>
                              <td >{{i.Col6}}</td>
+                             <td >{{i.Col7}}</td>
                              <td >{{i.Revise}}</td>
                         </tr> 
                 </tbody>   
@@ -229,6 +245,7 @@
                              <td >{{i.Col3}}</td>
                              <td >{{i.Col4}}</td>
                              <td >{{i.Col5}}</td>
+                             <td >{{i.Col6}}</td>
                              <td >{{i.Revise}}</td>
                         </tr> 
                 </tbody>   
@@ -276,6 +293,7 @@
                              <td >{{i.Col6}}</td>
                              <td >{{i.Col7}}</td>
                              <td >{{i.Col8}}</td>
+                             <td >{{i.Col9}}</td>
                              <td >{{i.Revise}}</td>
                         </tr> 
                 </tbody>   
@@ -302,6 +320,7 @@
                              <td >{{i.Col5}}</td>
                              <td >{{i.Col6}}</td>
                              <td >{{i.Col7}}</td>
+                             <td >{{i.Col8}}</td>
                              <td >{{i.Revise}}</td>
                         </tr> 
                 </tbody>   

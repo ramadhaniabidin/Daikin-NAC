@@ -50,6 +50,7 @@ namespace Daikin.BusinessLogics.Apps.ClaimReimbursement.Model
 
         public string Procurement_Department { get; set; }
         public string MIGO { get; set; }
+        public string RequestorDepartment { get; set; }
     }
 
     public class GeneralHistoryLogModel
@@ -65,6 +66,17 @@ namespace Daikin.BusinessLogics.Apps.ClaimReimbursement.Model
         public string Action_Date { get; set; }
 
         public string Pending_Approver_Name { get; set; }
+    }
+
+    public class InsertHistoryLogModel
+    {
+        public string List_Name { get; set; }
+        public int Item_ID { get; set; }
+        public int Action_Id { get; set; }
+        public string Personal_Account { get; set; }
+        public string Personal_Name { get; set; }
+        public string Current_Layer { get; set; }
+        public string Comments { get; set; }
     }
 
     public class GeneralHeaderModel
@@ -90,6 +102,8 @@ namespace Daikin.BusinessLogics.Apps.ClaimReimbursement.Model
         public string Department { get; set; }
 
         public string Branch { get; set; }
+
+        public string Business_Area { get; set; }
 
         public string Bank_Name { get; set; }
 
@@ -160,5 +174,7 @@ namespace Daikin.BusinessLogics.Apps.ClaimReimbursement.Model
 
         public string Form_Url { get; set; }
         public string Form_Desc { get; set; }
+        public int RecordCount { get; set; }
+        public decimal GrandTotal { get; set; }
     }
 }

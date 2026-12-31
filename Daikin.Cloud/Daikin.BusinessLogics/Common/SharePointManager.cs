@@ -22,58 +22,55 @@ namespace Daikin.BusinessLogics.Common
     }
     public class SharePointManager
     {
+        private readonly string successKey = "Success";
+        private readonly string messageKey = "Message";
+        private readonly string base64Key = "Base64";
+        private readonly string masterFinanceTeamListId = "A13BADDF-5212-49D1-9C67-0343749183DE";
 
         public List<ApproverRoleModel> BindingMasterApproverSPListCondition(string ListName)
         {
             DataTable dt = new DataTable();
             List<ApproverRoleModel> listOption = new List<ApproverRoleModel>();
-            try
+            SPWeb web = SPContext.Current.Web;
+            SPSecurity.RunWithElevatedPrivileges(delegate ()
             {
-                SPWeb web = SPContext.Current.Web;
-                SPSecurity.RunWithElevatedPrivileges(delegate ()
+
+                SPList list = web.Lists[ListName];
+                SPListItemCollection items = list.Items;
+                dt = new DataTable();
+                dt = items.GetDataTable();
+            });
+
+
+            ApproverRoleModel data = new ApproverRoleModel();
+
+
+            foreach (DataRow row in dt.Rows)
+            {
+                data = new ApproverRoleModel();
+                data.Position_ID = Utility.GetIntValue(row, "Position_x003a_ID");
+                data.Position_Name = Utility.GetStringValue(row, "Position_x003a_Title");
+                data.Order_ID = Utility.GetIntValue(row, "Order_x0020_Id");
+                bool ItemExists = listOption.Any(item => item.Position_ID == data.Position_ID);
+                if (!ItemExists)
                 {
-
-                    SPList list = web.Lists[ListName];
-                    SPListItemCollection items = list.Items;
-                    dt = new DataTable();
-                    dt = items.GetDataTable();
-                });
-
-
-                ApproverRoleModel data = new ApproverRoleModel();
-
-
-                foreach (DataRow row in dt.Rows)
-                {
-                    data = new ApproverRoleModel();
-                    data.Position_ID = Utility.GetIntValue(row, "Position_x003a_ID");
-                    data.Position_Name = Utility.GetStringValue(row, "Position_x003a_Title");
-                    data.Order_ID = Utility.GetIntValue(row, "Order_x0020_Id");
-                    bool ItemExists = listOption.Any(item => item.Position_ID == data.Position_ID);
-                    if (!ItemExists)
-                    {
-                        listOption.Add(data);
-                    }
+                    listOption.Add(data);
                 }
-                data = new ApproverRoleModel();
-                data.Position_ID = 0;
-                data.Position_Name = "All";
-                data.Order_ID = 0;
-                listOption.Insert(0, data);
-
-
-                data = new ApproverRoleModel();
-                data.Position_ID = 999;
-                data.Position_Name = "None";
-                data.Order_ID = 99;
-                listOption.Add(data);
-
-                return listOption.OrderBy(o => o.Order_ID).ToList();
             }
-            catch (Exception ex)
-            {
-                throw ex;
-            }
+            data = new ApproverRoleModel();
+            data.Position_ID = 0;
+            data.Position_Name = "All";
+            data.Order_ID = 0;
+            listOption.Insert(0, data);
+
+
+            data = new ApproverRoleModel();
+            data.Position_ID = 999;
+            data.Position_Name = "None";
+            data.Order_ID = 99;
+            listOption.Add(data);
+
+            return listOption.OrderBy(o => o.Order_ID).ToList();
         }
 
 
@@ -106,11 +103,10 @@ namespace Daikin.BusinessLogics.Common
                             model.Url_Site = WebUrl;
                             model.Content_Data = binFile;
                             listAttach.Add(model);
-                            //UploadFileInCustomList(DestListName, DestItemId, binFile, WebUrl, file.Name);
                         }
 
                     }
-                };
+                }
                 UploadFileInCustomList(listAttach, WebUrl);
 
                 return fileName;
@@ -119,51 +115,6 @@ namespace Daikin.BusinessLogics.Common
             {
                 return ex.Message;
             }
-        }
-
-        public void UploadFileInCustomList(string List_Name, int Item_ID, string PathFile, string File_Name, string Url_Site)
-        {
-            FileStream fileStream = File.OpenRead(PathFile);
-            var ContentData = new byte[fileStream.Length];
-            using (SPSite Site = new SPSite(Url_Site))
-            {
-                using (SPWeb Web = Site.OpenWeb())
-                {
-                    Web.AllowUnsafeUpdates = true;
-                    SPList List = Web.Lists[List_Name];
-                    SPListItem item = List.GetItemById(Item_ID);
-                    SPAttachmentCollection attchList = item.Attachments;
-                    int countElem = attchList.Count;
-                    if (countElem > 0)
-                    {
-                        for (int i = 0; i < countElem; i++)
-                        {
-                            string currAttch = attchList[i];
-                            if (currAttch.ToUpper() == File_Name.ToUpper())
-                            {
-                                attchList.Delete(File_Name);
-                                break;
-                            }
-                        }
-                    }
-
-                    item.Attachments.Add(File_Name, ContentData);
-                    item.Update();
-                    Web.AllowUnsafeUpdates = false;
-                }
-            }
-
-        }
-
-        public void SaveRptDocuments(string siteUrl, string customListName = null, string localPath = "", int listItemId = 0)
-        {
-
-            if (!siteUrl.EndsWith("/"))
-                siteUrl += "/";
-
-            string currentLogin = GetCurrentUserLogin(siteUrl);
-            UploadFileInCustomList(customListName, listItemId, localPath, siteUrl);
-
         }
 
         public string CamlQuerySPList(SPWeb web, string ListName, string FilterBy, string FilterValue, string RetrieveColumn)
@@ -176,9 +127,10 @@ namespace Daikin.BusinessLogics.Common
 
 
             var r = list.GetItems(q);
-            foreach (SPListItem item in r)
+            if (r.Count > 0)
             {
-                return item[RetrieveColumn].ToString();
+                var value = r[0][RetrieveColumn];
+                return value?.ToString() ?? string.Empty;
             }
             return string.Empty;
         }
@@ -198,19 +150,13 @@ namespace Daikin.BusinessLogics.Common
             foreach (SPListItem item in r)
             {
                 SPFieldLookupValueCollection MultipleValues = item[AttributeName] as SPFieldLookupValueCollection;
-                OptionModel om = new OptionModel();
-
                 foreach (SPFieldLookupValue itemValue in MultipleValues)
                 {
-                    om = new OptionModel();
-                    om.Code = itemValue.LookupId.ToString();
-                    om.Name = itemValue.LookupValue.ToString();
-                    listValues.Add(om);
-                    //ListItem litem = new ListItem();
-                    //litem.Text = itemValue.LookupValue;
-                    //litem.Value = itemValue.LookupId.ToString();
-                    //dropdownlist.Items.Add(litem);
-
+                    listValues.Add(new OptionModel
+                    {
+                        Code = itemValue.LookupId.ToString(),
+                        Name = itemValue.LookupValue.ToString()
+                    });
                 }
             }
             return listValues;
@@ -220,7 +166,6 @@ namespace Daikin.BusinessLogics.Common
         {
             string branch = "";
             List<string> listBranch = new List<string>();
-            //SPList list = web.Lists[new Guid("308cecf4-12c7-4930-b097-01faa963f27c")];
             SPList list = web.Lists["Master Finance Team"]; //TESTING LOCAL
             var q = new SPQuery()
             {
@@ -232,19 +177,13 @@ namespace Daikin.BusinessLogics.Common
 
             foreach (SPListItem item in r)
             {
-                try
-                {
-                    string itemAttributeValue = item[AttributeName].ToString();
-                    branch = itemAttributeValue.Split('#')[1];
-                    listBranch.Add(branch);
-                }
-                catch
-                {
-
-                }
+                string itemAttributeValue = item[AttributeName].ToString();
+                branch = itemAttributeValue.Split('#')[1];
+                listBranch.Add(branch);
             }
             return listBranch;
         }
+
         public bool IsUserExistsFinanceTeam(SPWeb web, string AttributeName, string CompareValue)
         {
             bool IsExists = false;
@@ -259,18 +198,10 @@ namespace Daikin.BusinessLogics.Common
 
             foreach (SPListItem item in r)
             {
-                try
+                string itemAttributeValue = item[AttributeName].ToString();
+                if (itemAttributeValue.ToLower() == CompareValue.ToLower())
                 {
-                    string itemAttributeValue = item[AttributeName].ToString();
-                    if (itemAttributeValue.ToLower() == CompareValue.ToLower())
-                    {
-                        IsExists = true;
-                        return IsExists;
-                    }
-                }
-                catch
-                {
-
+                    return true;
                 }
             }
             return IsExists;
@@ -289,19 +220,12 @@ namespace Daikin.BusinessLogics.Common
             List<string> listBranch = new List<string>();
             foreach (SPListItem item in r)
             {
-                try
+                string itemAttributeValue = item["UserAccName"].ToString();
+                if (itemAttributeValue.ToLower().Contains(CurrentLogin.ToLower()))
                 {
-                    string itemAttributeValue = item["UserAccName"].ToString();
-                    if (itemAttributeValue.ToLower().Contains(CurrentLogin.ToLower()))
-                    {
-                        string itemBranchValue = item["Branch"].ToString();
-                        string branch = itemBranchValue.Split('#')[1];
-                        listBranch.Add(branch);
-                    }
-                }
-                catch
-                {
-
+                    string itemBranchValue = item["Branch"].ToString();
+                    string branch = itemBranchValue.Split('#')[1];
+                    listBranch.Add(branch);
                 }
             }
             return listBranch;
@@ -330,8 +254,10 @@ namespace Daikin.BusinessLogics.Common
                     group = root.SiteGroups[groupName];
                 });
             }
-            catch { }
-
+            catch
+            {
+                group = null;
+            }
             // If it doesn't, add it
             if (group == null)
             {
@@ -383,208 +309,92 @@ namespace Daikin.BusinessLogics.Common
                 }
             });
         }
-        public string AddUserToGroupPermission(string siteURL, string userName, string groupName)
-        {
-            try
-            {
-                SPSecurity.RunWithElevatedPrivileges(delegate ()
-                {
-                    using (SPSite site = new SPSite(siteURL))
-                    {
-                        using (SPWeb myWeb = site.OpenWeb())
-                        {
-                            myWeb.AllowUnsafeUpdates = true;
-                            SPUser spUser = myWeb.EnsureUser(userName);
-                            SPGroup spGroup = myWeb.SiteGroups[groupName];
-                            int noofcounts = spGroup.Users.Count;
-                            spGroup.AddUser(spUser);
-
-                            spGroup.Update();
-                            myWeb.AllowUnsafeUpdates = false;
-                        }
-                    }
-                });
-                return "OK";
-            }
-            catch (Exception ex)
-            {
-                return "Error: " + ex.Message;
-            }
-
-        }
-
-        public string GetAllAttachmentByListName(string listName, int SourceItemId, string WebUrl)
-        {
-            try
-            {
-                string attachUrl = string.Empty;
-                SPSecurity.RunWithElevatedPrivileges(delegate ()
-                {
-
-                    using (SPSite oSPsite = new SPSite(WebUrl))
-                    {
-                        using (SPWeb oSPWeb = oSPsite.OpenWeb())
-                        {
-                            oSPWeb.AllowUnsafeUpdates = true;
-                            SPList list = oSPWeb.Lists[listName];
-                            SPListItem item = list.GetItemById(SourceItemId);
-
-                            SPAttachmentCollection attachmentsColl = item.Attachments;
-
-                            //Loop through each attachment
-                            foreach (string attachment in attachmentsColl)
-                            {
-                                SPFile file = oSPWeb.GetFile(attachmentsColl.UrlPrefix + attachment);
-                                attachUrl += ";" + attachmentsColl.UrlPrefix + attachment;
-                            }
-
-                        }
-                    }
-                });
-                return attachUrl;
-            }
-            catch (Exception ex)
-            {
-                return "Error: " + ex.Message;
-            }
-        }
-
-        public string CopyListAttachmentToDocLib(string WebUrl, string listName,
-            string DocLibName, string FolderNameWithDelimiterPipeline, int ItemId)
-        {
-            try
-            {
-                string ParentSiteUrl = WebUrl;
-                string DocUrl = string.Empty;
-                SPSecurity.RunWithElevatedPrivileges(delegate ()
-                {
-
-                    using (SPSite oSPsite = new SPSite(WebUrl))
-                    {
-                        using (SPWeb oSPWeb = oSPsite.OpenWeb())
-                        {
-                            oSPWeb.AllowUnsafeUpdates = true;
-
-                            //Get the List
-                            SPList list = oSPWeb.Lists[listName];
-                            SPListItem item = list.GetItemById(ItemId);
-                            #region Single Upload
-                            //string fileName = Path.GetFileName(AttachmentListUrl);
-
-                            //SPFile file = oSPWeb.GetFile(AttachmentListUrl);
-                            //byte[] binFile = file.OpenBinary();
-                            #endregion
-
-                            string destUrl = string.Empty;
-
-                            string InitWebUrl = WebUrl;
-
-                            //Activate when single upload
-                            //DocUrl = UploadDocLib(binFile, ParentSiteUrl, DocLibName, destUrl);
-
-
-                            //Loop through each list item (BULK)
-                            //Get all attachments
-                            SPAttachmentCollection attachmentsColl = item.Attachments;
-
-                            foreach (string attachment in attachmentsColl)
-                            {
-                                #region Create folder with subfolders
-                                string fileName = attachment;
-                                WebUrl = InitWebUrl;
-                                if (FolderNameWithDelimiterPipeline.Contains("|"))
-                                {
-                                    string[] folders = FolderNameWithDelimiterPipeline.Split('|');
-                                    if (!WebUrl.EndsWith("/"))
-                                    {
-                                        WebUrl += "/" + DocLibName;
-                                    }
-                                    else
-                                    {
-                                        WebUrl += DocLibName;
-                                    }
-                                    foreach (string f in folders)
-                                    {
-                                        if (!string.IsNullOrEmpty(f))
-                                        {
-                                            WebUrl += "/" + f;
-                                            ensureParentFolder(WebUrl + "/" + fileName, ParentSiteUrl);
-                                        }
-                                    }
-                                    destUrl = WebUrl + "/" + fileName;
-                                }
-                                else
-                                {
-
-                                    destUrl = WebUrl + DocLibName + "/" + FolderNameWithDelimiterPipeline + "/" + fileName;
-                                    ensureParentFolder(destUrl, ParentSiteUrl);
-                                }
-
-                                #endregion
-
-                                SPFile file = oSPWeb.GetFile(attachmentsColl.UrlPrefix + attachment);
-
-                                byte[] binFile = file.OpenBinary();
-                                UploadDocLib(binFile, ParentSiteUrl, DocLibName, destUrl);
-
-                            }
-
-                            oSPWeb.AllowUnsafeUpdates = false;
-
-                        }
-                    }
-                });
-                return DocUrl;
-            }
-            catch (Exception ex)
-            {
-                throw ex;
-            }
-        }
 
         public string RemovePatternUserWithDomain(string loginName)
         {
             return loginName.Contains("|") ?
                          loginName.Split('|')[1] : loginName;
         }
+
         public string GetCurrentUserLogin(string SPUrl, bool WithPattern = true)
         {
             //With Pattern = i:0#.w|eiu\kenny
             //Without Pattern = eiu\kenny
-            SPSite site = new SPSite(SPUrl);
-            SPWeb web = site.OpenWeb();
             string CurrentUser = string.Empty;
-            if (!WithPattern)
-                CurrentUser = web.CurrentUser.LoginName.Contains("|") ?
-                         web.CurrentUser.LoginName.Split('|')[1] : web.CurrentUser.LoginName;
-            else
-                CurrentUser = web.CurrentUser.LoginName;
+            using (SPSite site = new SPSite(SPUrl))
+            using (SPWeb web = site.OpenWeb())
+            {
+                if (WithPattern)
+                {
+                    CurrentUser = web.CurrentUser.LoginName;
+                }
+                else
+                {
+                    CurrentUser = web.CurrentUser.LoginName.Contains("|") ?
+                        web.CurrentUser.LoginName.Split('|')[1] : web.CurrentUser.LoginName;
+                }
+            }
             return CurrentUser;
+        }
+
+        public string GetCurrentUserLogin()
+        {
+            SPWeb web = SPContext.Current.Web;
+            if (web?.CurrentUser == null) return string.Empty;
+
+            string loginName = web.CurrentUser.LoginName;
+            if (loginName.Contains("\\"))
+            {
+                var split = loginName.Split('\\');
+                return split[split.Length - 1];
+            }
+            return loginName;
+        }
+
+        public string GetCurrentUserLoginWithPattern()
+        {
+            SPWeb web = SPContext.Current.Web;
+            return web.CurrentUser.LoginName;
         }
 
         public int GetCurrentUserId(string SPUrl)
         {
-            SPSite site = new SPSite(SPUrl);
-            SPWeb web = site.OpenWeb();
-            return web.CurrentUser.ID;
+            using (SPSite site = new SPSite(SPUrl))
+            using (SPWeb web = site.OpenWeb())
+            {
+                return web.CurrentUser.ID;
+            }
         }
 
         public string GetCurrentLoginFullName(string SPUrl)
         {
-            SPSite site = new SPSite(SPUrl);
-            SPWeb web = site.OpenWeb();
-
-            string CurrentUser = web.CurrentUser.Name;
+            string CurrentUser = string.Empty;
+            using (SPSite site = new SPSite(SPUrl))
+            using (SPWeb web = site.OpenWeb())
+            {
+                CurrentUser = web.CurrentUser.Name;
+            }
             return CurrentUser;
+        }
+
+        public string GetCurrentLoginFullName()
+        {
+            return SPContext.Current.Web.CurrentUser.Name;
         }
 
         public string GetCurrentLoginEmail(string SPUrl)
         {
-            SPSite site = new SPSite(SPUrl);
-            SPWeb web = site.OpenWeb();
+            using (SPSite site = new SPSite(SPUrl))
+            using (SPWeb web = site.OpenWeb())
+            {
+                return web.CurrentUser.Email;
+            }
+        }
 
-            string CurrentUser = web.CurrentUser.Email;
-            return CurrentUser;
+        public string GetCurrentLoginEmail()
+        {
+            SPWeb web = SPContext.Current.Web;
+            return web.CurrentUser.Email;
         }
 
         public string CreateFolderDocumentLibrary(string FolderName, string SiteUrl, string DocLibName)
@@ -637,8 +447,6 @@ namespace Daikin.BusinessLogics.Common
                                 web.AllowUnsafeUpdates = false;
 
                             }
-
-                            //parentFolder.DocumentLibrary.Permissions.Remove(0);
                         }
                     }
                 }
@@ -648,12 +456,7 @@ namespace Daikin.BusinessLogics.Common
         public void UploadFileInCustomList(string List_Name, int Item_ID, string PathFile, string Url_Site)
         {
             string File_Name = Path.GetFileName(PathFile);
-
-            FileStream fs = new FileStream(PathFile, FileMode.Open, FileAccess.Read);
-
-            Byte[] imgByte = new byte[fs.Length];
-            fs.Read(imgByte, 0, System.Convert.ToInt32(fs.Length));
-            fs.Close();
+            Byte[] imgByte = File.ReadAllBytes(PathFile);
             SPSecurity.RunWithElevatedPrivileges(delegate ()
             {
                 using (SPSite Site = new SPSite(Url_Site))
@@ -664,23 +467,54 @@ namespace Daikin.BusinessLogics.Common
                         SPList List = Web.Lists[List_Name];
                         SPListItem item = List.GetItemById(Item_ID);
                         SPAttachmentCollection attchList = item.Attachments;
-                        int countElem = attchList.Count;
-                        if (countElem > 0)
+
+                        // Remove existing file with the same name
+                        for (int i = attchList.Count - 1; i >= 0; i--)
                         {
-                            for (int i = 0; i < countElem; i++)
+                            if (string.Equals(attchList[i], File_Name, StringComparison.OrdinalIgnoreCase))
                             {
-                                string currAttch = attchList[i];
-                                if (currAttch.ToUpper() == File_Name.ToUpper())
-                                {
-                                    attchList.Delete(File_Name);
-                                    break;
-                                }
+                                attchList.Delete(File_Name);
+                                break;
                             }
                         }
 
                         item.Attachments.Add(File_Name, imgByte);
-                        string fileName = System.IO.Path.GetFileName(PathFile);
-                        if (List_Name.ToUpper() == "COMMERCIALS") item["Link Attachment"] = "/Lists/Commercials/Attachments/" + Item_ID.ToString() + "/" + fileName;
+                        item["Link Attachment"] = $"/Lists/{List_Name}/Attachments/" + Item_ID.ToString() + "/" + File_Name;
+                        item.Update();
+                        Web.AllowUnsafeUpdates = false;
+                    }
+                }
+            });
+
+        }
+
+        public void UploadAttachmentFromVirtualLibrary(string List_Name, int Item_ID, string PathFile)
+        {
+            string File_Name = Path.GetFileName(PathFile);
+            Byte[] imgByte = File.ReadAllBytes(PathFile);
+            SPSecurity.RunWithElevatedPrivileges(delegate ()
+            {
+                using (SPSite Site = new SPSite(new Guid(Utility.SiteId)))
+                {
+                    using (SPWeb Web = Site.OpenWeb(new Guid(Utility.WebId)))
+                    {
+                        Web.AllowUnsafeUpdates = true;
+                        SPList List = Web.Lists[List_Name];
+                        SPListItem item = List.GetItemById(Item_ID);
+                        SPAttachmentCollection attchList = item.Attachments;
+
+                        // Remove existing file with the same name
+                        for (int i = attchList.Count - 1; i >= 0; i--)
+                        {
+                            if (string.Equals(attchList[i], File_Name, StringComparison.OrdinalIgnoreCase))
+                            {
+                                attchList.Delete(File_Name);
+                                break;
+                            }
+                        }
+
+                        item.Attachments.Add(File_Name, imgByte);
+                        //item["Link Attachment"] = $"/Lists/{List_Name}/Attachments/" + Item_ID.ToString() + "/" + File_Name;
                         item.Update();
                         Web.AllowUnsafeUpdates = false;
                     }
@@ -729,37 +563,63 @@ namespace Daikin.BusinessLogics.Common
 
         public void UploadFileInCustomList(string List_Name, int Item_ID, byte[] ContentData, string Url_Site, string File_Name)
         {
-            SPSecurity.RunWithElevatedPrivileges(delegate ()
+            SPSecurity.RunWithElevatedPrivileges(() =>
             {
-                using (SPSite Site = new SPSite(Url_Site))
+                using (SPSite site = new SPSite(Url_Site))
                 {
-                    using (SPWeb Web = Site.OpenWeb())
+                    using (SPWeb web = site.OpenWeb())
                     {
-                        Web.AllowUnsafeUpdates = true;
-                        SPList List = Web.Lists[List_Name];
-                        SPListItem item = List.GetItemById(Item_ID);
-                        SPAttachmentCollection attchList = item.Attachments;
-                        int countElem = attchList.Count;
-                        if (countElem > 0)
+                        web.AllowUnsafeUpdates = true;
+                        SPList list = web.Lists[List_Name];
+                        SPListItem item = list.GetItemById(Item_ID);
+                        SPAttachmentCollection attachments = item.Attachments;
+                        foreach (var att in attachments)
                         {
-                            for (int i = 0; i < countElem; i++)
+                            if (att.ToString().ToUpperInvariant() == File_Name.ToUpperInvariant())
                             {
-                                string currAttch = attchList[i];
-                                if (currAttch.ToUpper() == File_Name.ToUpper())
-                                {
-                                    attchList.Delete(File_Name);
-                                    break;
-                                }
+                                attachments.Delete(File_Name);
+                                break;
                             }
                         }
-
-                        item.Attachments.Add(File_Name, ContentData);
-                        //item.Update();
-                        Web.AllowUnsafeUpdates = false;
-                        System.Threading.Thread.Sleep(TimeSpan.FromSeconds(10));
+                        attachments.Add(File_Name, ContentData);
+                        item.Update();
+                        web.AllowUnsafeUpdates = false;
                     }
                 }
             });
+        }
+
+        public void UploadFileInCustomList(string List_Name, int Item_ID, string PathFile, string File_Name, string Url_Site)
+        {
+            FileStream fileStream = File.OpenRead(PathFile);
+            var ContentData = new byte[fileStream.Length];
+            using (SPSite Site = new SPSite(Url_Site))
+            {
+                using (SPWeb Web = Site.OpenWeb())
+                {
+                    Web.AllowUnsafeUpdates = true;
+                    SPList List = Web.Lists[List_Name];
+                    SPListItem item = List.GetItemById(Item_ID);
+                    SPAttachmentCollection attchList = item.Attachments;
+                    int countElem = attchList.Count;
+                    if (countElem > 0)
+                    {
+                        for (int i = 0; i < countElem; i++)
+                        {
+                            string currAttch = attchList[i];
+                            if (currAttch.ToUpper() == File_Name.ToUpper())
+                            {
+                                attchList.Delete(File_Name);
+                                break;
+                            }
+                        }
+                    }
+
+                    item.Attachments.Add(File_Name, ContentData);
+                    item.Update();
+                    Web.AllowUnsafeUpdates = false;
+                }
+            }
 
         }
 
@@ -801,7 +661,7 @@ namespace Daikin.BusinessLogics.Common
                         SPFolder myLibrary = oWeb.Folders[DocLibName];
 
                         Boolean replaceExistingFiles = true;
-                        SPFile spfile = myLibrary.Files.Add(DestUrl, arrFile, replaceExistingFiles);
+                        myLibrary.Files.Add(DestUrl, arrFile, replaceExistingFiles);
 
                         myLibrary.Update();
                         oWeb.AllowUnsafeUpdates = false;
@@ -813,7 +673,6 @@ namespace Daikin.BusinessLogics.Common
 
         public string UploadDocLib(string PathFile, string UrlSite, string DocLibName, string DestUrl)
         {
-            string FileName = Path.GetFileName(PathFile);
             SPSecurity.RunWithElevatedPrivileges(delegate ()
             {
 
@@ -828,7 +687,7 @@ namespace Daikin.BusinessLogics.Common
                         SPFolder myLibrary = oWeb.Folders[DocLibName];
                         Boolean replaceExistingFiles = true;
                         FileStream fileStream = File.OpenRead(PathFile);
-                        SPFile spfile = myLibrary.Files.Add(DestUrl, fileStream, replaceExistingFiles);
+                        myLibrary.Files.Add(DestUrl, fileStream, replaceExistingFiles);
                         myLibrary.Update();
                         oWeb.AllowUnsafeUpdates = false;
                     }
@@ -836,38 +695,6 @@ namespace Daikin.BusinessLogics.Common
             });
             return DestUrl;
         }
-
-        //public void DeleteFileInDocumentLibrary(string SiteUrl, string DocumentURL)
-        //{
-        //    SPSecurity.RunWithElevatedPrivileges(delegate ()
-        //    {
-        //        using (SPSite site = new SPSite(SiteUrl))
-        //        {
-        //            using (SPWeb web = site.OpenWeb())
-        //            {
-        //                web.AllowUnsafeUpdates = true;
-
-        //                string folderUrl = new Utility().GetParentUriString(new Uri(DocumentURL));
-
-        //                SPFolder folder = web.GetFolder(folderUrl);
-        //                string FileName = Path.GetFileName(DocumentURL);
-
-        //                SPFileCollection files = folder.Files;
-        //                for (int i = 0; i < files.Count; i++)
-        //                {
-        //                    SPFile tempFile = files[i];
-        //                    if (tempFile.Name.ToUpper() == FileName.ToUpper())
-        //                    {
-        //                        folder.Files.Delete(tempFile.Url);
-        //                        break;
-        //                    }
-        //                }
-
-        //                web.AllowUnsafeUpdates = false;
-        //            }
-        //        }
-        //    });
-        //}
 
         public void DeleteFileInSharePointListItem(int ItemId, string File_Name, string List_Name, string Url_Site)
         {
@@ -901,37 +728,188 @@ namespace Daikin.BusinessLogics.Common
 
         public void StartWorkflowBySystemAccount(string SiteURL, int Item_ID, string WF_Name, string List_Name)
         {
+            SPSite spSite = new SPSite(SiteURL);
+            SPWeb Web = spSite.OpenWeb();
+            var currentLogin = new Utility().GetConfigValue("SystemUser");
+            SPUserToken token = Web.EnsureUser(currentLogin).UserToken;
+            spSite = new SPSite(Web.Site.ID, token);
+            Web = spSite.OpenWeb();
+            SPSecurity.RunWithElevatedPrivileges(delegate ()
+            {
+                SPList List = Web.Lists.TryGetList(List_Name);
+                SPListItem item = List.GetItemById(Item_ID);
+                SPWorkflowAssociationCollection associationCollection = List.WorkflowAssociations;
+                foreach (SPWorkflowAssociation association in associationCollection)
+                {
+                    if (association.Name.ToUpper() == WF_Name.ToUpper())
+                    {
+                        Web.AllowUnsafeUpdates = true;
+                        association.AssociationData = string.Empty;
+                        spSite.WorkflowManager.StartWorkflow(item, association, association.AssociationData);
+                        Web.AllowUnsafeUpdates = false;
+                        break;
+                    }
+                }
+            });
+        }
+
+        public Dictionary<string, object> RetrieveAttachmentBase64(string SiteURL, string ListName, int ItemID, string FileName)
+        {
             try
             {
-                SPSite spSite = new SPSite(SiteURL);
-                SPWeb Web = spSite.OpenWeb();
-                var currentLogin = new Utility().GetConfigValue("SystemUser");
-                SPUserToken token = Web.EnsureUser(currentLogin).UserToken;
-                spSite = new SPSite(Web.Site.ID, token);
-                Web = spSite.OpenWeb();
-                SPSecurity.RunWithElevatedPrivileges(delegate ()
+                SPListItem item = new SPSite(SiteURL).OpenWeb().Lists[ListName].GetItemById(ItemID);
+                SPAttachmentCollection attchList = item.Attachments;
+                using (SPSite site = new SPSite(SiteURL))
                 {
-                    SPList List = Web.Lists.TryGetList(List_Name);
-                    SPListItem item = List.GetItemById(Item_ID);
-                    //SPList parentList = item.ParentList;
-                    SPWorkflowAssociationCollection associationCollection = List.WorkflowAssociations;
-                    foreach (SPWorkflowAssociation association in associationCollection)
+                    using (SPWeb web = site.OpenWeb())
                     {
-                        if (association.Name.ToUpper() == WF_Name.ToUpper())
+                        if (attchList.Count == 0)
                         {
-                            Web.AllowUnsafeUpdates = true;
-                            association.AssociationData = string.Empty;
-                            spSite.WorkflowManager.StartWorkflow(item, association, association.AssociationData);
-                            Web.AllowUnsafeUpdates = false;
-                            break;
+                            return new Dictionary<string, object>
+                            {
+                                {successKey, false }, {messageKey, "There are no attachments" }, {base64Key, "" }
+                            };
+                        }
+                        foreach (string currAttach in attchList)
+                        {
+                            if (currAttach.StartsWith(FileName, StringComparison.OrdinalIgnoreCase))
+                            {
+                                string fileUrl = attchList.UrlPrefix + currAttach;
+                                string urlPrefix = attchList.UrlPrefix;
+                                Console.WriteLine(urlPrefix);
+                                SPFile file = web.GetFile(fileUrl);
+                                using (Stream fileStream = file.OpenBinaryStream())
+                                {
+                                    using (MemoryStream memoryStream = new MemoryStream())
+                                    {
+                                        fileStream.CopyTo(memoryStream);
+                                        string base64 = Convert.ToBase64String(memoryStream.ToArray());
+                                        return new Dictionary<string, object>
+                                        {
+                                            {successKey, true }, {messageKey, "File retrieved successfully" }, {base64Key, base64 }
+                                        };
+                                    }
+                                }
+                            }
                         }
                     }
-                });
+                    return new Dictionary<string, object>
+                    {
+                        {successKey, false }, {messageKey, "File not found" }, {base64Key, "" }
+                    };
+                }
+
             }
             catch (Exception ex)
             {
-                throw ex;
+                return new Dictionary<string, object>
+                {
+                    {successKey, false }, {messageKey, ex.Message }, {base64Key, "" }
+                };
             }
+        }
+
+        public Dictionary<string, object> RetrieveAttachmentBase64(string FileName)
+        {
+            string filePath = $@"\\dbs1\Nintex\Subcon\PO_Data\PrintOut\DONE\{FileName}.pdf";
+            try
+            {
+                if (!File.Exists(filePath))
+                {
+                    return new Dictionary<string, object>
+                    {
+                        {successKey, false },
+                        {messageKey, "File not found" },
+                        {base64Key, "" }
+                    };
+                }
+                byte[] fileBytes = File.ReadAllBytes(filePath);
+                string base64String = Convert.ToBase64String(fileBytes);
+                return new Dictionary<string, object>
+                {
+                    {successKey, true },
+                    {messageKey, "File retrieved successfully" },
+                    {base64Key, base64String }
+                };
+            }
+            catch (Exception ex)
+            {
+                return new Dictionary<string, object>
+                {
+                    {successKey, false },
+                    {messageKey, ex.Message },
+                    {base64Key, "" }
+                };
+            }
+        }
+
+        public void UpdateListItem(CommonUpdateModel model)
+        {
+            Guid siteId = SPContext.Current.Site.ID;
+            Guid webId = SPContext.Current.Web.ID;
+            SPSecurity.RunWithElevatedPrivileges(delegate ()
+            {
+                using (SPSite site = new SPSite(siteId))
+                using (SPWeb web = site.OpenWeb(webId))
+                {
+                    try
+                    {
+                        web.AllowUnsafeUpdates = true;
+                        SPList list = web.Lists[model.ListName];
+                        SPListItem oListItem = list.GetItemById(model.ListItemId);
+                        oListItem["Form_x0020_Status"] = model.FormStatus;
+                        oListItem["Workflow_x0020_Status"] = model.WorkflowStatus;
+                        oListItem["Approval_x0020_Status"] = model.ApprovalStatus;
+                        oListItem.SystemUpdate(false);
+                    }
+                    finally
+                    {
+                        web.AllowUnsafeUpdates = false;
+                    }
+                }
+            });
+        }
+
+        private DataTable GetSharepointListData(string ListName)
+        {
+            if (string.IsNullOrEmpty(ListName))
+            {
+                throw new ArgumentException("List name cannot be null or empty.", nameof(ListName));
+            }
+            var dt = new DataTable();
+            SPSecurity.RunWithElevatedPrivileges(delegate ()
+            {
+                using (SPSite site = new SPSite(SPContext.Current.Web.Url))
+                using (SPWeb web = site.OpenWeb())
+                {
+                    SPList list = web.Lists.TryGetList(ListName);
+                    if (list == null)
+                    {
+                        throw new InvalidOperationException($"List '{ListName}' not found.");
+                    }
+                    SPListItemCollection items = list.Items;
+                    dt = items.GetDataTable();
+                }
+            });
+            return dt;
+        }
+
+        public List<Apps.Master.Model.OptionModel> MapListDataToOption(string ListName, string CodeColumn, string DisplayColumn)
+        {
+            List<Apps.Master.Model.OptionModel> list = new List<Apps.Master.Model.OptionModel>();
+            var data = GetSharepointListData(ListName);
+            foreach (DataRow row in data.Rows)
+            {
+                list.Add(new Apps.Master.Model.OptionModel
+                {
+                    Code = Utility.GetStringValue(row, CodeColumn),
+                    Name = Utility.GetStringValue(row, DisplayColumn),
+                    Active = Utility.GetStringValue(row, "Active"),
+                    Short_x0020_Name = ListName == "Master Material Anaplan" ? Utility.GetStringValue(row, "Procurement_x0020_Department_x001") : ""
+                });
+            }
+            list.Sort((x, y) => x.Name.CompareTo(y.Name));
+            return list;
         }
 
     }

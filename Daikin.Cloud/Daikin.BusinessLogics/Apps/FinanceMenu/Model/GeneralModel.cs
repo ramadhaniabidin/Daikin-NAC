@@ -75,6 +75,9 @@ namespace Daikin.BusinessLogics.Apps.FinanceMenu.Model
         public string Pending_Approver_Role { get; set; }
         public string List_Name { get; set; }
         public string Procurement_Department_Name { get; set; }
+        public decimal Grand_Total { get; set; }
+        public int Record_Count { get; set; }
+        public string Form_Url { get; set; }
     }
 
     public class FinanceMenuExcelModel
@@ -138,5 +141,40 @@ namespace Daikin.BusinessLogics.Apps.FinanceMenu.Model
     }
     class GeneralModel
     {
+    }
+
+    public class FinanceProcessedModel
+    {
+        public string Nintex_No { get; set; }
+        public DateTime Payment_Date { get; set; }
+        public string Transaction_No { get; set; }
+        public int Item_ID { get; set; }
+        public string Status { get; set; }
+        public string TransNo { get; set; }
+        public int Header_ID { get; set; }
+    }
+
+    public class FinanceMenuSearchModel
+    {
+        public string SearchBy { get; set; }
+        public string Keywords { get; set; }
+        public string BranchName { get; set; }
+        public int PageIndex { get; set; }
+        public int PageSize { get; set; }
+        public int DocNoFrom { get; set; }
+        public int DocNoTo { get; set; }
+        public string StartDate { get; set; }
+        public string EndDate { get; set; }
+        public string Status { get; set; }
+        public string ModuleId { get; set; }
+        public string DueDate { get; set; }
+        public string ProcurementDepartment { get; set; }
+    }
+
+    public class ReportPDFModel
+    {
+        public string RDLC { get; set; }
+        public string Dataset { get; set; }
+        public string StoredProcedure { get; set; }
     }
 }

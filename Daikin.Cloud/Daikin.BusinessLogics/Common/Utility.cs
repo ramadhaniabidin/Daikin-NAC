@@ -1,4 +1,5 @@
-﻿using Microsoft.SharePoint;
+﻿using Daikin.BusinessLogics.Common.Model;
+using Microsoft.SharePoint;
 using Microsoft.SharePoint.Utilities;
 using System;
 using System.Collections.Generic;
@@ -20,70 +21,37 @@ namespace Daikin.BusinessLogics.Common
 {
     public class Utility
     {
-        public static string LevelAccessMessage = "You don't have permission to trigger this action";
-        //public const string SpSiteUrl = "http://drc-hr/Lists/Scheduled%20Payment";
-        //public const string SpSiteUrl ="https://sp3.daikin.co.id:8443/Lists/Scheduled%20Payment"; 
-        public const string SpSiteUrl = "https://sp3.daikin.co.id:8443/";
-        public const string SpSiteUrl_DEV = "http://spdev:3473/";
-        private const string ENCRYPTION_KEY = "G21Express";
-
+        public const string LevelAccessMessage = "You don't have permission to trigger this action";
+        public static readonly string SpSiteUrl = ConfigurationManager.AppSettings["SiteUrl"];
+        public static readonly string Old_SpSiteUrl = "https://sp3.daikin.co.id:8443/";
+        public static readonly string SiteId = ConfigurationManager.AppSettings["SiteId"];
+        public static readonly string WebId = ConfigurationManager.AppSettings["WebId"];
+        private static string ENCRYPTION_KEY = ConfigurationManager.AppSettings["ENCRYPTION_KEY"];
+        private static string SALT_KEY = ConfigurationManager.AppSettings["SALT_KEY"];
+        private readonly DatabaseManager db = new DatabaseManager();
+        SqlConnection conn = new SqlConnection();
+        
         #region Encryption/decryption
         /// <summary>
         /// The salt value used to strengthen the encryption.
         /// </summary>
-        private static readonly byte[] Salt = Encoding.ASCII.GetBytes(ENCRYPTION_KEY.Length.ToString());
-
-        /// <summary>
-        /// Encrypts any string using the Rijndael algorithm.
-        /// </summary>
-        /// <param name="inputText">The string to encrypt.</param>
-        /// <returns>A Base64 encrypted string.</returns>
-        public static string Encrypt(string inputText)
-        {
-            var rijndaelCipher = new RijndaelManaged();
-            byte[] plainText = Encoding.Unicode.GetBytes(inputText.Replace(" ", "+"));
-            //Rfc2898DeriveBytes secretKey1 = new Rfc2898DeriveBytes(ENCRYPTION_KEY, SALT);
-            var SecretKey = new PasswordDeriveBytes(ENCRYPTION_KEY, Salt);
-            using (
-            ICryptoTransform encryptor = rijndaelCipher.CreateEncryptor(SecretKey.GetBytes(32),
-            SecretKey.GetBytes(16)))
-            using (var memoryStream = new MemoryStream())
-            {
-                using (var cryptoStream = new CryptoStream(memoryStream, encryptor, CryptoStreamMode.Write))
-                {
-                    cryptoStream.Write(plainText, 0, plainText.Length);
-                    cryptoStream.FlushFinalBlock();
-                    return Convert.ToBase64String(memoryStream.ToArray());
-                }
-            }
-        }
-
-        /// <summary>
-        /// Decrypts a previously encrypted string.
-        /// </summary>
-        /// <param name="inputText">The encrypted string to decrypt.</param>
-        /// <returns>A decrypted string.</returns>
-        public static string Decrypt(string inputText)
-        {
-            var rijndaelCipher = new RijndaelManaged();
-            byte[] encryptedData = Convert.FromBase64String(inputText);
-            //Rfc2898DeriveBytes secretKey1 = new Rfc2898DeriveBytes(ENCRYPTION_KEY, SALT);
-            var secretKey = new PasswordDeriveBytes(ENCRYPTION_KEY, Salt);
-            using (ICryptoTransform decryptor = rijndaelCipher.CreateDecryptor(secretKey.GetBytes(32), secretKey.GetBytes(16)))
-            {
-                using (var memoryStream = new MemoryStream(encryptedData))
-                {
-                    using (var cryptoStream = new CryptoStream(memoryStream, decryptor, CryptoStreamMode.Read))
-                    {
-                        var plainText = new byte[encryptedData.Length];
-                        int decryptedCount = cryptoStream.Read(plainText, 0, plainText.Length);
-                        return Encoding.Unicode.GetString(plainText, 0, decryptedCount).Replace("+", " ");
-                    }
-                }
-            }
-        }
+        private static readonly byte[] Salt = Encoding.ASCII.GetBytes(SALT_KEY);
 
         #endregion
+
+        public List<string> ListRemarks(SPWeb web, string Module_Name)
+        {
+            SPList list = web.Lists["Master Finance Check"];
+            var q = new SPQuery { Query = @"<Where><Eq><FieldRef Name='Module' /><Value Type='Text'>" + Module_Name + "</Value></Eq></Where>" };
+            List<string> listRem = new List<string>();
+
+            var r = list.GetItems(q);
+            foreach (SPListItem i in r)
+            {
+                listRem.Add(i["Title"].ToString());
+            }
+            return listRem;
+        }
 
         public string CutOffInputSystem(string ModuleCode)
         {
@@ -114,49 +82,39 @@ namespace Daikin.BusinessLogics.Common
                 }
                 return string.Empty;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 db.CloseConnection(ref conn);
-                throw ex;
+                throw;
             }
 
         }
 
-        DatabaseManager db = new DatabaseManager();
-        SqlConnection conn = new SqlConnection();
-
-        public void UpdateDocumentReceived(string ID, string Module_ID)
+        public CommonResponseModel UpdateDocumentReceived(string ID, string Module_ID)
         {
-            //usp_Utility_UpdateDocumentReceived
             try
             {
                 db.OpenConnection(ref conn);
                 db.cmd.CommandText = "dbo.usp_Utility_UpdateDocumentReceived";
                 db.cmd.CommandType = CommandType.StoredProcedure;
                 db.cmd.Parameters.Clear();
-
                 db.AddInParameter(db.cmd, "ID", ID);
                 db.AddInParameter(db.cmd, "Module_ID", Module_ID);
-
                 db.cmd.ExecuteNonQuery();
                 db.CloseConnection(ref conn);
+                return new CommonResponseModel
+                {
+                    Success = true, Message = "OK"
+                };
             }
             catch (Exception ex)
             {
                 db.CloseConnection(ref conn);
-                throw ex;
-            }
-        }
-
-        public static string GetValueFromArray(string[] data, int index)
-        {
-            try
-            {
-                return data[index];
-            }
-            catch
-            {
-                return "";
+                return new CommonResponseModel
+                {
+                    Success = false,
+                    Message = $"Error occurred at UpdateDocumentReceived method in Utility | {ex.Message}"
+                };
             }
         }
 
@@ -170,10 +128,10 @@ namespace Daikin.BusinessLogics.Common
                 db.CloseConnection(ref conn);
                 return Branch;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 db.CloseConnection(ref conn);
-                throw ex;
+                throw;
             }
         }
 
@@ -192,10 +150,10 @@ namespace Daikin.BusinessLogics.Common
                 db.CloseConnection(ref conn);
                 return Utility.ConvertDataTableToList<Model.ApproverRoleModel>(dtBranch);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 db.CloseConnection(ref conn);
-                throw ex;
+                throw;
 
             }
 
@@ -211,15 +169,16 @@ namespace Daikin.BusinessLogics.Common
                 db.CloseConnection(ref conn);
                 return Approver;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 db.CloseConnection(ref conn);
-                throw ex;
+                throw;
             }
         }
 
         public void GetPendingApproverReplace(string listName, int itemID, string userName)
         {
+            db.CloseConnection(ref conn);
             try
             {
                 db.OpenConnection(ref conn);
@@ -235,30 +194,14 @@ namespace Daikin.BusinessLogics.Common
                 db.CloseDataReader(reader);
                 db.CloseConnection(ref conn);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 db.CloseConnection(ref conn);
-                throw ex;
+                throw;
             }
         }
+        
 
-        public string GetRequesterName(SPWeb web, string ID, string ListName)
-        {
-            string RequesterName = "";
-            SPList list = web.Lists[ListName];
-            var q = new SPQuery()
-            {
-                Query = @"<Where><Eq><FieldRef Name='ID' /><Value Type='Counter'>" + ID + "</Value></Eq></Where>"
-            };
-
-
-            var r = list.GetItems(q);
-            foreach (SPListItem i in r)
-            {
-                RequesterName = i["Requester_x0020_Name"].ToString();
-            }
-            return RequesterName;
-        }
 
 
         public List<string> GetMappingBranchCurrentLogin(string CurrentLogin)
@@ -283,10 +226,10 @@ namespace Daikin.BusinessLogics.Common
                 }
                 return listBranch;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 db.CloseConnection(ref conn);
-                throw ex;
+                throw;
             }
         }
 
@@ -331,6 +274,15 @@ namespace Daikin.BusinessLogics.Common
             }
         }
 
+        public static int SafeGetOrdinal(SqlDataReader reader, string columnName)
+        {
+            for(int i = 0; i < reader.FieldCount; i++)
+            {
+                if (reader.GetName(i).Equals(columnName, StringComparison.OrdinalIgnoreCase)) return i;
+            }
+            return -1;
+        }
+
         public static decimal GetDecimalValue(DataRow value, string key)
         {
             try
@@ -346,7 +298,7 @@ namespace Daikin.BusinessLogics.Common
 
         public static DateTime GetDateValue(DataRow value, string key)
         {
-            DateTime date = new DateTime();
+            DateTime date = new DateTime(1, 1, 1, 0, 0, 0, DateTimeKind.Utc);
             try
             {
                 return DateTime.Parse(value[key].ToString());
@@ -355,50 +307,6 @@ namespace Daikin.BusinessLogics.Common
             {
                 return date;
             }
-        }
-
-        public string StripHTML(string input)
-        {
-            return Regex.Replace(input, "<.*?>", String.Empty).Replace("&nbsp;", " ").Replace("&amp;", "&");
-        }
-
-        public string GetUntilOrEmpty(string text, string stopAt = "", string orStopAt = "")
-        {
-            if (!String.IsNullOrWhiteSpace(text))
-            {
-                int charLocation = text.IndexOf(stopAt, StringComparison.Ordinal);
-                int charLocation2 = text.IndexOf(orStopAt, StringComparison.Ordinal);
-
-
-                if (charLocation > 0)
-                {
-                    return text.Substring(0, charLocation);
-                }
-            }
-
-            return String.Empty;
-        }
-
-        public static DataTable ToDataTable<T>(List<T> data)
-        {
-            PropertyDescriptorCollection props =
-                TypeDescriptor.GetProperties(typeof(T));
-            DataTable table = new DataTable();
-            for (int i = 0; i < props.Count; i++)
-            {
-                PropertyDescriptor prop = props[i];
-                table.Columns.Add(prop.Name, prop.PropertyType);
-            }
-            object[] values = new object[props.Count];
-            foreach (T item in data)
-            {
-                for (int i = 0; i < values.Length; i++)
-                {
-                    values[i] = props[i].GetValue(item);
-                }
-                table.Rows.Add(values);
-            }
-            return table;
         }
 
         public static List<T> ConvertDataTableToList<T>(DataTable dt)
@@ -411,6 +319,41 @@ namespace Daikin.BusinessLogics.Common
             }
             return data;
         }
+
+        public static async Task<List<T>> MapReaderToListAsync<T>(SqlDataReader _reader) where T : new()
+        {
+            List<T> list = new List<T>();
+            PropertyInfo[] props = typeof(T).GetProperties();
+            var propertyMap = props.Select(p => new { Prop = p, Ordinal = Utility.SafeGetOrdinal(_reader, p.Name) }).Where(x => x.Ordinal != -1).ToList();
+            while (await _reader.ReadAsync())
+            {
+                var item = new T();
+                foreach (var mapp in propertyMap)
+                {
+                    if (!await _reader.IsDBNullAsync(mapp.Ordinal)) mapp.Prop.SetValue(item, _reader.GetValue(mapp.Ordinal));
+                }
+                list.Add(item);
+            }
+            return list;
+        }
+
+        public static List<T> MapReaderToList<T>(SqlDataReader _reader) where T : new()
+        {
+            List<T> list = new List<T>();
+            PropertyInfo[] props = typeof(T).GetProperties();
+            var propertyMap = props.Select(p => new { Prop = p, Ordinal = Utility.SafeGetOrdinal(_reader, p.Name) }).Where(x => x.Ordinal != -1).ToList();
+            while (_reader.Read())
+            {
+                var item = new T();
+                foreach (var mapp in propertyMap)
+                {
+                    if (!_reader.IsDBNull(mapp.Ordinal)) mapp.Prop.SetValue(item, _reader.GetValue(mapp.Ordinal));
+                }
+                list.Add(item);
+            }
+            return list;
+        }
+
 
         public static T GetItem<T>(DataRow dr)
         {
@@ -435,57 +378,11 @@ namespace Daikin.BusinessLogics.Common
             return obj;
         }
 
-        public static string ToHtmlTable(DataTable dt)
-        {
-            string strHtml = "<table><tr>" + Environment.NewLine;
-            foreach (DataColumn col in dt.Columns)
-            {
-                strHtml += Environment.NewLine + "<th>" + col.ColumnName + "</th>";
-            }
-            strHtml += Environment.NewLine + "</tr>";
-            foreach (DataColumn dc in dt.Columns)
-            {
-                strHtml += Environment.NewLine + "<tr>";
-                foreach (DataRow row in dt.Rows)
-                {
-                    strHtml += Environment.NewLine + "<td>" + row[dc] + "</td>";
-                }
-                strHtml += Environment.NewLine + "</tr>";
-            }
-            strHtml += "</table>";
-            return strHtml;
-        }
-
-        public static bool IsNumeric(object Expression)
-        {
-            double retNum;
-
-            bool isNum = Double.TryParse(Convert.ToString(Expression), System.Globalization.NumberStyles.Any, System.Globalization.NumberFormatInfo.InvariantInfo, out retNum);
-            return isNum;
-        }
         #endregion
 
         #region Log
 
-        public static void SaveLog(string Process_Name, string Nintex_No, string Source_File, string Sys_Message, int Status)
-        {
-            DatabaseManager db = new DatabaseManager();
-            SqlConnection conn = new SqlConnection();
-            db.OpenConnection(ref conn);
-            db.cmd.CommandText = "usp_BatchProcessLog_Save";
-            db.cmd.CommandType = CommandType.StoredProcedure;
-            db.cmd.Parameters.Clear();
 
-            db.AddInParameter(db.cmd, "Process_Name", Process_Name);
-            db.AddInParameter(db.cmd, "Nintex_No", Nintex_No);
-            db.AddInParameter(db.cmd, "Source_File", Source_File);
-            db.AddInParameter(db.cmd, "Sys_Message", Sys_Message);
-            db.AddInParameter(db.cmd, "Status", Status);
-
-            db.cmd.ExecuteNonQuery();
-
-            db.CloseConnection(ref conn);
-        }
 
         public static void WriteToFile(string Message, bool timestampPrefix = true)
         {
@@ -531,15 +428,16 @@ namespace Daikin.BusinessLogics.Common
                 //pass
             }
 
+            #region commented-out codoe
             if (string.IsNullOrEmpty(result))
                 switch (key)
                 {
                     case "SiteUrl":
                         return "https://sp3.daikin.co.id:8443";
                     case "NetworkUser":
-                        return @"daikin\lrosandy";
+                        return @"daikin\nintex2021";
                     case "NetworkPass":
-                        return "Aircon123";
+                        return "Mq151k.$rqUd";
                     case "NetworkPath":
                         return @"\\dbs\Nintex";
                     case "SystemUser":
@@ -551,7 +449,7 @@ namespace Daikin.BusinessLogics.Common
                     default:
                         break;
                 }
-
+            #endregion
             return result;
         }
 
@@ -564,18 +462,9 @@ namespace Daikin.BusinessLogics.Common
             return cred;
         }
 
-        public string GetSqlConnection()
+        public static string GetSqlConnection()
         {
-            try
-            {
-                return ConfigurationManager.ConnectionStrings["cnstr"].ToString();
-            }
-            catch
-            {
-                //return "Data Source=SPDEV;Initial Catalog=Daikin_Nintex_Dev;User ID=sa;Password=7CxNsjEhHcWRgd*4FNY^";
-                return "Data Source=SPDEV;Initial Catalog=Daikin_Nintex_Development;User ID=sa;Password=7CxNsjEhHcWRgd*4FNY^";
-                //return"Data Source=dbs1.daikin.co.id;Initial Catalog=Daikin_Nintex;User ID=nintex;Password=Daikin#12345";
-            }
+            return ConfigurationManager.ConnectionStrings["cnstr"].ConnectionString;
         }
         #endregion
 
@@ -1177,72 +1066,60 @@ namespace Daikin.BusinessLogics.Common
             return (xmlstr);
         }
 
+        public static string ConvertValueToString(SPListItem listItem, string columnName, bool isValueNull)
+        {
+            return isValueNull ? "NULL " : $"'{listItem[columnName]}'";
+        }
+
+        public static string ConvertValueToNumber(SPListItem listItem, string columnName, bool isValueNull)
+        {
+            return isValueNull ? "NULL " : $"CAST('{listItem[columnName]}' AS NUMERIC)";
+        }
+
+        public static string ConvertValueToDateTime(SPListItem listItem, string columnName, bool isValueNull)
+        {
+            DateTime dateTime = isValueNull ? DateTime.Parse("1900-01-01") : (DateTime)listItem[columnName];
+            string formatDateTime = "yyyy-MM-dd HH:mm:ss";
+            return $"'{dateTime.ToString(formatDateTime)}'";
+        }
+
+        public static string ConvertValueToBit(SPListItem listItem, string columnName)
+        {
+            return listItem[columnName].ToString().ToUpperInvariant() == "TRUE" ? "1" : "0";
+        }
+
+        public static string ConvertValueToLookup(SPListItem listItem, string columnName)
+        {
+            var splits = listItem[columnName]?.ToString().Split('#');
+            return splits?.Length > 1 ? $"'{splits[1]}'" : "NULL";
+        }
+
         static public string getColumnValue(int SPColumnType, DataRow row, SPListItem listItem)
         {
             string val = "";
+            string columnName = Utility.GetStringValue(row, "Sharepoint_Column_Name");
+            bool isValueNull = listItem[columnName] == null;
 
             #region Values
-            if (SPColumnType == 1 || SPColumnType == 2) //Single or Multiple Line of Text
+            if (SPColumnType == 1 || SPColumnType == 2 || SPColumnType == 9) //Single or Multiple Line of Text or Choice
             {
-                val = listItem[Utility.GetStringValue(row, "Sharepoint_Column_Name")] == null ?
-                         "NULL " : "'" + listItem[Utility.GetStringValue(row, "Sharepoint_Column_Name")] + "'";
+                val = ConvertValueToString(listItem, columnName, isValueNull);
             }
             else if (SPColumnType == 3) //Number
             {
-                val = listItem[Utility.GetStringValue(row, "Sharepoint_Column_Name")] == null ?
-                "NULL " : "CAST('" + listItem[Utility.GetStringValue(row, "Sharepoint_Column_Name")] + "' AS NUMERIC) ";
+                val = ConvertValueToNumber(listItem, columnName, isValueNull);
             }
             else if (SPColumnType == 4) //datetime
             {
-
-                DateTime dateTime = listItem[Utility.GetStringValue(row, "Sharepoint_Column_Name")] == null ?
-                       DateTime.Parse("1900-01-01") : (DateTime)listItem[Utility.GetStringValue(row, "Sharepoint_Column_Name")];
-
-                val = "'" + dateTime.ToString("yyyy-MM-dd HH:mm:ss") + "'";
-
+                val = ConvertValueToDateTime(listItem, columnName, isValueNull);
             }
             else if (SPColumnType == 6) //Yes or No
             {
-                if (listItem[Utility.GetStringValue(row, "Sharepoint_Column_Name")].ToString().ToUpper() == "TRUE")
-                {
-                    val = "1";
-                }
-                else
-                {
-                    val = "0";
-                }
+                val = ConvertValueToBit(listItem, columnName);
             }
             else if (SPColumnType == 7 || SPColumnType == 5) //Person or Group || Lookup
             {
-                //string originalValue = listItem[Utility.GetStringValue(row, "Sharepoint_Column_Name")].ToString();
-                //Console.WriteLine(originalValue);
-                string currentValue = "";
-                var gets = listItem[Utility.GetStringValue(row, "Sharepoint_Column_Name")]?.ToString().Split('#');
-                if (gets?.Length > 1)
-                {
-                    // Temporary bypass
-                    currentValue = listItem[Utility.GetStringValue(row, "Sharepoint_Column_Name")]?.ToString().Split('#')[1];
-                    val = "'" + currentValue + "'";
-                }
-                else
-                {
-                    val = "NULL";
-                }
-
-                //string currentValue = listItem[Utility.GetStringValue(row, "Sharepoint_Column_Name")].ToString().Split('#')[1];
-                //SPUser user = properties.Web.Users.GetByID(new SPFieldLookupValue(currentValue).LookupId);
-            }
-            else if (SPColumnType == 9) // Choice
-            {
-                string currVal = Utility.GetStringValue(row, "Sharepoint_Column_Name")?.ToString();
-                if (!string.IsNullOrWhiteSpace(currVal))
-                {
-                    val = $"'{currVal}'";
-                }
-                else
-                {
-                    val = "NULL";
-                }
+                val = ConvertValueToLookup(listItem, columnName);
             }
             #endregion
 
@@ -1271,7 +1148,17 @@ namespace Daikin.BusinessLogics.Common
             return web.SiteUsers[objInfo.LoginName];
         }
 
-
+        public static string GetValueFromArray(string[] data, int index)
+        {
+            try
+            {
+                return data[index];
+            }
+            catch
+            {
+                return "";
+            }
+        }
 
     }
 }

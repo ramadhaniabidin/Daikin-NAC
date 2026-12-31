@@ -2,6 +2,7 @@
 <package xmlns:dm0="http://schemas.microsoft.com/VisualStudio/2008/DslTools/Core" dslVersion="1.0.0.0" Id="a647db66-2cd7-4818-9d01-cf13c04371b3" solutionId="a647db66-2cd7-4818-9d01-cf13c04371b3" resetWebServer="false" sharePointProductVersion="16.0" name="Daikin.Application" xmlns="http://schemas.microsoft.com/VisualStudio/2008/SharePointTools/PackageModel">
   <assemblies>
     <projectOutputAssembly location="Daikin.BusinessLogics.dll" deploymentTarget="GlobalAssemblyCache" projectPath="..\Daikin.BusinessLogics\Daikin.BusinessLogics.csproj" />
+    <customAssembly location="DocumentFormat.OpenXml.dll" deploymentTarget="GlobalAssemblyCache" sourcePath="bin\Debug\DocumentFormat.OpenXml.dll" />
   </assemblies>
   <features>
     <featureReference itemId="0ea42fd6-0f62-47e1-a763-ee75cb988952" />

@@ -359,6 +359,7 @@ function PopUp_SelectItem(id) {
                 //NWF$("#" + Desc).val(('Unloading Fee - ') + vendorName);
 
                 var currRow = NWF$(".repeatingSection .nf-repeater-row:not('.nf-repeater-row-hidden')");
+                currRow.find(".dDescription").removeClass("hidden");
                 currRow.find(".description label").html(('UNLOADING FEE - ') + vendorName.toUpperCase());
                 currRow.find(".dDescription label").html(('UNLOADING FEE - ') + vendorName.toUpperCase());
                 currRow.find(".dDescription input").val(('UNLOADING FEE - ') + vendorName.toUpperCase());

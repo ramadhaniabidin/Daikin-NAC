@@ -396,3 +396,6 @@ FodyWeavers.xsd
 
 # JetBrains Rider
 *.sln.iml
+
+# Job scheduler app config
+Daikin.Cloud/Daikin.JobSchedulers/App.config

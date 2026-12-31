@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
+using System.Net;
 using System.Text;
 using System.Threading.Tasks;
 using System.Xml;
@@ -57,22 +58,108 @@ namespace Daikin.BusinessLogics.Common
             }
         }
 
-        public static List<string> ConvertDataTableToSQL(DataTable dtAttributesFilter, DefaultAttrModel attr, string vendorName)
+        public static List<string> ConvertDataTableToSQL2(DataTable dtAttributesFilter, DefaultAttrModel attr, string vendorName)
         {
             string currProcess = "";
             string currAtt = "";
+            string fullQuery = string.Empty;
             try
             {
                 //DataTable dtSources = ConvertXMLRepeatingSectionToDataTable(attr.XMLString);
                 List<string> listQuery = new List<string>();
                 string queryValues = string.Empty;
-                string fullQuery = string.Empty;
                 string queryInit = "";
 
                 List<string> dbFields = new List<string>();
                 List<string> updateValues = new List<string>();
 
-                currProcess = "Get DB Columng Mapping";
+                XElement root = XElement.Parse(attr.XMLString);
+
+                //loop every single item in detail Repeating Section
+                foreach (var item in root.Descendants("Item"))
+                {
+                    //collect all attributes from xml RS
+                    currProcess = "Collect all attributes value from XML";
+                    List<string> xmlElementValues = new List<string>();
+                    foreach (DataRow rowAttr in dtAttributesFilter.Rows)
+                    {
+                        string dbColumnName = Utility.GetStringValue(rowAttr, "Database_Column");
+                        currAtt = Utility.GetStringValue(rowAttr, "Sharepoint_Column");
+                        string val = String.IsNullOrEmpty(Utility.GetStringValue(rowAttr, "Sharepoint_Column")) ? "NULL" :
+                                                          Utility.GetStringValue(rowAttr, "Sharepoint_Column");
+                        if (attr.TableName == "UnloadingFeeDetail" && val == "Description")
+                        {
+                            xmlElementValues.Add("'UNLOADING FEE-" + vendorName.ToUpper() + "'");
+                        }
+                        else
+                        {
+                            bool Success = true;
+                            try
+                            {
+                                var itemElement = item.Element(val).Value;
+                            }
+                            catch
+                            {
+                                Success = false;
+                            }
+                            finally
+                            {
+                                if (Success)
+                                {
+                                    dbFields.Add(dbColumnName);
+                                    xmlElementValues.Add("'" + item.Element(val).Value + "'");
+                                }
+                            }
+
+                        };
+                    }
+
+                    #region Collect SQL Queries
+                    var distinctdbFields = new HashSet<string>(dbFields);
+                    queryInit = "Insert into " + attr.TableName + " (";
+                    queryInit += string.Join(",", distinctdbFields.ToList());
+                    queryInit += ")";
+
+                    queryValues = " VALUES (";
+                    queryValues += string.Join(",", xmlElementValues);
+                    queryValues += ")";
+
+                    fullQuery = queryInit + queryValues;
+                    listQuery.Add(fullQuery);
+                    #endregion
+
+
+                }
+
+
+                return listQuery;
+            }
+            catch (Exception ex)
+            {
+                Exception err = new Exception(ex.Message + " | Error at " + currProcess +
+                    (currProcess == "Collect all attributes value from XML" ? " at Attribute " + currAtt : "." + " at Query:" + fullQuery), ex);
+                throw err;
+            }
+
+        }
+
+
+        public static List<string> ConvertDataTableToSQL(DataTable dtAttributesFilter, DefaultAttrModel attr, string vendorName)
+        {
+            string currProcess = "";
+            string currAtt = "";
+            string fullQuery = string.Empty;
+            try
+            {
+                //DataTable dtSources = ConvertXMLRepeatingSectionToDataTable(attr.XMLString);
+                List<string> listQuery = new List<string>();
+                string queryValues = string.Empty;
+                string queryInit = "";
+
+                List<string> dbFields = new List<string>();
+                List<string> updateValues = new List<string>();
+
+                currProcess = "Get DB Column Mapping";
                 foreach (DataRow rowAttr in dtAttributesFilter.Rows)
                 {
                     string dbColumnName = Utility.GetStringValue(rowAttr, "Database_Column");
@@ -97,7 +184,23 @@ namespace Daikin.BusinessLogics.Common
                         }
                         else
                         {
-                            xmlElementValues.Add("'" + item.Element(val).Value + "'");
+                            bool Success = true;
+                            try
+                            {
+                                var itemElement = item.Element(val).Value;
+                            }
+                            catch 
+                            {
+                                Success = false;
+                            }           
+                            finally
+                            {
+                                if (Success)
+                                {
+                                    xmlElementValues.Add("'" + item.Element(val).Value + "'");
+                                }
+                            }
+                                                        
                         };
                     }
 
@@ -116,13 +219,14 @@ namespace Daikin.BusinessLogics.Common
 
 
                 }
-                Console.WriteLine(listQuery);
+
 
                 return listQuery;
             }
             catch (Exception ex)
             {
-                Exception err = new Exception(ex.Message + " | Error at " + currProcess + (currProcess == "Collect all attributes value from XML" ? " at Attribute " + currAtt : "."), ex);
+                Exception err = new Exception(ex.Message + " | Error at " + currProcess + 
+                    (currProcess == "Collect all attributes value from XML" ? " at Attribute " + currAtt : "." + " at Query:" + fullQuery), ex);
                 throw err;
             }
 

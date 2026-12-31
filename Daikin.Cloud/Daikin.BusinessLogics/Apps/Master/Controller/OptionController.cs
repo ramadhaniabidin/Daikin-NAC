@@ -1,4 +1,7 @@
-﻿using Daikin.BusinessLogics.Apps.Master.Model;
+﻿using Daikin.BusinessLogics.Apps.ClaimReimbursement.Model;
+﻿using Daikin.BusinessLogics.Apps.FinanceMenu.Model;
+using Daikin.BusinessLogics.Apps.Master.Model;
+using Daikin.BusinessLogics.Apps.Master.Repository;
 using Daikin.BusinessLogics.Common;
 using System;
 using System.Collections.Generic;
@@ -12,136 +15,125 @@ namespace Daikin.BusinessLogics.Apps.Master.Controller
 {
     public class OptionController
     {
-        DatabaseManager db = new DatabaseManager();
-        SqlConnection conn = new SqlConnection();
-        SqlDataReader reader = null;
-        DataTable dt = new DataTable();
+        private readonly DatabaseManager db;
+        private readonly string connString = Utility.GetSqlConnection();
+        private readonly OptionRepository repo;
+
+        public OptionController()
+        {
+            db = new DatabaseManager();
+            repo = new OptionRepository(db);
+        }
 
         public List<MasterModuleOptionModel> ModuleTransactionList()
         {
-            //[usp_MasterModule_GetOptionsByTransaction]
-            dt = new DataTable();
-            try
-            {
-                db.OpenConnection(ref conn);
-                db.cmd.CommandText = "dbo.[usp_MasterModule_GetOptionsByTransaction]";
-                db.cmd.CommandType = CommandType.StoredProcedure;
-                db.cmd.Parameters.Clear();
-
-                reader = db.cmd.ExecuteReader();
-                dt.Load(reader);
-                db.CloseDataReader(reader);
-                db.CloseConnection(ref conn);
-                return Utility.ConvertDataTableToList<MasterModuleOptionModel>(dt);
-
-            }
-            catch (Exception ex)
-            {
-                db.CloseConnection(ref conn);
-                throw ex;
-            }
+            return repo.ModuleTransactionList();
         }
 
         public List<MasterModuleOptionModel> ModuleOptions(string SPList)
         {
-            dt = new DataTable();
-            try
-            {
-                db.OpenConnection(ref conn);
-                db.cmd.CommandText = "usp_MasterModule_GetOptions";
-                db.cmd.CommandType = CommandType.StoredProcedure;
-
-                db.cmd.Parameters.Clear();
-                db.AddInParameter(db.cmd, "SPList", SPList);
-
-                reader = db.cmd.ExecuteReader();
-                dt.Load(reader);
-                db.CloseDataReader(reader);
-
-                return Utility.ConvertDataTableToList<MasterModuleOptionModel>(dt);
-            }
-            catch (Exception ex)
-            {
-                throw ex;
-            }
-            finally
-            {
-                db.CloseConnection(ref conn);
-            }
+            return repo.ModuleOptions(SPList);
         }
 
-        public List<OptionModel> GetOptions(string Table, string Code, string Name, string FilterBy, string FilterValue, string Extra)
+        public List<BussPlaceModel> GetMasterBussPlace()
         {
-            dt = new DataTable();
-            try
-            {
-                db.OpenConnection(ref conn);
-                db.cmd.CommandText = "usp_Utility_GetOptions";
-                db.cmd.CommandType = CommandType.StoredProcedure;
-
-                db.cmd.Parameters.Clear();
-                db.AddInParameter(db.cmd, "Table", Table);
-                db.AddInParameter(db.cmd, "Code", Code);
-                db.AddInParameter(db.cmd, "Name", Name);
-                db.AddInParameter(db.cmd, "FilterBy", FilterBy);
-                db.AddInParameter(db.cmd, "FilterValue", FilterValue);
-                db.AddInParameter(db.cmd, "Extra", Extra);
-
-                reader = db.cmd.ExecuteReader();
-                dt.Load(reader);
-                db.CloseDataReader(reader);
-
-                return Utility.ConvertDataTableToList<OptionModel>(dt);
-            }
-            catch (Exception ex)
-            {
-                throw ex;
-            }
-            finally
-            {
-                db.CloseConnection(ref conn);
-            }
+            return repo.GetMasterBussPlace();
         }
 
-        public List<OptionModel> GetMasterRoleApproverCR()
+        public List<BussPlaceModel> GetMasterBussPlace(bool isListPage)
         {
-            try
+            var list = repo.GetMasterBussPlace();
+            if (isListPage)
             {
-                List<OptionModel> listOption = new List<OptionModel>();
-                dt = new DataTable();
-
-                db.OpenConnection(ref conn);
-                db.cmd.CommandText = "usp_MasterRoleApproverCR_GetList";
-                db.cmd.CommandType = CommandType.StoredProcedure;
-
-                db.cmd.Parameters.Clear();
-
-                reader = db.cmd.ExecuteReader();
-                dt.Load(reader);
-                db.CloseDataReader(reader);
-
-                OptionModel data = new OptionModel();
-
-                foreach (DataRow row in dt.Rows)
-                {
-                    data = new OptionModel();
-
-                    data.Code = Utility.GetStringValue(row, "Name");
-                    data.Name = Utility.GetStringValue(row, "Name");
-                    listOption.Add(data);
-                }
-
-                return listOption.OrderBy(o => o.Name).ToList();
+                list[0].Name = "All";
             }
-            catch (Exception ex)
-            {
-                throw ex;
-            }
-            finally
-            {
-                db.CloseConnection(ref conn);
-            }
+            return list;
         }
 
+        public List<ClaimCategoryModel> GetMasterClaimCategory()
+        {
+            return repo.GetClaimCategories();
+        }
+
+        public List<ClaimTypeModel> GetMasterClaimType()
+        {
+            return repo.GetClaimTypes();
+        }
+
+        public List<VendorAffiliateModel> GetMasterVendorAffiliate()
+        {
+            return repo.GetMasterVendorAffiliate();
+        }
+
+        public List<VendorBankAffiliateModel> GetMasterVendorBankAffiliate()
+        {
+            return repo.GetMasterVendorBankAffiliate();
+        }
+
+        public List<VendorAffiliateModel> GetMasterCustomerAffiliate()
+        {
+            return repo.GetMasterCustomerAffiliate();
+        }
+
+        public List<TaxTypeModel> GetTaxTypeOptions(string category)
+        {
+            return repo.GetTaxTypeOptions(category);
+        }
+
+        public List<TaxCodeModel> GetTaxCodeOptions(int taxTypeId)
+        {
+            return repo.GetTaxCodeOptions(taxTypeId);
+        }
+
+        public AffiliateFullyClaimOptions AffiliateClaimOptions()
+        {
+            return repo.GetAffiliateDropDowns();
+        }
+
+        public AffiliateFullyClaimOptions AffiliateClaimOptions(AffiliateClaimHeaderModel header)
+        {
+            return repo.GetAffiliateDropDowns(header);
+        }
+        public List<TaxCodeModel> GetTaxCodeOptions()
+        {
+            return repo.GetTaxCodeOptions();
+        }
+
+        public List<TaxPaymentGL> GetGLTaxPaymentOptions()
+        {
+            return repo.GetGLTaxPayment();
+        }
+
+        public List<Common.Model.ApproverRoleModel> GetPendingApproverRoleCommercial()
+        {
+            return repo.GetPendingApproverRoleCommercial();
+        }
+
+        public List<OptionModel> GetMasterPlant()
+        {
+            return repo.GetMasterPlant();
+        }
+
+        public List<OptionModel> GetListApprovalStatus()
+        {
+            return repo.GetListApprovalStatus();
+        }
+
+        public List<OptionModel> GetListSearchBy()
+        {
+            return repo.GetListSearchBy();
+        }
+
+        public List<OptionModel> GetListFilterBy()
+        {
+            return repo.GetListFilterBy();
+        }
+
+        public CommercialOptionsModel CommercialOptions(string listName)
+        {
+            var options = repo.CommercialOptions(listName);
+            options.Branches[0].Name = "All";
+            return options;
+        }
     }
 }

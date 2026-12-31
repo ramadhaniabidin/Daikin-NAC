@@ -10,56 +10,17 @@ namespace Daikin.BusinessLogics.Common
 {
     public class DatabaseManager
     {
-        //public string sqlConnection = "Data Source=SP2K13;Initial Catalog=MSI_DAIKIN_DB;User ID=sa;Password=pass@word1";
-        //public string sqlConnection = "Data Source=dbs.daikin.co.id;Initial Catalog=Daikin_Nintex;User ID=nintex;Password=Daikin#12345";
-        //public string sqlConnection = "Data Source=DRC-HR;Initial Catalog=MSI_DAIKIN_DB;Integrated Security=true";
-        //public string sqlConnection = ConfigurationManager.ConnectionStrings["cnstr"].ToString();
-        //public string sqlConnection = "Data Source=SPDEV;Initial Catalog=Daikin_Nintex_Dev;User ID=sa;Password=7CxNsjEhHcWRgd*4FNY^";
-        public string sqlConnection = "Data Source=SPDEV;Initial Catalog=Daikin_Nintex_Development;User ID=sa;Password=7CxNsjEhHcWRgd*4FNY^";
-        //public string sqlConnection = "Data Source=dbs1.daikin.co.id;Initial Catalog=Daikin_Nintex;User ID=nintex;Password=Daikin#12345";
-
         public SqlCommand cmd;
         public SqlDataReader dReader;
         public SqlTransaction trans;
         public string GetSQLConnectionString()
         {
-            return new Utility().GetSqlConnection();
-        }
-
-        public void OpenConnection(ref SqlConnection connection, string ConnString, bool IsTrans = false)
-        {
-            if (connection == null)
-            {
-                connection = new SqlConnection(ConnString);
-                connection.Open();
-                cmd = connection.CreateCommand();
-                cmd.CommandTimeout = 0;
-                if (IsTrans)
-                {
-                    trans = connection.BeginTransaction();
-                    cmd.Transaction = trans;
-                }
-            }
-            else
-            {
-                if (connection.State == ConnectionState.Closed)
-                {
-                    connection = new SqlConnection(ConnString);
-                    connection.Open();
-                    cmd = connection.CreateCommand();
-                    cmd.CommandTimeout = 0;
-                    if (IsTrans)
-                    {
-                        trans = connection.BeginTransaction();
-                        cmd.Transaction = trans;
-                    }
-                }
-            }
+            return Utility.GetSqlConnection();
         }
 
         public void OpenConnection(ref SqlConnection connection, bool IsTrans = false)
         {
-            if (connection == null)
+            if(connection == null || connection.State == ConnectionState.Closed)
             {
                 connection = new SqlConnection(GetSQLConnectionString());
                 connection.Open();
@@ -69,21 +30,6 @@ namespace Daikin.BusinessLogics.Common
                 {
                     trans = connection.BeginTransaction();
                     cmd.Transaction = trans;
-                }
-            }
-            else
-            {
-                if (connection.State == ConnectionState.Closed)
-                {
-                    connection = new SqlConnection(GetSQLConnectionString());
-                    connection.Open();
-                    cmd = connection.CreateCommand();
-                    cmd.CommandTimeout = 0;
-                    if (IsTrans)
-                    {
-                        trans = connection.BeginTransaction();
-                        cmd.Transaction = trans;
-                    }
                 }
             }
         }
@@ -99,23 +45,37 @@ namespace Daikin.BusinessLogics.Common
             }
         }
 
-        public void ClearParameter(SqlCommand command)
-        {
-            command.Parameters.Clear();
-        }
-        public void ChangeParameter(SqlCommand command, string name, object value)
-        {
-            command.Parameters[name].Value = value;
-        }
         public void AddInParameter(SqlCommand command, string name, object value)
         {
             SqlParameter parameter = new SqlParameter();
             parameter.ParameterName = name;
-            parameter.Value = value;
+            parameter.Value = value ?? DBNull.Value;
             parameter.Direction = ParameterDirection.Input;
 
             command.Parameters.Add(parameter);
         }
+
+        public static void AddInputParameter(SqlCommand command, string name, object value)
+        {
+            var param = new SqlParameter
+            {
+                ParameterName = name,
+                Value = value ?? DBNull.Value,
+                Direction = ParameterDirection.Input
+            };
+            command.Parameters.Add(param);
+        }
+
+        public SqlParameter AddInParameter(string name, object value)
+        {
+            return new SqlParameter
+            {
+                ParameterName = name,
+                Value = value,
+                Direction = ParameterDirection.Input
+            };
+        }
+
         public void AddOutParameter(SqlCommand command, string name, SqlDbType type)
         {
             SqlParameter parameter = new SqlParameter();
@@ -126,6 +86,16 @@ namespace Daikin.BusinessLogics.Common
             command.Parameters.Add(parameter);
         }
 
+        public static void AddOutputParameter(SqlCommand command, string name, SqlDbType type)
+        {
+            command.Parameters.Add(new SqlParameter
+            {
+                ParameterName = name,
+                SqlDbType = type,
+                Direction = ParameterDirection.Output
+            });
+        }
+
         public void CloseDataReader(SqlDataReader dataReader)
         {
             if (dataReader == null)
@@ -134,94 +104,47 @@ namespace Daikin.BusinessLogics.Common
             dataReader.Dispose();
         }
 
-        public bool isRecordExists(string SPName, string ParamName, string ParamValue)
+        private void AutoCounterSetCommandParams(SqlCommand command, string fieldName, string TableName, string fieldCriteria, string valueCriteria, int LengthOfString)
         {
-            SqlDataReader dr = null;
-            cmd.CommandText = SPName;
-            cmd.CommandType = CommandType.StoredProcedure;
-            cmd.Parameters.Clear();
-            cmd.Parameters.AddWithValue(ParamName, ParamValue);
-            dr = cmd.ExecuteReader();
-            if (dr.HasRows)
-            {
-                CloseDataReader(dr);
-                return true;
-            }
-            else
-            {
-                CloseDataReader(dr);
-                return false;
-            }
+            command.Parameters.Add(new SqlParameter { ParameterName = "FieldName", Value = fieldName, Direction = ParameterDirection.Input });
+            command.Parameters.Add(new SqlParameter { ParameterName = "TableName", Value = TableName, Direction = ParameterDirection.Input });
+            command.Parameters.Add(new SqlParameter { ParameterName = "FieldCriteria", Value = fieldCriteria, Direction = ParameterDirection.Input });
+            command.Parameters.Add(new SqlParameter { ParameterName = "ValueCriteria", Value = valueCriteria, Direction = ParameterDirection.Input });
+            command.Parameters.Add(new SqlParameter { ParameterName = "LengthOfString", Value = LengthOfString, Direction = ParameterDirection.Input });
         }
-        public bool isRecordExists(string query)
+
+        public string Autocounter(string fieldName, string TableName, string fieldCriteria, string valueCriteria, int LengthOfString)
         {
-            SqlDataReader dr = null;
-            cmd.CommandText = query;
-            cmd.CommandType = CommandType.Text;
-            dr = cmd.ExecuteReader();
-            if (dr.HasRows)
+            string autoCode = "";
+            using (var con = new SqlConnection(GetSQLConnectionString()))
             {
-                CloseDataReader(dr);
-                return true;
-            }
-            else
-            {
-                CloseDataReader(dr);
-                return false;
+                con.Open();
+                using (var command = new SqlCommand("[usp_Utility_AutoCounter]", con))
+                {
+                    command.CommandType = CommandType.StoredProcedure;
+                    AutoCounterSetCommandParams(command, fieldName, TableName, fieldCriteria, valueCriteria, LengthOfString);
+                    autoCode = command.ExecuteScalar().ToString();
+                    return autoCode;
+                }
             }
         }
 
-        public string Autocounter(string fieldName, string TableName, string fieldCriteria, string valueCriteria, int LengthOfString, string fieldNameConverted = "")
+        public async Task<string> AutoCounterAsync(string fieldName, string tableName, string fieldCriteria, string valueCriteria, int lengthOfString)
         {
-            SqlDataReader dReader;
-            string str = "";
-            string str2 = "1";
-
-            cmd.CommandText = "select top 1 " + fieldName + " from " + TableName +
-                                   " where " + fieldCriteria + " like '%" + valueCriteria + "%'";
-            if (fieldNameConverted != "")
-                cmd.CommandText += " order by " + fieldNameConverted + " desc";
-            else
-                cmd.CommandText += " order by " + fieldName + " desc";
-
-            cmd.CommandType = CommandType.Text;
-
-            dReader = cmd.ExecuteReader();
-
-            if (dReader.HasRows)
+            using(var _con = new SqlConnection(GetSQLConnectionString()))
             {
-                dReader.Read();
-                str2 = dReader[fieldName].ToString();
-
-                int StartFrom = valueCriteria.Length;
-                int EndUntil = 0;
-                EndUntil = str2.Length - StartFrom;
-
-                str2 = (int.Parse(str2.Substring(StartFrom, EndUntil)) + 1).ToString();
+                await _con.OpenAsync().ConfigureAwait(false);
+                using (var command = new SqlCommand("[usp_Utility_AutoCounter]", _con))
+                {
+                    command.CommandType = CommandType.StoredProcedure;
+                    AutoCounterSetCommandParams(command, fieldName, tableName, fieldCriteria, valueCriteria, lengthOfString);
+                    object result = await command.ExecuteScalarAsync();
+                    return result?.ToString();
+                }
             }
-            int i = 0;
-            while (i < LengthOfString - str2.Length)
-            {
-                str += "0";
-                i += 1;
-            }
-            str = valueCriteria + str + str2;
-            CloseDataReader(dReader);
-            return str;
         }
 
-        public DataTable GetValueFromSP(string SPName, string ParamName, string ParamValue)
-        {
-            DataTable dt = new DataTable();
-            cmd.CommandText = SPName;
-            cmd.CommandType = CommandType.StoredProcedure;
-            cmd.Parameters.Clear();
-            AddInParameter(cmd, ParamName, ParamValue);
-            dReader = cmd.ExecuteReader();
-            dt.Load(dReader);
-            CloseDataReader(dReader);
-            return dt;
-        }
+
         public string GetValueFromQuery(string Query, string Field_Name)
         {
             string result = "";
