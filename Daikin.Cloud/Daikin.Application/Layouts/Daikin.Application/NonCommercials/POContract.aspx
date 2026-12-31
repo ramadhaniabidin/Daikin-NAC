@@ -27,6 +27,61 @@
 <asp:Content ID="Main" ContentPlaceHolderID="PlaceHolderMain" runat="server">
     <div class="container" ng-app="app" ng-controller="ctrl">
         <uc1:Loading runat="server" id="Loading" />
+        <div id="appModal" class="modal" ng-style="{display: showModal}">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <span class="close" ng-click="CloseDialog()">&times;</span>
+                    <h2 style="color: white;">Select : {{ popUpModule }}</h2>
+                </div>
+                <div class="modal-body">
+                    <div class="label-field search-input" style="padding-bottom: 10px;">
+                        <div>
+                            <label>Cari Berdasarkan :</label>
+                            <div class="input-search">
+                                <select class="select-field" ng-model="popUpSearchBy" ng-change="PopUp_SearchBy_OnChange()">
+                                    <option ng-repeat="i in popUpSearchOptions">{{i.Text}}</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="label-field search-input" style="padding-bottom: 10px;">
+                        <div>
+                            <label>Masukkan Kata Kunci Pencarian :</label>
+                            <div class="input-search">
+                                <input type="text" class="input-field" ng-model="popUpSearchKeyword" ng-keypress="PopUp_SearchHelper($event)"/>
+                                <i style="padding: 10px; cursor: pointer;" class="fa fa-search" ng-click="PopUp_Search()"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <table class="table">
+                        <thead class="table-primary" style="font-size: 12px;">
+                            <tr>
+                                <th ng-repeat="i in popUpSearchOptions">
+                                    {{i.Text}}
+                                </th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr ng-repeat="i in PopUpData">
+                                <td ng-repeat="opt in popUpSearchOptions">
+                                    {{i[opt.Text]}}
+                                </td>
+                                <td style="color: blue; cursor: pointer;" ng-click="PopUp_SelectItem(i.ID)">SELECT</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div style="text-align: center; margin-bottom: 20px; margin-top: 20px; justify-content: center;">
+                    <button class="btn-paging" style="cursor: pointer;" ng-click="PopUp_Prev()">Previous</button>
+                    <span style="padding-left: 10px;" id="info-paging_items">Page : {{popUpCurrPageIndex}} of {{popUpTotalPageCount}} | {{popUpTotalRecords}} Result(s)</span>
+                    <button class="btn-paging" style="cursor: pointer;" ng-click="PopUp_Next()">Next</button>​​
+                </div>
+                <div class="modal-footer">
+                </div>
+            </div>
+        </div>
+
         <div class="form-style-2" style="float: left;">
             <label>
                 <span>PO No</span>
@@ -81,6 +136,7 @@
                             <th colspan="3">Remarks Contract</th>
                             <th ng-show="InternalOrderIsShow">Internal Order</th>
                             <th colspan="2">Contract No</th>
+                            <th colspan="2">CT Number</th>
                             <th>Contract Period</th>
                             <th>Create PO Period</th>
                             <th colspan="2">Attachment</th>
@@ -112,6 +168,7 @@
                             </td>
                             <td ng-show="InternalOrderIsShow" style="text-align:center;">{{Detail.Internal_Order_Name}}</td>
                             <td colspan="2" style="text-align:center;">{{Detail.Contract_No}}</td>
+                            <td colspan="2" style="text-align:center;">{{Detail.CT_Number}}</td>
                             <td style="text-align:center;">
                                 <label style="align-items: center;">
                                     <input type="text" class="date-range-field" ng-model="Detail.Period_End" ng-disabled="true" datepicker readonly="readonly"/>
@@ -173,13 +230,13 @@
                                     title="Delete Contract Material" 
                                     ng-hide="Material.ID > 0 && Header.Approval_Status != '8' || Detail.Materials.length == 1"
                                     ng-click="POWithContractDeleteMaterial(indexDetail,indexMaterial);" 
-                                    style="padding:8 px;min-width: 3em;"><i class="fa fa-trash"></i>
+                                    style="padding:8px;min-width: 3em;"><i class="fa fa-trash"></i>
                                 </button>
                                 <button type="button" 
                                     title="Copy Contract Material" 
                                     ng-hide="Material.ID > 0 && Header.Approval_Status != '8'"
                                     ng-click="POWithContractCopyMaterial(indexDetail,indexMaterial);" 
-                                    style="padding:8 px;min-width: 3em;">
+                                    style="padding:8px;min-width: 3em;">
                                     <i class="fa fa-files-o"></i>
                                 </button>
                             </td>
@@ -189,12 +246,16 @@
                             <td style="text-align:center;">{{Material.GL}}</td>
                             <td style="text-align:center;">{{Material.GL_Description}}</td>
                             <td style="text-align:center;">
-                                <select class="select-field" 
+<%--                                <select class="select-field" 
                                 ng-model="Header.Detail[indexDetail].Materials[indexMaterial].CostCenter" 
                                 ng-options="o as o.Name for o in CostCenters" 
                                 ng-change="POWithContractGetCostCenter(indexDetail,indexMaterial)" 
                                 ng-disabled="Header.ID > 0 && Header.Approval_Status != '8'"
-                                style="width:95%"></select>
+                                style="width:95%"></select>--%>
+
+                                <input type="text" class="input-field" ng-disabled="Header.ID > 0" style="width: 80%;"
+                                    ng-model="Header.Detail[indexDetail].Materials[indexMaterial].Cost_Center" readonly="readonly"/>
+                                <i ng-show="Header.Approval_Status != '4' && Header.Approval_Status != '7' && Header.Approval_Status != '1' && Header.Approval_Status != '20'" style="padding: 10px; cursor: pointer;" class="fa fa-search" ng-click="PopUpDialog('Cost Center', indexDetail, indexMaterial)"></i>
                             </td>
                             <td style="text-align:center;">
                                 <input type="checkbox" 
@@ -207,7 +268,7 @@
                                 <input type="text" class="input-field" 
                                     ng-model="Material.Text" 
                                     ng-disabled="Header.ID > 0 && Header.Approval_Status != '8'"
-                                style="width: auto;"/>
+                                style="width: 100%;"/>
                             </td>
                             <td style="text-align:center;">
                                 <input type="text" 
@@ -247,7 +308,7 @@
             </div>
         </div>
 
-        <div class="form-style-2" ng-show="IsCurrentApprover && Header.Approval_Status == '4'">
+        <div class="form-style-2" ng-show="!IsRequestor && IsCurrentApprover && Header.Approval_Status == '4'">
             <label>
                 <span>Comments</span>
                 <textarea ng-model="ntx.Comment" class="textarea-field" rows="5"></textarea>
@@ -259,9 +320,17 @@
 
         </div>
 
-        <div class="form-style-2" ng-show="!IsRequestor && Header.Approval_Status == '4' && IsCurrentApprover">
+        <div class="form-style-2" ng-show="IsRequestor && Header.Approval_Status == '5'">
+            <label>
+                <span>Revise Notes</span>
+                <textarea ng-model="Revise_Notes" class="textarea-field" rows="5"></textarea>
+            </label>
+        </div>
+
+        <div class="form-style-2" ng-show="Header.Approval_Status == '4' && IsCurrentApprover">
             <label>
                 <input type="radio" name="SApproval"  ng-model="Outcome" value="1" /> Approve
+                <%--<input type="radio" name="SApproval"  ng-model="Outcome" value="3" /> Revise--%>
                 <input type="radio" name="SApproval"  ng-model="Outcome" value="2" /> Reject
             </label>
         </div>
@@ -271,11 +340,14 @@
         </div>
 
         <div class="form-style-2">
+            <%--<input type="button" value="Submit" ng-click="Approval()" ng-show="!IsRequestor && IsCurrentApprover && Header.Approval_Status == '4'" />--%>
             <input type="button" value="Submit" ng-click="Approval()" ng-show="IsCurrentApprover && Header.Approval_Status == '4'" />
 
             <button type='button' ng-click='POWithContractSubmit(1);' ng-hide="Header.ID > 0 && Header.Approval_Status != '8'"><i class="fa fa-save"> Submit</i></button>
+            <button type='button' ng-click='POWithContractSubmit(19);' ng-hide="(Header.Approval_Status != '5')"><i class="fa fa-save"> Submit</i></button>                   <%--Submit Revise--%>
             <button type='button' ng-click='POWithContractSubmit(0);' ng-hide="Header.ID > 0 && Header.Approval_Status != '8'"><i class="fa fa-save"> Save as draft</i></button>
-            <button type='button' ng-click="Close()"><i class="fa fa-times"> Close</i></button>
+            <button type='button' ng-click="Close()"><i class="fa fa-times">Close</i></button>
+            <%--<button type='button' ng-click="CloseApproval()" ng-hide="IsRequestor"><i class="fa fa-times">Close</i></button>--%>
         </div>
 
     </div>

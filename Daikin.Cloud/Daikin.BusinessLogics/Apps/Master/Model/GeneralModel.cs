@@ -19,10 +19,12 @@ namespace Daikin.BusinessLogics.Apps.Master.Model
         public string TableName { get; set; }
 
         public string FilterBy { get; set; }
+        public int BillingMonth { get; set; }
 
         public DateTime StartDate { get; set; }
 
         public DateTime EndDate { get; set; }
+        public string FilterDate { get; set; }
 
         public int PendingApproverRoleID { get; set; } = 0;
 
@@ -71,9 +73,15 @@ namespace Daikin.BusinessLogics.Apps.Master.Model
     {
         public int ID { get; set; }
 
+        public string BP_Number { get; set; }
+        public string BP_Grouping { get; set; }
+        public string BP_Type { get; set; }
+
         public bool check { get; set; }
 
         public int Is_Revise { get; set; }
+
+        public string Is_New { get; set; }
 
         public int No { get; set; }
 
@@ -96,6 +104,8 @@ namespace Daikin.BusinessLogics.Apps.Master.Model
         public string Account_Number { get; set; }
 
         public decimal? Grand_Total { get; set; }
+
+        public decimal? Grand_Total_Curr { get; set; }
 
         public int? Item_ID { get; set; }
 
@@ -127,7 +137,11 @@ namespace Daikin.BusinessLogics.Apps.Master.Model
         public int? QCF_Item_ID { get; set; }
 
         public string DigiSign { get; set; }
-
+        public string Job_Title { get; set; }
+        public string PAL_Number { get; set; }
+        public int PAL_Item_ID { get; set; }
+        public string Full_Name { get; set; }
+        public string Form_Url { get; set; }
         public string Purchasing_Document { get; set; }
 
         public DateTime? MIRO_Date { get; set; }
@@ -152,10 +166,19 @@ namespace Daikin.BusinessLogics.Apps.Master.Model
 
         public string Factory { get; set; }
 
-        public decimal Grand_Total_Curr { get; set; }
-
         public string Currency { get; set; }
         public string Procurement_Department { get; set; }
         public string Material_Anaplan { get; set; }
+        public int Rev_Item_ID { get; set; }
+        public string PR_URL { get; set; }
+        public string QCF_URL { get; set; }
+        public string PO_URL { get; set; }
+        public string PO_RELEASE_URL { get; set; }
+        public string CT_URL { get; set; }
+        public string CT_Number { get; set; }
+        public string PC_URL { get; set; }
+        public int RecordCount { get; set; }
+        public decimal GrandTotal { get; set; }
+        public decimal All_Grand_Total { get; set; }
     }
 }

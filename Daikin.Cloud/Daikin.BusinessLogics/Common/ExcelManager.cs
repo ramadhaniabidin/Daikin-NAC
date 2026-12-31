@@ -10,11 +10,86 @@ using DocumentFormat.OpenXml.Spreadsheet;
 using X14 = DocumentFormat.OpenXml.Office2010.Excel;
 using X15 = DocumentFormat.OpenXml.Office2013.Excel;
 using System.Data;
+using System.IO;
 
 namespace Daikin.BusinessLogics.Common
 {
     public class ExcelManager
     {
+        public void ExportToExcel(object data, string fileName, System.Web.HttpResponse response)
+        {
+            DataTable dt = null;
+
+            // Konversi data ke DataTable
+            if (data is DataTable)
+            {
+                dt = (DataTable)data;
+            }
+
+            using (MemoryStream ms = new MemoryStream())
+            {
+                using (SpreadsheetDocument spreadsheetDocument = SpreadsheetDocument.Create(ms, SpreadsheetDocumentType.Workbook))
+                {
+                    // Tambah workbookpart
+                    WorkbookPart workbookPart = spreadsheetDocument.AddWorkbookPart();
+                    workbookPart.Workbook = new Workbook();
+
+                    // Tambah worksheetpart
+                    WorksheetPart worksheetPart = workbookPart.AddNewPart<WorksheetPart>();
+                    SheetData sheetData = new SheetData();
+
+                    // Header
+                    Row headerRow = new Row();
+                    foreach (DataColumn column in dt.Columns)
+                    {
+                        Cell cell = new Cell
+                        {
+                            DataType = CellValues.String,
+                            CellValue = new CellValue(column.ColumnName)
+                        };
+                        headerRow.AppendChild(cell);
+                    }
+                    sheetData.AppendChild(headerRow);
+
+                    // Isi data
+                    foreach (DataRow dsrow in dt.Rows)
+                    {
+                        Row newRow = new Row();
+                        foreach (DataColumn col in dt.Columns)
+                        {
+                            string cellValue = dsrow[col]?.ToString();
+                            Cell cell = new Cell
+                            {
+                                DataType = CellValues.String,
+                                CellValue = new CellValue(cellValue)
+                            };
+                            newRow.AppendChild(cell);
+                        }
+                        sheetData.AppendChild(newRow);
+                    }
+
+                    worksheetPart.Worksheet = new Worksheet(sheetData);
+
+                    Sheets sheets = spreadsheetDocument.WorkbookPart.Workbook.AppendChild(new Sheets());
+                    Sheet sheet = new Sheet()
+                    {
+                        Id = spreadsheetDocument.WorkbookPart.GetIdOfPart(worksheetPart),
+                        SheetId = 1,
+                        Name = "Data"
+                    };
+                    sheets.Append(sheet);
+                    workbookPart.Workbook.Save();
+                }
+
+                // Kirim ke browser
+                response.Clear();
+                response.ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+                response.AddHeader("content-disposition", $"attachment;filename={fileName}.xlsx");
+                ms.WriteTo(response.OutputStream);
+                response.End();
+            }
+
+        }
         public void ExportDataSet(DataSet ds, string destination)
         {
             using (var workbook = SpreadsheetDocument.Create(destination, DocumentFormat.OpenXml.SpreadsheetDocumentType.Workbook))

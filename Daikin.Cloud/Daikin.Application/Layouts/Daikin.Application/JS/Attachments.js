@@ -24,7 +24,6 @@ app.controller('ctrl', function ($scope, svc) {
         var req = svc.svc_AttachmentList(FormNo, ModuleId);
         req.then(function (response) {
             var data = JSON.parse(response.data.d);
-            console.log(data);
             if (data.ProcessSuccess) {
                 $scope.Items = data.Items;
             }

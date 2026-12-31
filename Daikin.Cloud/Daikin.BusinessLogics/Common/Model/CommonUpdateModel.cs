@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Daikin.BusinessLogics.Apps.Commercials.Model;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -25,4 +26,40 @@ namespace Daikin.BusinessLogics.Common.Model
         public string Url { get; set; }
     }
 
+    public class CommonResponseModel
+    {
+        public bool Success { get; set; } = true;
+        public string Message { get; set; } = "OK";
+        public int Status { get; set; } = 1;
+        // custom response status
+        // 1 success
+        // -1 fail on trigger workflow
+        // -2 fail on other process
+    }
+
+    public class GetTaskResponseModel : CommonResponseModel
+    {
+        public IEnumerable<dynamic> Tasks { get; set; }
+        public dynamic Task { get; set; }
+    }
+
+    public class TaskAssignmentResponseModel : CommonResponseModel
+    {
+        public TaskItem TaskAssignments { get; set; }
+    }
+
+    public class CommonSaveResponseModel : CommonResponseModel
+    {
+        public int ID { get; set; }
+    }
+
+    public class SaveHeaderSCModel : CommonSaveResponseModel
+    {
+        public ServiceCostHeader Header { get; set; }
+    }
+
+    public class SaveHeaderFOBModel : CommonSaveResponseModel
+    {
+        public FOBHeaderModel Header { get; set; }
+    }
 }

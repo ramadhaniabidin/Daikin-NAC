@@ -1,4 +1,5 @@
-﻿using Daikin.BusinessLogics.Common.Model;
+﻿using Daikin.BusinessLogics.Apps.Master.Repository;
+using Daikin.BusinessLogics.Common.Model;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -12,43 +13,18 @@ namespace Daikin.BusinessLogics.Common
 {
     public class PopListController
     {
-        DatabaseManager db = new DatabaseManager();
-        SqlConnection conn = new SqlConnection();
-        SqlDataReader reader = null;
-        DataTable dt = new DataTable();
-        string ConnString = string.Empty;
-        public PopListController(string _ConnString)
+        private readonly DatabaseManager db;
+        private readonly PopListRepository repo;
+        public PopListController()
         {
-            ConnString = _ConnString;
+            db = new DatabaseManager();
+            repo = new PopListRepository(db);
         }
         public List<dynamic> ListData(PopList_Input input, PopList_Output output)
         {
-            db.OpenConnection(ref conn, ConnString, true);
+            var dt = repo.ListData(input, output);
+            return dt.ToDynamic();
 
-            db.cmd.CommandText = "usp_NWC_PopUpListData";
-            db.cmd.CommandType = CommandType.StoredProcedure;
-            db.cmd.Parameters.Clear();
-
-            db.AddInParameter(db.cmd, "searchTabl", input.searchTabl);
-            db.AddInParameter(db.cmd, "searchCol", input.searchCol);
-            db.AddInParameter(db.cmd, "searchVal", input.searchVal);
-            db.AddInParameter(db.cmd, "searchLike", input.searchLike);
-            db.AddInParameter(db.cmd, "pageIndx", input.pageIndx);
-            db.AddInParameter(db.cmd, "pageSize", input.pageSize);
-            db.AddOutParameter(db.cmd, "@out_resultCount", SqlDbType.Int);
-
-            System.Diagnostics.Debug.WriteLine($"usp_PopList_ListData param : \n {string.Join(", ", db.cmd.Parameters.Cast<SqlParameter>().Select(x => x.Value))}");
-
-            reader = db.cmd.ExecuteReader();
-            dt.Load(reader);
-
-            List<dynamic> dynamicDt = dt.ToDynamic();
-
-            output.RecordCount = Convert.ToInt32(db.cmd.Parameters["@out_resultCount"].Value);
-
-            db.CloseDataReader(reader);
-            db.CloseConnection(ref conn);
-            return dt.Rows.Count > 0 ? dynamicDt : new List<dynamic>();
         }
     }
 

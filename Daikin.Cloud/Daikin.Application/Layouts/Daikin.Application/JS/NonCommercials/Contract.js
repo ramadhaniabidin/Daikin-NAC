@@ -23,7 +23,7 @@ app.directive("datepicker", function () {
                     ngModelCtrl.$setViewValue(dateText);
                 });
             };
-            var options = {
+            const options = {
                 showButtonPanel: true,
                 changeMonth: true,
                 changeYear: true,
@@ -31,10 +31,8 @@ app.directive("datepicker", function () {
                 showOtherMonths: true,
                 selectOtherMonths: true,
                 onSelect: function (dateText) {
-                    console.log($(this));
                     updateModel(dateText);
                 },
-
             };
             elem.datepicker(options);
         },
@@ -139,6 +137,7 @@ app.service("svc", function ($http) {
         var param = {
             Form_No: id,
             Module_Code: 'M014',
+            Transaction_ID: 0
         }
 
         var response = $http({
@@ -205,7 +204,7 @@ app.service("svc", function ($http) {
             dd: Deleted.cdd.join("','"),
             da: Deleted.cad.join("','"),
         };
-        console.log(param);
+        //console.log(param);
         var response = $http({
             method: "post",
             url: "/_layouts/15/Daikin.Application/WebServices/NonCommercials.asmx/ContractSubmit",
@@ -228,20 +227,114 @@ app.service("svc", function ($http) {
         return response;
     }
 
-    this.svc_ContractApprovalSubmit = function (ntx, IsDocumentReceived) {
-        var param = {
-            ntx: ntx,
-            IsDocumentReceived: IsDocumentReceived,
-        };
-
+    this.svc_GetMaterialAnaplans = function(){
         var response = $http({
             method: "post",
-            url: "/_layouts/15/WebServices/NonCommercials.asmx/ContractApprovalSubmit",
+            url: "/_layouts/15/Daikin.Application/WebServices/NonCommercials.asmx/GetMaterialAnaplans",
+            data: {},
+            dataType: "json"
+        });
+        return response;
+    };
+
+    this.svc_GetMaterialAnaplansByID = function(ID){
+        var param = {
+            Form_No: ID
+        };
+        var response = $http({
+            method: "post",
+            url: "/_layouts/15/Daikin.Application/WebServices/NonCommercials.asmx/GetMaterialAnaplanByID",
             data: JSON.stringify(param),
             dataType: "json"
         });
         return response;
-    }
+    };
+
+    //this.svc_ContractApprovalSubmit = function (ntx, IsDocumentReceived) {
+    //    var param = {
+    //        ntx: ntx,
+    //        IsDocumentReceived: IsDocumentReceived,
+    //    };
+
+    //    var response = $http({
+    //        method: "post",
+    //        url: "/_layouts/15/WebServices/NonCommercials.asmx/ContractApprovalSubmit",
+    //        data: JSON.stringify(param),
+    //        dataType: "json"
+    //    });
+    //    return response;
+    //}
+
+    this.svc_ContractApprovalSubmit = function(approvalValue, ListName, ListItemID, HeaderID, Comment){
+        var param = {
+            approvalValue: approvalValue,
+            ListName: ListName,
+            ListItemID: ListItemID,
+            HeaderID: HeaderID,
+            comments: Comment,
+        };
+
+        //console.log(param);
+
+        var response = $http({
+            method: "POST",
+            url: "/_layouts/15/Daikin.Application/WebServices/NACWebService.asmx/ApproveRequestNonCom",
+            data: JSON.stringify(param),
+            dataType: "json"
+        });
+
+        return response;
+    };
+    
+    this.svc_PopUpVendor_GetData = function(SearchTable, PageIndex, SearchBy, Keywords){
+        var param = {
+            input: {
+                searchTabl: SearchTable,
+                searchCol: SearchBy,
+                searchVal: Keywords,
+                searchLike: 1,
+                pageIndx: PageIndex,
+                pageSize: 5,
+            },
+
+            output: {
+                RecordCount: 0,
+            }
+        };
+
+        var response = $http({
+            method: "post",
+            url: "/_layouts/15/Daikin.Application/WebServices/PopList.asmx/PopUpListData",
+            data: JSON.stringify(param),
+            dataType: "json"
+        });
+        return response;
+    };
+
+    this.svc_PopUpList = function(SearchTable, PageIndex, SearchBy, Keywords){
+        var param = {
+            input: {
+                searchTabl: SearchTable,
+                searchCol: SearchBy,
+                searchVal: Keywords,
+                searchLike: 1,
+                pageIndx: PageIndex,
+                pageSize: 5,
+            },
+
+            output: {
+                RecordCount: 0,
+            }
+        };
+        //console.log("Param for pop up", param);
+        var response = $http({
+            method: "post",
+            url: "/_layouts/15/Daikin.Application/WebServices/PopList.asmx/PopUpListData",
+            data: JSON.stringify(param),
+            dataType: "json"
+        });
+        return response;
+    };
 });
 
 
@@ -339,6 +432,10 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
     $scope.Deleted = {chd:[],cdd:[],cad:[]};
 
     $scope.ContractDetails = [];
+    $scope.ContractDetails.Material = {
+        Name: '',
+        Code: ''
+    }
     let No = 1;
 
     $scope.ContractUploaded = [];
@@ -346,6 +443,176 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
     $scope.InternalOrders = [];
     $scope.InternalOrder = {};
 
+    $scope.showModal = "none";
+    $scope.popUpModule = "";
+    $scope.popUpRowIndex = 0;
+    $scope.popUpSearchTable = "";
+    $scope.popUpSearchBy = "";
+    $scope.popUpSearchKeyword = "";
+    $scope.popUpTableHeader = [];
+    $scope.popUpSearchOptions = [];
+    $scope.popUpCurrPageIndex = 1;
+    $scope.popUpTotalRecords = 0;
+    $scope.popUpTotalPageCount = 0;
+    $scope.PopUpData = [];
+
+    $scope.PopUp_SearchBy_OnChange = () =>{
+        //console.log($scope.popUpSearchBy);
+    };
+
+    $scope.PopUpDialog = (module, rowIndex) => {
+        //console.log(rowIndex);
+        $scope.showModal = "block";
+        $scope.popUpModule = module;
+        $scope.popUpRowIndex = rowIndex;
+        if(module == "Vendor"){
+            $scope.popUpSearchTable = "dbo.MasterVendorNonCommercials";
+            $scope.popUpTableHeader = ["Code", "Name"];
+            $scope.popUpSearchOptions = [
+                {'Text': 'Code', 'DB_Col': 'Vendor_Number'},
+                {'Text': 'Name', 'DB_Col': 'Title'},
+            ];
+            $scope.popUpSearchBy = $scope.popUpSearchOptions[0].Text;
+        }
+        else if(module == "Material Anaplan"){
+            $scope.popUpSearchTable = "dbo.MasterMaterialAnaplan";
+            $scope.popUpSearchOptions = [
+                {'Text': 'Kode', 'DB_Col': 'Material_Code'},
+                {'Text': 'Deskripsi', 'DB_Col': 'Material_Description'},
+                {'Text': 'GL', 'DB_Col': 'GL'},
+                {'Text': 'Deskripsi GL', 'DB_Col': 'GL_Description'},
+            ];
+            $scope.popUpSearchBy = $scope.popUpSearchOptions[0].Text;
+        }
+        $scope.PopUp_Search();
+        //$scope.PopUp_List($scope.popUpSearchTable, $scope.popUpCurrPageIndex, 'Title', '');
+    };
+
+    $scope.PopUp_SearchHelper = (keyEvent) => {
+        if (keyEvent.which === 13) {
+            $scope.PopUp_Search();
+        }
+    };
+
+    $scope.PopUp_Search = () => {
+        $scope.popUpCurrPageIndex = 1;
+        var searchByItem = $scope.popUpSearchOptions.find(function(opt){
+            return opt.Text == $scope.popUpSearchBy;
+        });
+        var searchBy = searchByItem.DB_Col;
+        $scope.PopUp_List($scope.popUpSearchTable, $scope.popUpCurrPageIndex, searchBy, $scope.popUpSearchKeyword);
+    };
+
+    $scope.PopUp_Prev = () => {
+        if($scope.popUpCurrPageIndex > 1){
+            $scope.popUpCurrPageIndex -= 1;
+            var searchByItem = $scope.popUpSearchOptions.find(function(opt){
+                return opt.Text == $scope.popUpSearchBy;
+            });
+            var searchBy = searchByItem.DB_Col;
+            $scope.PopUp_List($scope.popUpSearchTable, $scope.popUpCurrPageIndex, searchBy, $scope.popUpSearchKeyword);
+        }
+    };
+
+    $scope.PopUp_Next = () => {
+        if($scope.popUpCurrPageIndex < $scope.popUpTotalPageCount){
+            $scope.popUpCurrPageIndex += 1;
+            var searchByItem = $scope.popUpSearchOptions.find(function(opt){
+                return opt.Text == $scope.popUpSearchBy;
+            });
+            var searchBy = searchByItem.DB_Col;
+            $scope.PopUp_List($scope.popUpSearchTable, $scope.popUpCurrPageIndex, searchBy, $scope.popUpSearchKeyword);
+        }
+    };
+
+    $scope.PopUp_List = (tableName, pageIndex, searchBy, keyWord) => {
+        if($scope.popUpModule == "Material Anaplan"){
+            searchBy += ";Procurement_Department_Title";
+            keyWord += ";" + $scope.ContractHeader.Procurement_Department;
+        }
+        else if($scope.popUpModule == "Vendor"){
+            searchBy += ";Active";
+            keyWord += ";1";
+        }
+        var proc = svc.svc_PopUpList(tableName, pageIndex, searchBy, keyWord);
+        proc.then(function(response){
+            var jsonData = JSON.parse(response.data.d);
+            //console.log(jsonData);
+            if($scope.popUpModule == "Vendor"){
+                var vendorData = jsonData.Logs;
+                $scope.popUpTotalPageCount = jsonData.TotalPages;
+                $scope.popUpTotalRecords = jsonData.TotalRecords;
+                $scope.PopUpData = [];
+                for(i of vendorData){
+                    var newObj = {
+                        'ID': i.filter(x => x.Key == 'ID')[0].Value,
+                        'Name': i.filter(x => x.Key == 'Title')[0].Value,
+                        'Code': i.filter(x => x.Key == 'Vendor_Number')[0].Value,
+                        //'Type': i.filter(x => x.Key == 'Type')[0].Value,
+                    };
+                    $scope.PopUpData.push(newObj);
+                }
+            }
+            else if($scope.popUpModule == "Material Anaplan"){
+                $scope.popUpTotalPageCount = jsonData.TotalPages;
+                $scope.popUpTotalRecords = jsonData.TotalRecords;
+                $scope.PopUpData = [];
+                for(i of jsonData.Logs){
+                    var newObj = {
+                        'ID': i.filter(x => x.Key == 'ID')[0].Value,
+                        'Kode': i.filter(x => x.Key == 'Material_Code')[0].Value,
+                        'Deskripsi': i.filter(x => x.Key == 'Material_Description')[0].Value,
+                        'GL': i.filter(x => x.Key == 'GL')[0].Value,
+                        'Deskripsi GL': i.filter(x => x.Key == 'GL_Description')[0].Value,
+                    };
+                    $scope.PopUpData.push(newObj);
+                }
+            }
+
+        }).catch(function(err){
+            //console.log(err);
+        });
+    };
+
+    $scope.CloseDialog = () => {
+        $scope.showModal = "none";
+        $scope.PopUpData = [];
+        $scope.popUpSearchBy = "";
+        $scope.popUpSearchKeyword = "";
+    };
+
+    $scope.PopUp_SelectItem = (id) => {
+        var selectedItem = $scope.PopUpData.find(function(item){
+            return item.ID == id;
+        });
+        if($scope.popUpModule == "Vendor"){
+            $scope.VendorNonCommercials.Name = selectedItem.Name;
+            $scope.VendorNonCommercials.Code = selectedItem.Code;
+            $scope.ContractHeader.Vendor_Code = $scope.VendorNonCommercials.Code;
+            $scope.ContractHeader.Vendor_Name = $scope.VendorNonCommercials.Name;
+            //console.log($scope.VendorNonCommercials);
+        }
+        else if($scope.popUpModule == "Material Anaplan"){
+            $scope.ContractDetails[$scope.popUpRowIndex].Material_Number = selectedItem.Kode;
+            $scope.ContractDetails[$scope.popUpRowIndex].Material_Name = selectedItem.Kode + " - " + selectedItem.Deskripsi;
+            $scope.ContractDetails[$scope.popUpRowIndex].Material = selectedItem;
+            $scope.ContractDetails[$scope.popUpRowIndex].Material_Description = selectedItem.Deskripsi;
+            $scope.ContractDetails[$scope.popUpRowIndex].Material.Name = selectedItem.Kode + " - " + selectedItem.Deskripsi;
+            $scope.selectedMaterial.push(selectedItem);
+            //console.log($scope.ContractDetails);
+        }
+        $scope.CloseDialog();
+    };
+
+    //$scope.PopUp_SelectItem_Details = (itemID, rowIndex) => {
+    //    if($scope.popUpModule == "Material Anaplan"){
+    //        var selectedItem = $scope.PopUpData.find(function(item){
+    //            return item.ID == itemID;
+    //        });
+    //        //console.log(selectedItem);
+    //        //$scope.ContractDetails[rowIndex].Material_Number = selectedItem
+    //    }
+    //};
     
     $scope.GetBranches = function () {
         try {
@@ -353,7 +620,7 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
             proc.then(function (response) {
                 var data = JSON.parse(response.data.d);
                 if (data.ProcessSuccess) {
-                    console.log(data);
+                    //console.log(data);
                     $scope.ddlBranches = data.Branches;
                     $scope.Branch = data.Branches[0];
 
@@ -361,9 +628,9 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
                     alert(data.InfoMessage);
                 }
             }, function (data) {
-                console.log(data);
-                console.log(status);
-                console.log(data.statusText + ' - ' + data.data.Message);
+                //console.log(data);
+                //console.log(status);
+                //console.log(data.statusText + ' - ' + data.data.Message);
             });
         } catch (e) {
             alert(e.message);
@@ -376,7 +643,7 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
             proc.then(function (response) {
                 var data = JSON.parse(response.data.d);
                 if (data.ProcessSuccess) {
-                    console.log(data);
+                    //console.log(data);
                     $scope.ddlVendorNonCommercials = data.Vendors;
                     $scope.VendorNonCommercials = data.Vendors[0];
 
@@ -384,9 +651,9 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
                     alert(data.InfoMessage);
                 }
             }, function (data) {
-                console.log(data);
-                console.log(status);
-                console.log(data.statusText + ' - ' + data.data.Message);
+                //console.log(data);
+                //console.log(status);
+                //console.log(data.statusText + ' - ' + data.data.Message);
             });
         } catch (e) {
             alert(e.message);
@@ -399,16 +666,16 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
             proc.then(function (response) {
                 var data = JSON.parse(response.data.d);
                 if (data.ProcessSuccess) {
-                    console.log(data);
+                    //console.log(data);
                     $scope.IsDepartment = false;
                     if (data.UserDepartment.length > 0) {
-                        //console.log(data.UserDepartment.length);
+                        ////console.log(data.UserDepartment.length);
                         $scope.ProcDeptType = data.UserDepartment[0];
                         $scope.ProcDeptTypes = data.UserDepartment;
                         $scope.IsDepartment = true;
                         $scope.contractProcurementDepartmentOnChange();
 
-                        //console.log($scope.ProcDeptType.Procurement_Department_Code);
+                        ////console.log($scope.ProcDeptType.Procurement_Department_Code);
                     }
                     else {
                         alert("You do not have the authority to make a contract");
@@ -420,9 +687,9 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
                     alert(data.InfoMessage);
                 }
             }, function (data) {
-                console.log(data);
-                console.log(status);
-                console.log(data.statusText + ' - ' + data.data.Message);
+                //console.log(data);
+                //console.log(status);
+                //console.log(data.statusText + ' - ' + data.data.Message);
             });
         } catch (e) {
             alert(e.message);
@@ -438,20 +705,20 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
         proc.then(function (response) {
             var data = JSON.parse(response.data.d);
             if (data.ProcessSuccess) {
-                console.log(data);
+                //console.log(data);
 
                 $scope.IsContractTypes = true;
                 $scope.IsBranch = true;
                 $scope.ddlMasterContractTypes = data.ContractTypes;
                 $scope.MasterContractType = data.ContractTypes[0];
 
-                angular.forEach(data.MaterialAnaplans, (val,ind) =>{
-                    $scope.ddlMaterialAnaplansTemp.push({
-                        Code : val.Code,
-                        Name : val.Code+" - "+val.Name,
-                        Short_x0020_Name : val.Short_x0020_Name
-                    })
-                });
+                //angular.forEach(data.MaterialAnaplans, (val,ind) =>{
+                //    $scope.ddlMaterialAnaplansTemp.push({
+                //        Code : val.Code,
+                //        Name : val.Code+" - "+val.Name,
+                //        Short_x0020_Name : val.Short_x0020_Name
+                //    })
+                //});
 
                 $scope.ContractHeader.Requester_Name = data.CurrentLoginName;
                 $scope.ContractHeader.Requester_Email = data.CurrentLoginEmail;
@@ -466,13 +733,61 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
                 alert(data.InfoMessage);
             }
         }, function (data) {
-            console.log(data);
-            console.log(status);
-            console.log(data.statusText + ' - ' + data.data.Message);
+            //console.log(data);
+            //console.log(status);
+            //console.log(data.statusText + ' - ' + data.data.Message);
         });
     }
 
+    $scope.GetMaterialAnaplans = () => {
+        var promise = svc.svc_GetMaterialAnaplans();
+        promise.then(function(response){
+            var data = JSON.parse(response.data.d);
+            angular.forEach(data.MaterialAnaplans, (val, ind) => {
+                $scope.ddlMaterialAnaplansTemp.push({
+                    Code : val.Code,
+                    Name : val.Code+" - "+val.Name,
+                    Short_x0020_Name : val.Short_x0020_Name
+                })
+            })
+        }).catch(function(err){
+            //console.log(err)
+        });
+    };
+
+    $scope.GetMaterialAnaplansByID = (ID) => {
+        var promise = svc.svc_GetMaterialAnaplansByID(ID);
+        promise.then(function(response){
+            var data = JSON.parse(response.data.d);
+            //console.log(data);
+            //data.MaterialAnaplans.forEach((o) => {
+            //    let code = o.Code;
+            //    let name = o.Code +" - "+ o.Name;
+    
+            //    $scope.MaterialAnaplans.push({
+            //        Code : code,
+            //        Name : name,
+            //        Short_x0020_Name : o.Short_x0020_Name
+            //    });
+
+            //    $scope.ddlMaterialAnaplansTemp.push({
+            //        Code : code,
+            //        Name : name,
+            //        Short_x0020_Name : o.Short_x0020_Name
+            //    });
+    
+            //    const indexMaterialName = data.ContractDetail.map(function(e) {return e.Material_Number}).indexOf(o.Code);
+            //    if(indexMaterialName != -1) data.ContractDetail[indexMaterialName].Material_Name = name;
+            //});
+
+            $scope.contractGetContracMaterialName_New();
+        }).catch(function(err){
+            //console.log(err)
+        });
+    };
+
     $scope.contractProcurementDepartmentOnChange = () => {
+        //console.log($scope.ContractDetails);
         $scope.ContractDetails.map(function(e) { 
             if(e.ID > 0) {
                 $scope.Deleted.cdd.push(e.ID);
@@ -495,30 +810,31 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
         $scope.ContractDetails = [];
         $scope.MaterialAnaplans = [];
 
-        console.log("ddl Material Anaplans Temp ", $scope.ddlMaterialAnaplansTemp);
+        //console.log("ddl Material Anaplans Temp ", $scope.ddlMaterialAnaplansTemp);
         
         angular.forEach($scope.ddlMaterialAnaplansTemp, (val) =>{
-            let Code = val.Short_x0020_Name;
+            let Code = val.Code;
             var str = $scope.ProcDeptType.Procurement_Department_Code;
+            //var str = $scope.ProcDeptType.Name;
 
-            //console.log("Code : ", Code);
-            //console.log("str : ", str);
+            ////console.log("Code : ", Code);
+            ////console.log("str : ", str);   
 
-            //if(Code == str){
-            //    $scope.MaterialAnaplans.push({
-            //        Code : val.Code,
-            //        Name : val.Name,
-            //        Short_x0020_Name : val.Short_x0020_Name
-            //    })
-            //}
+            if(Code.includes(str)){
+                $scope.MaterialAnaplans.push({
+                    Code : val.Code,
+                    Name : val.Name,
+                    Short_x0020_Name : val.Short_x0020_Name
+                })
+            }
 
-            $scope.MaterialAnaplans.push({
-                Code : val.Code,
-                Name : val.Name,
-                Short_x0020_Name : val.Short_x0020_Name
-            })
+            //$scope.MaterialAnaplans.push({
+            //    Code : val.Code,
+            //    Name : val.Name,
+            //    Short_x0020_Name : val.Short_x0020_Name
+            //})
         });
-        //console.log("Material Anaplans : ", $scope.MaterialAnaplans);
+        ////console.log("Material Anaplans : ", $scope.MaterialAnaplans);
         
         $scope.MaterialAnaplans.sort((a, b) => a.Code.localeCompare(b.Name));
 
@@ -538,6 +854,9 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
     $scope.contractVendorOnChange = function () {
         $scope.ContractHeader.Vendor_Code = $scope.VendorNonCommercials.Code;
         $scope.ContractHeader.Vendor_Name = $scope.VendorNonCommercials.Name;
+
+        //console.log($scope.ContractHeader.Vendor_Code);
+        //console.log($scope.ContractHeader.Vendor_Name);
     }
 
     $scope.contractContractTypeOnChange = function () {
@@ -558,10 +877,11 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
             var anyError = false;
 
             angular.forEach($scope.uploadFiles, function (file, key) {
+                //console.log("File : ", file);
                 // let indexObj = $scope.ContractUploaded.indexOf(file)
                 var indexObj = $scope.ContractUploaded.map(function(e) { return e.name; }).indexOf(file.name);
                 if(indexObj == -1 || $scope.ContractUploaded.length == 0) {
-                    //console.log(file);
+                    ////console.log(file);
     
                     var input = file;
                     var formdata = false;
@@ -570,7 +890,7 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
                     }
                     else{
                         //alert("Not support for ajax uploading technology (FormData). Try using latest firefox / chrome browser.");
-                        console.log("Not support for ajax uploading technology (FormData). Try using latest firefox / chrome browser.");
+                        //console.log("Not support for ajax uploading technology (FormData). Try using latest firefox / chrome browser.");
                         $scope.isUploadFile = false;
                     }
 
@@ -583,24 +903,24 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
                     }
                     else{
                         //alert("Not support for ajax uploading technology (FileReader). Try using latest firefox / chrome browser.");
-                        console.log("Not support for ajax uploading technology (FileReader). Try using latest firefox / chrome browser.");
+                        //console.log("Not support for ajax uploading technology (FileReader). Try using latest firefox / chrome browser.");
                         $scope.isUploadFile = false;
                     }
 
                     if (formdata) {
                         formdata.append("file", input);
-                        console.log("Formdata", formdata);
-                        console.log("input", input);
+                        //console.log("Formdata", formdata);
+                        //console.log("input", input);
                         $.ajax({
                             url: "/_layouts/15/Daikin.Application/Handler/PostUploadHandler.ashx",
                             type: "POST",
-                            data: input,
+                            data: formdata,
                             processData: false,
                             contentType: false,
                             async: false,
                             dataType: "JSON",
                             success: function (result) {
-                                console.log(result);
+                                //console.log(result);
 
                                 const {PostedFile} = result;
 
@@ -619,14 +939,14 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
                                 });
                             },
                             error : function (err) { 
-                                console.log(err.statusText);
+                                //console.log(err.statusText);
                                 //alert(err.statusText); 
                             },
                         });
                     }
                     else{
                         //alert("Not support for ajax uploading technology (FormData). Try using firefox browser.");
-                        console.log("Not support for ajax uploading technology (FormData). Try using firefox browser.");
+                        //console.log("Not support for ajax uploading technology (FormData). Try using firefox browser.");
                         $scope.isUploadFile = false;
                     }
                 }
@@ -664,7 +984,7 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
     //            // let indexObj = $scope.ContractUploaded.indexOf(file)
     //            var indexObj = $scope.ContractUploaded.map(function(e) { return e.name; }).indexOf(file.name);
     //            if(indexObj == -1 || $scope.ContractUploaded.length == 0) {
-    //                console.log(file);
+    //                //console.log(file);
     //                $scope.ContractUploaded.push(file);
     //                $scope.ContractAttachments.push({
     //                    Id: 0,
@@ -678,7 +998,7 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
     //                    data: { file: file },
     //                }).then(function (response) {
     //                    $timeout(function (response) {
-    //                        console.log(`File ${file.name} is uploaded`);
+    //                        //console.log(`File ${file.name} is uploaded`);
     //                        anyError = false;
     //                    });
     //                }, function (response) {
@@ -751,6 +1071,7 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
         $scope.ContractDetails[index].Material_Name = value.Material.Name;
 
         $scope.selectedMaterial.push(value.Material);
+        //console.log($scope.ContractDetails);
     }
 
     $scope.contractContractDetailMaterialDescriptionOnBlur = function (index, value) {
@@ -776,14 +1097,14 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
     $scope.contractSubmitCheck = function () {
         try {
             var anyError = false;
-            console.log($scope.ContractHeader.Period_Start, $scope.ContractHeader.Period_End);
+            //console.log($scope.ContractHeader.Period_Start, $scope.ContractHeader.Period_End);
 
 
             var date_Start = new Date($scope.ContractHeader.Period_Start);
             var date_End = new Date($scope.ContractHeader.Period_End);
 
-            console.log(date_Start, date_End);
-
+            //console.log(date_Start, date_End);
+            //console.log("Header", $scope.ContractHeader);
 
             //if ($scope.ContractHeader.Period_Start > $scope.ContractHeader.Period_End) {
             //    alert('Start Period not allowed to be more larger than End Period');
@@ -828,10 +1149,10 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
                 alert('Please insert Remarks');
                 return;
             }
-            //if ($scope.ContractAttachments.length <= 0) {
-            //    alert('Please add attachment');
-            //    return;
-            //}
+            if ($scope.ContractAttachments.length <= 0) {
+                alert('Please add attachment');
+                return;
+            }
             if (['Marketing Trade','Marketing Digital'].indexOf($scope.ContractHeader.Procurement_Department) >= 0 && !$scope.ContractHeader.Internal_Order_Code) {
                 alert('Please choose internal order');
                 return;
@@ -867,7 +1188,7 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
                     if (data.ProcessSuccess) {
                         alert('Submitted Successfully!');
                         // location.href = 'Contract.aspx?ID=' + data.ContractHeader.Form_No;
-                        console.log(data);
+                        //console.log(data);
 
                         location.href = 'List.aspx';
                     } else {
@@ -899,13 +1220,26 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
                 if (v.Material_Number == val.Code) $scope.ContractDetails[i].Material = val;
             });
         });
-    }
+    };
+
+    $scope.contractGetContracMaterialName_New = () => {
+        angular.forEach($scope.ContractDetails, function(v, i){
+            var material = {
+                Name: v.Material_Name,
+                Code: v.Material_Number
+            }
+            $scope.ContractDetails[i].Material = material;
+
+        });
+        ////console.log($scope.ContractDetails);
+    };
 
     $scope.ContractGetContractByID = function () {
         try {
             var id = GetQueryString()['ID']; //Nintex No
 
             if (id != undefined) {
+                $scope.showModal = "none";
                 $scope.GetBranches();
                 $scope.GetVendors();
 
@@ -915,7 +1249,7 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
                 proc.then(function (response) {
                     var data = JSON.parse(response.data.d);
                     if (data.ProcessSuccess) {
-                        console.log(data);
+                        ////console.log(data);
 
                         for (i in data.ContractHeader){
                             if(i.startsWith('Period')) data.ContractHeader[i] = $scope.ConvertJSONDate(data.ContractHeader[i]);
@@ -956,25 +1290,27 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
                         const indexIntOrd = $scope.InternalOrders.map((o) => { return o.Code }).indexOf( data.ContractHeader.Internal_Order_Code);
                         $scope.InternalOrder = $scope.InternalOrders[indexIntOrd];
 
-                        data.MaterialAnaplans.forEach((o) => {
-                            let code = o.Code;
-                            let name = o.Code +" - "+ o.Name;
-    
-                            $scope.MaterialAnaplans.push({
-                                Code : code,
-                                Name : name,
-                                Short_x0020_Name : o.Short_x0020_Name
-                            })
+                        $scope.GetMaterialAnaplansByID(id);
 
-                            $scope.ddlMaterialAnaplansTemp.push({
-                                Code : code,
-                                Name : name,
-                                Short_x0020_Name : o.Short_x0020_Name
-                            })
+                        //data.MaterialAnaplans.forEach((o) => {
+                        //    let code = o.Code;
+                        //    let name = o.Code +" - "+ o.Name;
     
-                            const indexMaterialName = data.ContractDetail.map(function(e) {return e.Material_Number}).indexOf(o.Code);
-                            if(indexMaterialName != -1) data.ContractDetail[indexMaterialName].Material_Name = name;
-                        });
+                        //    $scope.MaterialAnaplans.push({
+                        //        Code : code,
+                        //        Name : name,
+                        //        Short_x0020_Name : o.Short_x0020_Name
+                        //    })
+
+                        //    $scope.ddlMaterialAnaplansTemp.push({
+                        //        Code : code,
+                        //        Name : name,
+                        //        Short_x0020_Name : o.Short_x0020_Name
+                        //    })
+    
+                        //    const indexMaterialName = data.ContractDetail.map(function(e) {return e.Material_Number}).indexOf(o.Code);
+                        //    if(indexMaterialName != -1) data.ContractDetail[indexMaterialName].Material_Name = name;
+                        //});
 
                         $scope.MaterialAnaplans.sort((a, b) => a.Code.localeCompare(b.Name));
 
@@ -992,7 +1328,7 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
                         });
 
                         if(['4','5','6','7','8'].indexOf(data.ContractHeader.Approval_Status) >= 0){
-                            data.ContractHeader.IsShow = false; 
+                            data.ContractHeader.IsShow = true; 
                             data.ContractHeader.IsDisabled = true;
                             data.ContractHeader.IsEdited = false; 
                         }
@@ -1020,16 +1356,20 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
                         
                         $scope.IsDocumentReceived = data.ContractHeader.Document_Received;
 
+                        console.log($scope.IsCurrentApprover);
+                        console.log($scope.IsRequestor);
 
-                        $scope.contractGetContracMaterialName();
+                        //console.log($scope.ContractDetails);
+                        //console.log($scope.ContractHeader);
+                        //$scope.contractGetContracMaterialName();
                     }
                     else {
-                        console.log(data);
+                        //console.log(data);
                     }
                 }, function (data, status) {
-                    console.log(data);
+                    //console.log(data);
 
-                    console.log(data.statusText + ' - ' + data.data.Message);
+                    //console.log(data.statusText + ' - ' + data.data.Message);
                 });
             } else {
                 No = 1;
@@ -1038,7 +1378,7 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
             }
 
         } catch (e) {
-            console.log(e.message);
+            //console.log(e.message);
         }
     }
 
@@ -1048,17 +1388,18 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
 
             if (id != undefined) {
                 var proc = svc.svc_ContractGetApproverLogByID(id);
+                
                 proc.then(function (response) {
                     var data = JSON.parse(response.data.d);
                     if (data.ProcessSuccess) {
-                        console.log(data);
+                        //console.log(data);
 
                         $scope.Logs = data.Logs;
                     } else {
                         alert(data.InfoMessage);
                     }
                 }, function (data, status) {
-                    console.log(data.statusText + ' - ' + data.data.Message);
+                    //console.log(data.statusText + ' - ' + data.data.Message);
                 });
             }
         } catch (e) {
@@ -1069,6 +1410,9 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
     $scope.ContractApprovalSubmit = function () {
         try {
             var st = $scope.Outcome;
+            var id = $scope.ContractHeader.Form_No;
+            var approvalValue = "";
+            approvalValue = st == 1 ? "Approve" : "Reject";
 
             if (st == 0) {
                 alert('Please select the outcomes');
@@ -1098,8 +1442,9 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
                 $scope.ntx.Position_ID = $scope.ContractHeader.Pending_Approver_Role_ID;
                 $scope.ntx.Transaction_ID = $scope.ContractHeader.ID;
 
-                var proc = svc.svc_ContractApprovalSubmit($scope.ntx, $scope.IsDocumentReceived);
+                var proc = svc.svc_ContractApprovalSubmit(approvalValue, "Contract", $scope.ContractHeader.Item_ID, $scope.ContractHeader.ID, $scope.ntx.Comment);
                 proc.then(function (response) {
+                    //console.log(response);
                     var data = JSON.parse(response.data.d);
                     if (data.ProcessSuccess) {
                         //if (st == 1) {
@@ -1107,7 +1452,7 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
                         //} else if (st == 2) {
                         //    alert('Rejected Successfully!');
                         //}
-                        location.href = 'https://sp3.daikin.co.id:3473/_layouts/15/Daikin.Application/Modules/PendingTask/PendingTaskList.aspx';
+                        location.href = '/_layouts/15/Daikin.Application/Modules/PendingTask/PendingTaskList.aspx';
                     } else {
                         alert(data.InfoMessage);
                     }
@@ -1192,4 +1537,5 @@ app.controller('ctrl', function ($scope, svc, Upload, $timeout) {
 
     $scope.ContractGetContractByID();
     $scope.ContractGetApproverLogByID();
+    //$scope.GetMaterialAnaplans();
 });

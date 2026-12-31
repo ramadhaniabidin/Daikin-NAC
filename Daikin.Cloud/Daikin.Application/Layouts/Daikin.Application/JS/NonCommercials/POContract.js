@@ -23,7 +23,7 @@ app.directive("datepicker", () => {
                     ngModelCtrl.$setViewValue(dateText);
                 });
             };
-            var options = {
+            const options = {
                 showButtonPanel: true,
                 changeMonth: true,
                 changeYear: true,
@@ -131,11 +131,12 @@ app.service("svc", function ($http) {
         var param = {
             Form_No: Form_No,
             Module_Code: "M020",
+            Transaction_ID: 0
         };
 
         var response = $http({
             method: "post",
-            url: "/_layouts/15/WebServices/Master.asmx/GetHistoryLog",
+            url: "/_layouts/15/Daikin.Application/WebServices/Master.asmx/GetHistoryLog",
             data: JSON.stringify(param),
             dataType: "json",
         });
@@ -146,9 +147,10 @@ app.service("svc", function ($http) {
         var param = {
             Form_No: ID,
         };
+        console.log(param);
         var response = $http({
             method: "post",
-            url: "/_layouts/15/WebServices/NonCommercials.asmx/POWithContractGetDataById",
+            url: "/_layouts/15/Daikin.Application/WebServices/NonCommercials.asmx/POWithContractGetDataById",
             data: JSON.stringify(param),
             dataType: "json",
         });
@@ -211,6 +213,7 @@ app.service("svc", function ($http) {
         Branch,
         Procurement_Department
     ) {
+        console.log(`Vendor Code : ${Vendor_Code}; Branch : ${Branch}; Procurement Dept : ${Procurement_Department}.`)
         var response = $http({
             method: "post",
             url: "/_layouts/15/Daikin.Application/WebServices/NonCommercials.asmx/POWithContractGetRemarks",
@@ -221,6 +224,7 @@ app.service("svc", function ($http) {
             },
             dataType: "json",
         });
+        console.log("Response :", response);
         return response;
     };
 
@@ -247,34 +251,72 @@ app.service("svc", function ($http) {
         return response;
     };
 
-    this.svc_POWithContractSubmit = function (header, detail, Form_Status) {
+    this.svc_POWithContractSubmit = function (header, detail, Form_Status, notes) {
         var param = {
             h: header,
             d: detail,
-            Form_Status : Form_Status
+            Form_Status: Form_Status,
+            Notes: notes
         };
 
         console.log(param);
         var response = $http({
             method: "post",
-            url: "/_layouts/15/WebServices/NonCommercials.asmx/POWithContractSubmit",
+            url: "/_layouts/15/Daikin.Application/WebServices/NonCommercials.asmx/POWithContractSubmit",
             data: JSON.stringify(param),
             dataType: "json",
         });
         return response;
     };
 
-    this.svc_POWithContractGetApproval = function (ntx, IsDocumentReceived) {
+    this.svc_POWithContractGetApproval = function (approvalValue, ListName, ListItemID, HeaderID, Comment) {
+        var param = {
+            approvalValue: approvalValue,
+            ListName: ListName,
+            ListItemID: ListItemID,
+            HeaderID: HeaderID,
+            comments: Comment,
+        }; /* function (ntx, IsDocumentReceived) {
         var param = {
             ntx: ntx,
             IsDocumentReceived: IsDocumentReceived,
-        };
+        }; */
+
+        console.log("Approval Param :", param);
+
+
 
         var response = $http({
             method: "post",
-            url: "/_layouts/15/WebServices/NonCommercials.asmx/POWithContractGetApproval",
+            url: "/_layouts/15/Daikin.Application/WebServices/NACWebService.asmx/ApproveRequestNonCom",
+            //url: "/_layouts/15/Daikin.Application/WebServices/NonCommercials.asmx/POWithContractGetApproval",
             data: JSON.stringify(param),
             dataType: "json",
+        });
+        return response;
+    };
+
+    this.svc_PopUpList = function (SearchTable, PageIndex, SearchBy, Keywords) {
+        var param = {
+            input: {
+                searchTabl: SearchTable,
+                searchCol: SearchBy,
+                searchVal: Keywords,
+                searchLike: 1,
+                pageIndx: PageIndex,
+                pageSize: 5,
+            },
+
+            output: {
+                RecordCount: 0,
+            }
+        };
+        console.log("Param for pop up", param);
+        var response = $http({
+            method: "post",
+            url: "/_layouts/15/Daikin.Application/WebServices/PopList.asmx/PopUpListData",
+            data: JSON.stringify(param),
+            dataType: "json"
         });
         return response;
     };
@@ -347,6 +389,8 @@ app.controller("ctrl", function ($scope, svc) {
         Outcome: 0,
         Module: "PC",
     };
+
+    $scope.Revise_Notes = "";
     $scope.Logs = [];
     $scope.RemarkSelected = [];
 
@@ -361,6 +405,129 @@ app.controller("ctrl", function ($scope, svc) {
     $scope.MaxContent = "100%;";
     $scope.Colspan = 9;
 
+    $scope.showModal = "none";
+    $scope.popUpModule = "";
+    $scope.popUpRowIndex = null;
+    $scope.popUpIndexDetail = null;
+    $scope.popUpIndexMaterial = null;
+    $scope.popUpSearchTable = "";
+    $scope.popUpSearchBy = "";
+    $scope.popUpSearchKeyword = "";
+    $scope.popUpTableHeader = [];
+    $scope.popUpSearchOptions = [];
+    $scope.popUpCurrPageIndex = 1;
+    $scope.popUpTotalRecords = 0;
+    $scope.popUpTotalPageCount = 0;
+    $scope.PopUpData = [];
+
+    $scope.PopUpDialog = (module, indexDetail, indexMaterial) => {
+        $scope.showModal = "block";
+        $scope.popUpModule = module;
+
+        if (module == "Cost Center") {
+            $scope.popUpIndexDetail = indexDetail;
+            $scope.popUpIndexMaterial = indexMaterial;
+            $scope.popUpSearchTable = "dbo.MasterMappingCostCenter";
+            $scope.popUpSearchOptions = [
+                { 'Text': 'Cost Center', 'DB_Col': 'Cost_Center' },
+                { 'Text': 'Description', 'DB_Col': 'Description' },
+                { 'Text': 'Branch', 'DB_Col': 'Branch' },
+                { 'Text': 'Combine', 'DB_Col': 'Combine' },
+            ];
+            $scope.popUpSearchBy = $scope.popUpSearchOptions[0].Text;
+        }
+        $scope.PopUp_Search();
+    };
+
+    $scope.PopUp_SearchHelper = (keyEvent) => {
+        if (keyEvent.which === 13) {
+            $scope.PopUp_Search();
+        }
+    };
+
+    $scope.PopUp_Search = () => {
+        $scope.popUpCurrPageIndex = 1;
+        var searchByItem = $scope.popUpSearchOptions.find(function (opt) {
+            return opt.Text == $scope.popUpSearchBy;
+        });
+        var searchBy = searchByItem.DB_Col;
+        $scope.PopUp_List($scope.popUpSearchTable, $scope.popUpCurrPageIndex, searchBy, $scope.popUpSearchKeyword);
+    };
+
+    $scope.PopUp_Prev = () => {
+        if ($scope.popUpCurrPageIndex > 1) {
+            $scope.popUpCurrPageIndex -= 1;
+            var searchByItem = $scope.popUpSearchOptions.find(function (opt) {
+                return opt.Text == $scope.popUpSearchBy;
+            });
+            var searchBy = searchByItem.DB_Col;
+            $scope.PopUp_List($scope.popUpSearchTable, $scope.popUpCurrPageIndex, searchBy, $scope.popUpSearchKeyword);
+        }
+    };
+
+    $scope.PopUp_Next = () => {
+        if ($scope.popUpCurrPageIndex < $scope.popUpTotalPageCount) {
+            $scope.popUpCurrPageIndex += 1;
+            var searchByItem = $scope.popUpSearchOptions.find(function (opt) {
+                return opt.Text == $scope.popUpSearchBy;
+            });
+            var searchBy = searchByItem.DB_Col;
+            $scope.PopUp_List($scope.popUpSearchTable, $scope.popUpCurrPageIndex, searchBy, $scope.popUpSearchKeyword);
+        }
+    };
+
+    $scope.PopUp_List = (tableName, pageIndex, searchBy, keyWord) => {
+        if ($scope.popUpModule == "Cost Center") {
+            if (!$scope.Header.Procurement_Department.includes('Marketing') && $scope.Header.Branch == 'Head Office') {
+                searchBy += '';
+                keyWord += '';
+            }
+            else {
+                searchBy += ";Branch";
+                keyWord += ";" + $scope.Header.Branch;
+            }
+            searchBy += ";Active";
+            keyWord +=";1"
+        }
+        console.log($scope.Header);
+        var proc = svc.svc_PopUpList(tableName, pageIndex, searchBy, keyWord);
+        proc.then(function (response) {
+            var jsonData = JSON.parse(response.data.d);
+            if ($scope.popUpModule == "Cost Center") {
+                $scope.popUpTotalPageCount = jsonData.TotalPages;
+                $scope.popUpTotalRecords = jsonData.TotalRecords;
+                $scope.PopUpData = [];
+                for(i of jsonData.Logs) {
+                    var newObj = {
+                        'ID': i.filter(x => x.Key == 'ID')[0].Value,
+                        'Cost Center': i.filter(x => x.Key == 'Cost_Center')[0].Value,
+                        'Description': i.filter(x => x.Key == 'Description')[0].Value,
+                        'Branch': i.filter(x => x.Key == 'Branch')[0].Value,
+                        'Combine': i.filter(x => x.Key == 'Combine')[0].Value,
+                    };
+                    $scope.PopUpData.push(newObj);
+                }
+            }
+        }).catch(function (err) {
+            console.error(err);
+        });
+    };
+
+    $scope.CloseDialog = () => {
+        $scope.showModal = "none";
+        $scope.PopUpData = [];
+        $scope.popUpSearchBy = "";
+        $scope.popUpSearchKeyword = "";
+    };
+
+    $scope.PopUp_SelectItem = (id) => {
+        var selectedItem = $scope.PopUpData.find(function (item) {
+            return item.ID == id;
+        });
+        $scope.Header.Detail[$scope.popUpIndexDetail].Materials[$scope.popUpIndexMaterial].Cost_Center = selectedItem.Combine;
+        $scope.CloseDialog();
+    };
+
     $scope.ConvertJSONDate = function (x, format) {
         if (format == undefined) format = "{dd}-{mmm}-{yyyy}";
         if (x == null || !x) return x;
@@ -374,7 +541,7 @@ app.controller("ctrl", function ($scope, svc) {
 
             month = date.getMonth();
             months = {
-                mmmm: new Array("January","February","March","April","May","June","July","August","September","October","November","December"),
+                mmmm: new Array("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"),
                 mmm: new Array("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"),
                 mm: new Array(
                     "01",
@@ -571,6 +738,10 @@ app.controller("ctrl", function ($scope, svc) {
         location.href = "List.aspx";
     };
 
+    $scope.CloseApproval = () => {
+        location.href = "/_layouts/15/Daikin.Application/Modules/pendingtask/pendingtasklist.aspx";
+    };
+
     $scope.Approval = function () {
         try {
             var st = $scope.Outcome;
@@ -585,6 +756,18 @@ app.controller("ctrl", function ($scope, svc) {
                     "Please specify your comments for rejecting this PO with Contract"
                 );
                 return;
+            }
+
+            //var approvalValue = st == 1 ? "Approve" : "Reject";
+            var approvalValue = "";
+            if (st == 1) {
+                approvalValue = "Approve";
+            }
+            else if (st == 2) {
+                approvalValue = "Reject";
+            }
+            else {
+                approvalValue = "Revise";
             }
 
             //var msg = "";
@@ -606,19 +789,19 @@ app.controller("ctrl", function ($scope, svc) {
                 $scope.ntx.Transaction_ID = $scope.Header.ID;
 
                 var proc = svc.svc_POWithContractGetApproval(
-                    $scope.ntx,
-                    $scope.IsDocumentReceived
+                    approvalValue, "PO Contract", $scope.Header.Item_ID, $scope.Header.ID, $scope.ntx.Comment
                 );
                 proc.then(
                     function (response) {
                         var data = JSON.parse(response.data.d);
                         if (data.ProcessSuccess) {
+                            console.log(data);
                             //if (st == 1) {
                             //    alert("Approved Successfully!");
                             //} else {
                             //    alert("Rejected Successfully!");
                             //}
-                            location.href = "https://sp3.daikin.co.id:3473/_layouts/15/Daikin.Application/Modules/PendingTask/PendingTaskList.aspx";
+                            location.href = "/_layouts/15/Daikin.Application/Modules/PendingTask/PendingTaskList.aspx";
                         } else {
                             alert(data.InfoMessage);
                         }
@@ -660,6 +843,7 @@ app.controller("ctrl", function ($scope, svc) {
             Requester_Name: "",
             Requester_Email: "",
             Requester_Department: "",
+            Procurement_Department_ID: 0,
             Procurement_Department: "",
             Marketing_Category_ID: 0,
             Marketing_Category_Name: "",
@@ -707,26 +891,34 @@ app.controller("ctrl", function ($scope, svc) {
     };
 
     $scope.POWithContractSubmit = (statusWF) => {
+        console.log("Header", $scope.Header);
         try {
             var anyError = false;
-            if ($scope.Header.Vendor_Code.length <= 0) {
+            if ($scope.Header.Procurement_Department.length == 0 || $scope.Header.Procurement_Department == "Please Select") {
+                alert("Please select Procurement Department");
+                return;
+            }
+
+            if ($scope.Header.Vendor_Code == null || $scope.Header.Vendor_Code == undefined || $scope.Header.Vendor_Code.length <= 0) {
                 alert("Please choose vendor name");
                 return;
             }
 
-            if ($scope.Header.Branch.length <= 0) {
+            if ($scope.Header.Branch == null || $scope.Header.Branch == undefined || $scope.Header.Branch.length <= 0) {
                 alert("Please choose branch");
                 return;
             }
 
             if (
-                $scope.Header.Marketing_Category_ID <= 0 && ['Marketing Trade','Marketing Digital'].indexOf($scope.Header.Procurement_Department) >= 0
+                $scope.Header.Marketing_Category_ID <= 0 && ['Marketing Trade', 'Marketing Digital'].indexOf($scope.Header.Procurement_Department) >= 0
             ) {
                 alert("Please choose marketing category");
                 return;
             }
 
             var msg = "Please complete the column in the table";
+
+            //console.log("Call Details Here :", $scope.Header.Detail);
 
             if ($scope.Header.Detail.length > 0) {
                 for (var j = 0; j < $scope.Header.Detail.length; j++) {
@@ -774,7 +966,17 @@ app.controller("ctrl", function ($scope, svc) {
                 return;
             }
 
-            var confirmMsg = confirm("Submit ?");
+            var submitMessage = "";
+            var responseSubmitMessage = "";
+            if (statusWF == 1 || statusWF == 19) {
+                submitMessage = "Submit ?";
+                responseSubmitMessage = "Submit Successfully!";
+            } else if (statusWF == 0) {
+                submitMessage = "Save as Draft ?";
+                responseSubmitMessage = "Success Save as Draft!";
+            }
+
+            var confirmMsg = confirm(submitMessage);
             if (!confirmMsg) {
                 return;
             }
@@ -875,18 +1077,26 @@ app.controller("ctrl", function ($scope, svc) {
                     Materials: materials,
                 };
             });
-            // console.log(detail);
+            console.log("Details :", detail);
 
             // const TempAttachment = $scope.Header.Detail.map(v => {if(v.Attachments) return v.Attachments;});
-            let Form_Status = statusWF ? "1": "-";//trigger wf
+            //let Form_Status = statusWF ? "1": "-";//trigger wf
+            let Form_Status = "";
+            if (statusWF == "1") {
+                Form_Status = "1";
+            } else if (statusWF == "19") {
+                Form_Status = "19";
+            } else {
+                Form_Status = "-";
+            }
 
-            var proc = svc.svc_POWithContractSubmit(header, detail, Form_Status);
+            var proc = svc.svc_POWithContractSubmit(header, detail, Form_Status, $scope.Revise_Notes);
             proc.then(
                 function (response) {
                     var data = JSON.parse(response.data.d);
                     if (data.ProcessSuccess) {
                         console.log(data);
-                        alert("Submit data successfully!");
+                        alert(responseSubmitMessage);
                         location.href = "List.aspx";
                         //location.href = 'POContract.aspx?ID=' + data.Header.Form_No;
                     } else {
@@ -901,7 +1111,7 @@ app.controller("ctrl", function ($scope, svc) {
             );
         } catch (e) {
             alert(e.message);
-            console.log(e);
+            console.log("Message :", e.message);
         }
     };
 
@@ -1030,34 +1240,36 @@ app.controller("ctrl", function ($scope, svc) {
                 (o) => o.Name == valDetail.Name
             );
             if (indexRemark == -1) {
-                console.log('$scope.Header.Detail[0].Remark: ' , $scope.Header.Detail[0].Remark);
+                console.log('$scope.Header.Detail[0].Remark: ', $scope.Header.Detail[0].Remark);
                 var proc = svc.svc_POWithContractGetContract(
                     $scope.Vendor.Code,
                     $scope.Branch.Code,
                     valDetail.Code,
                     $scope.Header.Detail[0].Remark.Name,
-                    $scope.ProcurementDepartment.Name
+                    $scope.ProcurementDepartment.Name,
+                    $scope.ProcurementDepartment.ID
                 );
                 proc.then(
                     function (response) {
                         var data = JSON.parse(response.data.d);
+                        console.log(data);
                         if (data.ProcessSuccess) {
-                            console.log(data);
+
                             // data.Detail.Create_PO_From_Period = DateFormat_ddMMMyyyy(new Date(new Date().setDate(1)));
                             // data.Detail.Create_PO_To_Period = DateFormat_ddMMMyyyy(new Date());
                             // data.Detail.Period_Start = $scope.ConvertJSONDate(data.Detail.Period_Start);
                             // data.Detail.Period_End = $scope.ConvertJSONDate(data.Detail.Period_End);
                             data.Detail.Remark = valDetail;
 
-                            $scope.CostCenters = [];
-                            const diffCostCenter = data.CostCenter.filter(
-                                ({ Code: val1 }) =>
-                                    !$scope.CostCenters.some(({ Code: val2 }) => val1 == val2)
-                            );
+                            //$scope.CostCenters = [];
+                            //const diffCostCenter = data.CostCenter.filter(
+                            //    ({ Code: val1 }) =>
+                            //        !$scope.CostCenters.some(({ Code: val2 }) => val1 == val2)
+                            //);
 
-                            diffCostCenter.forEach((o) => {
-                                $scope.CostCenters.push(o);
-                            });
+                            //diffCostCenter.forEach((o) => {
+                            //    $scope.CostCenters.push(o);
+                            //});
 
                             const checkData = (datas) => {
                                 if (Array.isArray(datas)) {
@@ -1171,7 +1383,7 @@ app.controller("ctrl", function ($scope, svc) {
                 function (response) {
                     var data = JSON.parse(response.data.d);
                     if (data.ProcessSuccess) {
-                        // console.log(data);
+                        console.log(data);
                         if ($scope.RemarkSelected.length < data.Remarks.length) {
                             data.Remarks.forEach(function (value, index) {
                                 var index = $scope.Remarks.findIndex(
@@ -1326,10 +1538,12 @@ app.controller("ctrl", function ($scope, svc) {
         $scope.RemarkSelected = [];
         $scope.Remarks = [];
 
+        //$scope.
+
         $scope.POWithContractGetVendor();
 
         $scope.POWithContractGetMarketingCategory();
-        if (['Marketing Trade','Marketing Digital'].indexOf($scope.ProcurementDepartment.Name) >= 0) {
+        if (['Marketing Trade', 'Marketing Digital'].indexOf($scope.ProcurementDepartment.Name) >= 0) {
             $scope.InternalOrderIsShow = true;
         }
     };
@@ -1394,16 +1608,144 @@ app.controller("ctrl", function ($scope, svc) {
         }
     };
 
+    //$scope.POWithContractGetDataById = () => {
+    //    try {
+    //        var id = GetQueryString()["ID"]; //Nintex No
+
+    //        if (id != undefined) {
+    //            const proc = svc.svc_POWithContractGetDataById(id);
+    //            let data = JSON.parse(proc.data.d);
+    //            if (data.ProcessSuccess) {
+    //                console.log(data);
+
+    //                const formattingDate = (vals) => {
+    //                    if (Array.isArray(vals)) {
+    //                        vals.map((val) => {
+    //                            for (let header in val) {
+    //                                if (header.match("Create_PO_From_Period")) {
+    //                                    val[header] = $scope.ConvertJSONDate(val[header]);
+    //                                } else if (header.match("Create_PO_To_Period")) {
+    //                                    val[header] = $scope.ConvertJSONDate(val[header]);
+    //                                } else if (header.match("Period_Start")) {
+    //                                    val[header] = $scope.ConvertJSONDate(val[header]);
+    //                                } else if (header.match("Period_End")) {
+    //                                    val[header] = $scope.ConvertJSONDate(val[header]);
+    //                                } else if (header.endsWith("Date")) {
+    //                                    val[header] = $scope.ConvertJSONDate(val[header]);
+    //                                }
+
+    //                                if (Array.isArray(val[header])) formattingDate(val[header]);
+    //                            }
+    //                        });
+    //                    } else {
+    //                        for (let header in vals) {
+    //                            if (header.match("Create_PO_From_Period")) {
+    //                                vals[header] = $scope.ConvertJSONDate(vals[header]);
+    //                            } else if (header.match("Create_PO_To_Period")) {
+    //                                vals[header] = $scope.ConvertJSONDate(vals[header]);
+    //                            } else if (header.match("Period_Start")) {
+    //                                vals[header] = $scope.ConvertJSONDate(vals[header]);
+    //                            } else if (header.match("Period_End")) {
+    //                                vals[header] = $scope.ConvertJSONDate(vals[header]);
+    //                            } else if (header.endsWith("Date")) {
+    //                                vals[header] = $scope.ConvertJSONDate(vals[header]);
+    //                            }
+
+    //                            if (Array.isArray(vals[header])) formattingDate(vals[header]);
+    //                        }
+    //                    }
+    //                };
+    //                formattingDate(data.Header);
+    //                $scope.Header = data.Header;
+
+    //                $scope.Vendors = data.Vendors;
+    //                data.Vendors.map((i) => {
+    //                    if (i.Code == data.Header.Vendor_Code) $scope.Vendor = i;
+    //                });
+
+    //                $scope.Branches = data.Branches;
+    //                data.Branches.map((i) => {
+    //                    if (i.Name == data.Header.Branch) $scope.Branch = i;
+    //                });
+
+    //                $scope.Remarks = data.Remarks;
+    //                data.Remarks.map((i) => {
+    //                    $scope.Header.Detail.map((j, k) => {
+    //                        if (i.Name == j.Remarks_Contract)
+    //                            $scope.Header.Detail[k].Remark = i;
+    //                    });
+    //                });
+
+    //                $scope.MarketingCategories = data.MarketingCategories;
+    //                data.MarketingCategories.map((i) => {
+    //                    if (i.Name == data.Header.Marketing_Category_Name)
+    //                        $scope.MarketingCategory = i;
+    //                });
+
+    //                $scope.ProcurementDepartments = data.UserDepartment;
+    //                $scope.IsDepartment = false;
+    //                data.UserDepartment.map((i) => {
+    //                    if (i.Name == data.Header.Procurement_Department) {
+    //                        $scope.ProcurementDepartment = i;
+    //                        $scope.IsDepartment = true;
+    //                    }
+    //                });
+
+    //                const diffCostCenter = data.CostCenter.filter(
+    //                    ({ Name: val1 }) =>
+    //                        !$scope.CostCenters.some(({ Name: val2 }) => val1 == val2)
+    //                );
+
+    //                diffCostCenter.forEach((o) => {
+    //                    $scope.CostCenters.push(o);
+    //                });
+
+    //                // //data.forEach
+    //                data.CostCenter.map((i) => {
+    //                    $scope.Header.Detail.map((j, k) => {
+    //                        j.Materials.map((l, m) => {
+    //                            if (i.Name == l.Cost_Center)
+    //                                $scope.Header.Detail[k].Materials[m].CostCenter = i;
+    //                            // console.log(i);
+    //                        });
+    //                    });
+    //                });
+
+    //                $scope.IsCurrentApprover = data.IsCurrentApprover;
+    //                $scope.IsReceiverDocs = data.IsReceiverDocs;
+    //                $scope.IsRequestor = data.IsRequestor;
+    //                $scope.IsTaxVerifier = data.IsTaxVerifier;
+
+    //                $scope.IsDocumentReceived =
+    //                    data.Header.Document_Received == "0" ? false : true;
+
+    //                $scope.ApproverLog();
+    //                $scope.POWithContractPOContractMaterialContractAmountChangeCalculate();
+
+    //                $scope.POWithContractCheckStyle();
+    //                if (['Marketing Trade','Marketing Digital'].indexOf($scope.ProcurementDepartment.Name) >= 0) {
+    //                    $scope.InternalOrderIsShow = true;
+    //                }
+    //            } else {
+    //                console.error(data.statusText);
+    //            }
+    //        } else {
+    //            $scope.POWithContractGetData();
+    //        }
+    //    } catch (err) {
+    //        alert(err);
+    //    }
+    //};
+
     $scope.POWithContractGetDataById = () => {
-        try {
-            var id = GetQueryString()["ID"]; //Nintex No
-
-            if (id != undefined) {
-                const proc = svc.svc_POWithContractGetDataById(id);
-                let data = JSON.parse(proc.data.d);
+        var id = GetQueryString()["ID"]; //Nintex No
+        if (id != undefined && id != null) {
+            var proc = svc.svc_POWithContractGetDataById(id);
+            $scope.showModal = "none";
+            proc.then(response => {
+                let data = JSON.parse(response.data.d);
+                console.log(data);
                 if (data.ProcessSuccess) {
-                    console.log(data);
-
                     const formattingDate = (vals) => {
                         if (Array.isArray(vals)) {
                             vals.map((val) => {
@@ -1441,12 +1783,22 @@ app.controller("ctrl", function ($scope, svc) {
                             }
                         }
                     };
+
                     formattingDate(data.Header);
                     $scope.Header = data.Header;
+                    if ($scope.Header.ID > 0) {
+                        console.log("Header ID > 0");
+                        var lookup_elements = document.getElementsByClassName("fa");
+                        for (var i = 0; i < lookup_elements.length; i++) {
+                            lookup_elements[i].style.pointerEvents = "none";
+                        }
+                    }
 
                     $scope.Vendors = data.Vendors;
+                    console.log(data.Vendors);
                     data.Vendors.map((i) => {
                         if (i.Code == data.Header.Vendor_Code) $scope.Vendor = i;
+                        else if (i.New_Code == data.Header.Vendor_Code) $scope.Vendor = i;
                     });
 
                     $scope.Branches = data.Branches;
@@ -1477,25 +1829,26 @@ app.controller("ctrl", function ($scope, svc) {
                         }
                     });
 
-                    const diffCostCenter = data.CostCenter.filter(
-                        ({ Name: val1 }) =>
-                            !$scope.CostCenters.some(({ Name: val2 }) => val1 == val2)
-                    );
+                    //const diffCostCenter = data.CostCenter.filter(
+                    //               ({ Name: val1 }) =>
+                    //                   !$scope.CostCenters.some(({ Name: val2 }) => val1 == val2)
+                    //           );
 
-                    diffCostCenter.forEach((o) => {
-                        $scope.CostCenters.push(o);
-                    });
+                    //diffCostCenter.forEach((o) => {
+                    //    $scope.CostCenters.push(o);
+                    //});
 
-                    // //data.forEach
-                    data.CostCenter.map((i) => {
-                        $scope.Header.Detail.map((j, k) => {
-                            j.Materials.map((l, m) => {
-                                if (i.Name == l.Cost_Center)
-                                    $scope.Header.Detail[k].Materials[m].CostCenter = i;
-                                // console.log(i);
-                            });
-                        });
-                    });
+
+                    //// //data.forEach
+                    //data.CostCenter.map((i) => {
+                    //    $scope.Header.Detail.map((j, k) => {
+                    //        j.Materials.map((l, m) => {
+                    //            if (i.Name == l.Cost_Center)
+                    //                $scope.Header.Detail[k].Materials[m].CostCenter = i;
+                    //            // console.log(i);
+                    //        });
+                    //    });
+                    //});
 
                     $scope.IsCurrentApprover = data.IsCurrentApprover;
                     $scope.IsReceiverDocs = data.IsReceiverDocs;
@@ -1503,23 +1856,24 @@ app.controller("ctrl", function ($scope, svc) {
                     $scope.IsTaxVerifier = data.IsTaxVerifier;
 
                     $scope.IsDocumentReceived =
-                        data.Header.Document_Received == "0" ? false : true;
+                    data.Header.Document_Received == "0" ? false : true;
 
                     $scope.ApproverLog();
                     $scope.POWithContractPOContractMaterialContractAmountChangeCalculate();
 
                     $scope.POWithContractCheckStyle();
-                    if (['Marketing Trade','Marketing Digital'].indexOf($scope.ProcurementDepartment.Name) >= 0) {
+
+                    if (['Marketing Trade', 'Marketing Digital'].indexOf($scope.ProcurementDepartment.Name) >= 0) {
                         $scope.InternalOrderIsShow = true;
                     }
                 } else {
                     console.error(data.statusText);
                 }
-            } else {
-                $scope.POWithContractGetData();
-            }
-        } catch (err) {
-            alert(err);
+            }).catch(err => {
+                alert(err);
+            });
+        } else {
+            $scope.POWithContractGetData();
         }
     };
 

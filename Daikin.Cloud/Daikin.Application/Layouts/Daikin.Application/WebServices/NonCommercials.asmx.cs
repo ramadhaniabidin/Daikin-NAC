@@ -5,29 +5,31 @@ using Daikin.BusinessLogics.Common;
 using Microsoft.SharePoint;
 using System;
 using System.Collections.Generic;
-using System.IO;
+using System.Data;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using System.Web;
 using System.Web.Script.Serialization;
 using System.Web.Script.Services;
 using System.Web.Services;
+using System.Xml;
 
 namespace Daikin.Application.Layouts.Daikin.Application.WebServices
 {
-    [WebService(Namespace = "http://spdev:3473/",
-                Description = "This is a demonstration WebService.")]
+    [WebService(Namespace = "https://sp3.daikin.co.id:3473/",
+            Description = "This is a demonstration WebService.")]
     [WebServiceBinding(ConformsTo = WsiProfiles.BasicProfile1_1)]
     [ScriptService]
-    public class NonCommercials : WebService
+    public class NonCommercials: WebService
     {
         SharePointManager sp = new SharePointManager();
         BusinessLogics.Apps.FinanceMenu.Controller.GeneralController fcGen =
             new BusinessLogics.Apps.FinanceMenu.Controller.GeneralController();
-        POContractController pocc = new POContractController();
-        ContractController cc = new ContractController();
-        ListController lc = new ListController();
+        private readonly POContractController pocc = new POContractController();
+        private readonly ContractController cc = new ContractController();
+        private readonly ListController lc = new ListController();
+        private readonly NintexCloudManager ntx = new NintexCloudManager();
+        private readonly JavaScriptSerializer serializer = new JavaScriptSerializer { MaxJsonLength = Int32.MaxValue, RecursionLimit = 100};
 
         [WebMethod]
         public string ListsGetListById(string Form_No)
@@ -35,11 +37,11 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
             try
             {
                 string SiteUrl = SPContext.Current.Site.Url;
-
                 OptionModel data = new OptionModel();
                 data.Code = "";
                 data.Name = "Please Select";
                 data.Selected = true;
+                #region Old ones, fetching data for drop down
                 //var listMasterVendorNonCommercials = cc.BindingMasterSPList("Master Vendor Non Commercials", "Vendor_x0020_Number", "Title");
                 //listMasterVendorNonCommercials.Insert(0, data);
 
@@ -48,7 +50,7 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
 
                 //var listMasterBranches = cc.BindingMasterSPList("Master Business Area", "Business_x0020_Area", "Title");
                 //listMasterBranches.Insert(0, data);
-
+                #endregion
                 string CurrentLoginName = SPContext.Current.Web.CurrentUser.Name;
                 string CurrentLoginEmail = SPContext.Current.Web.CurrentUser.Email;
 
@@ -63,7 +65,7 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
                     CurrentLoginName = CurrentLoginName,
                     CurrentLoginEmail = CurrentLoginEmail,
                 };
-                return new JavaScriptSerializer().Serialize(result);
+                return serializer.Serialize(result);
 
             }
             catch (Exception ex)
@@ -73,7 +75,7 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
                     ProcessSuccess = false,
                     InfoMessage = ex.Message,
                 };
-                return new JavaScriptSerializer().Serialize(result);
+                return serializer.Serialize(result);
             }
         }
 
@@ -82,41 +84,19 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
         {
             try
             {
-                string SiteUrl = SPContext.Current.Site.Url;
-                var Modules = lc.GetModules("Non Commercials");
-
-                string CurrentLoginName = SPContext.Current.Web.CurrentUser.Name;
-                string CurrentLoginEmail = SPContext.Current.Web.CurrentUser.Email;
-
-                var Branches = cc.BindingMasterSPList("Master Business Area", "Business_x0020_Area", "Title");
-                int indexBranches = Branches.FindIndex(s => s.Name == "Please Select");
-                if (indexBranches != -1)
-                {
-                    Branches[indexBranches].Code = "";
-                    Branches[indexBranches].Name = "All";
-                }
-
-
-                var Departments = cc.BindingMasterSPList("Master Procurement Department", "ID", "Title");
-                int indexDepartments = Departments.FindIndex(s => s.Name == "Please Select");
-                if (indexDepartments != -1)
-                {
-                    Departments[indexDepartments].Code = "";
-                    Departments[indexDepartments].Name = "All";
-                }
-
+                var dropDowns = lc.GetDropDowns();
                 var result = new
                 {
                     ProcessSuccess = true,
                     InfoMessage = "OK",
-                    Departments = Departments,
-                    Modules = Modules,
-                    Branches = Branches,
-                    CurrentLoginName = CurrentLoginName,
-                    CurrentLoginEmail = CurrentLoginEmail,
+                    Departments = dropDowns.ProcDepts,
+                    Modules = dropDowns.Modules,
+                    Branches = dropDowns.Branches,
+                    CurrentLoginName = SPContext.Current.Web.CurrentUser.Name,
+                    CurrentLoginEmail = SPContext.Current.Web.CurrentUser.Email,
+                    CurrentLogin = SPContext.Current.Web.CurrentUser.LoginName
                 };
-                return new JavaScriptSerializer().Serialize(result);
-
+                return serializer.Serialize(result);
             }
             catch (Exception ex)
             {
@@ -125,55 +105,17 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
                     ProcessSuccess = false,
                     InfoMessage = ex.Message,
                 };
-                return new JavaScriptSerializer().Serialize(result);
+                return serializer.Serialize(result);
             }
         }
-
-        //[WebMethod]
-        //public string FinalizeCreateHeader(int ListItemID, int DBHeaderID, string ListName, string ModuleCode)
-        //{
-        //    string returnedOutput = "";
-        //    try
-        //    {
-                
-        //    }
-        //    catch (Exception ex)
-        //    {
-
-        //    }
-        //    return returnedOutput;
-        //}
 
         [WebMethod]
         public string ListData(FilterHeaderSearchModel model)
         {
-            var lc = new ListController();
-
             try
             {
-                int RecordCount = 0;
-                decimal GrandTotal = 0;
-                string CurrentLoginWithoutPattern = sp.GetCurrentUserLogin(SPContext.Current.Site.Url, false);
-                string CurrentLogin = "";
-                CurrentLogin = sp.GetCurrentUserLogin(SPContext.Current.Site.Url);
-                model.CurrentLogin = CurrentLogin;
-                string UserLogin = CurrentLogin.Replace(@"\\", @"\");
-
-                var items = lc.ListData(model, out RecordCount, out GrandTotal);
-
-                var result = new
-                {
-                    ProcessSuccess = true,
-                    InfoMessage = "OK",
-                    Items = items,
-                    RecordCount = RecordCount,
-                    GrandTotal = GrandTotal,
-                    PageIndex = model.PageIndex,
-                    PageSize = model.PageSize,
-                    CurrentLogin = CurrentLogin,
-                    UserLogin = UserLogin,
-                };
-                return new JavaScriptSerializer().Serialize(result);
+                model.CurrentLogin = sp.GetCurrentUserLogin(SPContext.Current.Site.Url);
+                return lc.ListData(model);
             }
             catch (Exception ex)
             {
@@ -182,7 +124,7 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
                     ProcessSuccess = false,
                     InfoMessage = ex.Message
                 };
-                return new JavaScriptSerializer().Serialize(result);
+                return serializer.Serialize(result);
             }
         }
 
@@ -191,14 +133,14 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
         {
             try
             {
-                var listApproverRole = new ListController().GetPendingApproverRoles(Module_ID);
+                var listApproverRole = lc.GetPendingApproverRoles(Module_ID);
                 var result = new
                 {
                     ProcessSuccess = true,
                     InfoMessage = "OK",
                     listApproverRole = listApproverRole,
                 };
-                return new JavaScriptSerializer().Serialize(result);
+                return serializer.Serialize(result);
 
             }
             catch (Exception ex)
@@ -208,7 +150,7 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
                     ProcessSuccess = false,
                     InfoMessage = ex.Message,
                 };
-                return new JavaScriptSerializer().Serialize(result);
+                return serializer.Serialize(result);
             }
         }
 
@@ -227,7 +169,7 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
                     Procurement_Department_ID = Procurement_Department_ID,
                     Code = Code,
                 };
-                return new JavaScriptSerializer().Serialize(result);
+                return serializer.Serialize(result);
             }
             catch (Exception ex)
             {
@@ -236,7 +178,7 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
                     ProcessSuccess = false,
                     InfoMessage = ex.Message
                 };
-                return new JavaScriptSerializer().Serialize(result);
+                return serializer.Serialize(result);
             }
         }
 
@@ -245,7 +187,7 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
         {
             try
             {
-                var UserProcDepts = cc.GetMasterUserProcDept();
+                var UserProcDepts = cc.GetMasterUserProcDeptAsync().GetAwaiter().GetResult();
 
                 OptionModel contractdata = new OptionModel();
                 contractdata.Code = "";
@@ -267,7 +209,7 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
                     UserProcDepts = UserProcDepts,
                     ContractUserProcDepts = ContractUserProcDepts,
                 };
-                return new JavaScriptSerializer().Serialize(result);
+                return serializer.Serialize(result);
 
             }
             catch (Exception ex)
@@ -277,7 +219,7 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
                     ProcessSuccess = false,
                     InfoMessage = ex.Message,
                 };
-                return new JavaScriptSerializer().Serialize(result);
+                return serializer.Serialize(result);
             }
         }
 
@@ -286,22 +228,23 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
         {
             try
             {
-                OptionModel data = new OptionModel();
-                data.Code = "";
-                data.Name = "Please Select";
-                data.Selected = true;
+                //OptionModel data = new OptionModel();
+                //data.Code = "";
+                //data.Name = "Please Select";
+                //data.Selected = true;
+
+                //var Vendors = pocc.GetVendor(ProcurementDepartment);
+                //Vendors.Insert(0, data);
 
                 var Vendors = pocc.GetVendor(ProcurementDepartment);
-                Vendors.Insert(0, data);
 
                 var result = new
                 {
                     ProcessSuccess = true,
                     InfoMessage = "OK",
-
                     Vendors = Vendors,
                 };
-                return new JavaScriptSerializer().Serialize(result);
+                return serializer.Serialize(result);
 
             }
             catch (Exception ex)
@@ -311,7 +254,7 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
                     ProcessSuccess = false,
                     InfoMessage = ex.Message,
                 };
-                return new JavaScriptSerializer().Serialize(result);
+                return serializer.Serialize(result);
             }
         }
 
@@ -320,22 +263,22 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
         {
             try
             {
-                OptionModel data = new OptionModel();
-                data.Code = "";
-                data.Name = "Please Select";
-                data.Selected = true;
+                //OptionModel data = new OptionModel();
+                //data.Code = "";
+                //data.Name = "Please Select";
+                //data.Selected = true;
+
+                //var Branches = pocc.GetBranches(VendorCode, ProcurementDepartment);
+                //Branches.Insert(0, data);
 
                 var Branches = pocc.GetBranches(VendorCode, ProcurementDepartment);
-                Branches.Insert(0, data);
-
                 var result = new
                 {
                     ProcessSuccess = true,
                     InfoMessage = "OK",
-
                     Branches = Branches,
                 };
-                return new JavaScriptSerializer().Serialize(result);
+                return serializer.Serialize(result);
 
             }
             catch (Exception ex)
@@ -345,7 +288,7 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
                     ProcessSuccess = false,
                     InfoMessage = ex.Message,
                 };
-                return new JavaScriptSerializer().Serialize(result);
+                return serializer.Serialize(result);
             }
         }
 
@@ -355,7 +298,6 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
             try
             {
                 var Remarks = pocc.GetContractRemarks(Vendor_Code, Branch, Procurement_Department);
-
                 var result = new
                 {
                     ProcessSuccess = true,
@@ -363,7 +305,7 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
 
                     Remarks = Remarks,
                 };
-                return new JavaScriptSerializer().Serialize(result);
+                return serializer.Serialize(result);
 
             }
             catch (Exception ex)
@@ -373,7 +315,7 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
                     ProcessSuccess = false,
                     InfoMessage = ex.Message,
                 };
-                return new JavaScriptSerializer().Serialize(result);
+                return serializer.Serialize(result);
             }
         }
 
@@ -384,17 +326,15 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
             {
                 var Detail = pocc.GetContract(Vendor_Code, Branch, Contract_No, Remarks_Contract, Procurement_Department);
 
-                var CostCenter = pocc.GetCostCenter(Branch);
+                //var CostCenter = pocc.GetCostCenter(Branch);
 
                 var result = new
                 {
                     ProcessSuccess = true,
                     InfoMessage = "OK",
-
                     Detail = Detail.Count > 0 ? Detail[0] : null,
-                    CostCenter = CostCenter,
                 };
-                return new JavaScriptSerializer().Serialize(result);
+                return serializer.Serialize(result);
 
             }
             catch (Exception ex)
@@ -404,7 +344,37 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
                     ProcessSuccess = false,
                     InfoMessage = ex.Message,
                 };
-                return new JavaScriptSerializer().Serialize(result);
+                return serializer.Serialize(result);
+            }
+        }
+
+        [WebMethod]
+        public string POWithContractSubmit(POContractHeader h, List<POContractDetail> d, string Form_Status, string Notes)
+        {
+            try
+            {
+                string SiteUrl = SPContext.Current.Site.Url;
+
+                //var data = pocc.Save(h, d, SiteUrl, Server.MapPath("~/Commercials/"), Form_Status, Notes);
+                pocc.Save1(h, d, SiteUrl, Form_Status, Notes);
+
+                var result = new
+                {
+                    ProcessSuccess = true,
+                    InfoMessage = "OK",
+                    //Header = data,
+                };
+                return serializer.Serialize(result);
+
+            }
+            catch (Exception ex)
+            {
+                var result = new
+                {
+                    ProcessSuccess = false,
+                    InfoMessage = ex.Message,
+                };
+                return serializer.Serialize(result);
             }
         }
 
@@ -428,7 +398,7 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
 
                     MarketingCategories = MarketingCategories,
                 };
-                return new JavaScriptSerializer().Serialize(result);
+                return serializer.Serialize(result);
 
             }
             catch (Exception ex)
@@ -438,7 +408,117 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
                     ProcessSuccess = false,
                     InfoMessage = ex.Message,
                 };
-                return new JavaScriptSerializer().Serialize(result);
+                return serializer.Serialize(result);
+            }
+        }
+
+        [WebMethod]
+        public string POWithContractGetDataById(string Form_No)
+        {
+            try
+            {
+                OptionModel data = new OptionModel();
+                data.Code = "";
+                data.Name = "Please Select";
+                data.Selected = true;
+
+                #region Declaration Variables
+                string SiteUrl = SPContext.Current.Site.Url;
+                SPWeb oWeb = SPContext.Current.Web;
+                SPUser user = SPContext.Current.Web.CurrentUser;
+                int SPUserId = user.ID;
+                bool IsRequestor = false;
+                bool IsTaxVerifier = false;
+                bool IsReceiverDocs = false;
+                bool IsCurrentApprover = false;
+                //string CurrentUserLogin = oWeb.CurrentUser.Name;
+                //string CurrentUserName = oWeb.CurrentUser.LoginName;
+
+                string CurrentUserLogin = sp.GetCurrentLoginFullName(SiteUrl);
+                string CurrentUserName = sp.GetCurrentUserLogin(SiteUrl);
+                string CurrentUserEmail = sp.GetCurrentLoginEmail(SiteUrl);
+                #endregion
+
+                #region Get Data
+                var Header = pocc.GetDataPOContractHeader(Form_No);
+                var Detail = pocc.GetDetail(Header.ID);
+                var Materials = pocc.GetMaterial(Detail[0].ID);
+                var Attachments = pocc.GetContractAttachment((int)Detail[0].Contract_ID);
+                Detail[0].Materials = Materials;
+                Detail[0].Attachments = Attachments;
+                Header.Detail = Detail;
+
+                var UserDepartment = cc.GetMasterUserProcDept();
+                var Vendors = pocc.GetContractHeaderVendorByOption(Header.Vendor_Code);
+                Vendors.Insert(0, data);
+
+                var Branches = pocc.GetContractHeaderBranchByOption(Header.Vendor_Code);
+                Branches.Insert(0, data);
+
+                var Remarks = pocc.GetContractRemarksExist(Header.Vendor_Code, Header.Branch, Header.Procurement_Department);
+
+                var MarketingCategories = pocc.GetMarketingCategories();
+                MarketingCategories.Insert(0, data);
+
+                var CostCenter = pocc.GetCostCenter(Header.Branch);
+
+                if (Header.ID > 0)
+                {
+                    if (Header.Requester_Email.ToUpper() == sp.GetCurrentLoginEmail(SiteUrl).ToUpper())
+                    {
+                        IsRequestor = true;
+                    }
+
+                    if (Header.Pending_Approver_Role_ID == "15")
+                    {
+                        IsTaxVerifier = true; //then show the Remarks Table
+                    }
+                    else if (Header.Pending_Approver_Role_ID == "22") //Receiver Docs LC
+                    {
+                        IsReceiverDocs = true; //then show the checkbox of receiving doc
+                    }
+
+                    if (Header.Approval_Status == "4")
+                    {
+                        int TaskItemID = cc.GetAppointedTask(CurrentUserLogin, CurrentUserName, Form_No);
+                        IsCurrentApprover = TaskItemID >= 1;
+                    }
+                }
+
+                #endregion
+
+                var result = new
+                {
+                    ProcessSuccess = true,
+                    InfoMessage = "OK",
+
+                    Header = Header,
+                    Vendors = Vendors,
+                    Branches = Branches,
+                    Remarks = Remarks,
+                    UserDepartment = UserDepartment,
+                    MarketingCategories = MarketingCategories,
+                    CurrentUserLogin,
+                    CurrentUserName,
+                    CurrentUserEmail,
+                    //CostCenter = CostCenter,
+
+                    IsRequestor = IsRequestor,
+                    IsTaxVerifier = IsTaxVerifier,
+                    IsReceiverDocs = IsReceiverDocs,
+                    IsCurrentApprover = IsCurrentApprover,
+                };
+                return serializer.Serialize(result);
+            }
+            catch (Exception ex)
+            {
+                var result = new
+                {
+                    ProcessSuccess = false,
+                    InfoMessage = ex.Message,
+                    StackTrace = ex.StackTrace
+                };
+                return serializer.Serialize(result);
             }
         }
 
@@ -460,8 +540,13 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
 
                 #region Get Data
                 var ContractHeader = cc.GetDataContractHeader(Form_No);
-                var ContractDetail = cc.GetDataContractDetail(Form_No);
-                var ContractAttachment = cc.GetDataContractAttachment(Form_No);
+                //var ContractHeader = cc.GetDataContractHeaderAsync(Form_No).GetAwaiter().GetResult();
+
+                //var ContractDetail = cc.GetDataContractDetail(Form_No);
+                var ContractDetail = cc.GetDataContractDetailAsync(Form_No).GetAwaiter().GetResult();
+
+                //var ContractAttachment = cc.GetDataContractAttachment(Form_No);
+                var ContractAttachment = cc.GetDataContractAttachmentAsync(Form_No).GetAwaiter().GetResult();
 
                 var ContractTypes = cc.BindingMasterSPList("Master Contract Type", "ID", "Title");
                 var InternalOrders = cc.BindingMasterSPList("Master Internal Order", "Title", "Description");
@@ -485,16 +570,15 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
                         IsReceiverDocs = true; //then show the checkbox of receiving doc
                     }
 
-                    //if (ContractHeader[0].Approval_Status == "4")
-                    //{
-                    //    NintexManager ntx = new NintexManager();
-                    //    string CurrentLoginWithoutPattern = sp.GetCurrentUserLogin(SiteUrl, false);
-                    //    int TaskItemID = ntx.GetPendingTaskCommercialsByCurrentLogin(CurrentLoginWithoutPattern, Form_No);
-                    //    if (TaskItemID > 0)
-                    //    {
-                    //        IsCurrentApprover = true;
-                    //    }
-                    //}
+                    if (ContractHeader[0].Approval_Status == "4")
+                    {
+                        //string currLogin = oWeb.CurrentUser.Name;
+                        //string CurrentUsername = oWeb.CurrentUser.LoginName;
+                        //int TaskItemID = cc.GetAppointedTask(currLogin, CurrentUsername, Form_No);
+                        //IsCurrentApprover = TaskItemID > 0;
+                        IsCurrentApprover = ContractHeader[0].Pending_Approver_Email.ToLower()
+                            .Contains(user.Email.ToLower());
+                    }
                 }
 
                 var result = new
@@ -508,14 +592,15 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
                     ContractTypes = ContractTypes,
                     InternalOrders = InternalOrders,
                     UserDepartment = UserDepartment,
-                    MaterialAnaplans = MaterialAnaplans,
 
                     IsRequestor = IsRequestor,
                     IsTaxVerifier = IsTaxVerifier,
                     IsReceiverDocs = IsReceiverDocs,
                     IsCurrentApprover = IsCurrentApprover,
+                    CurrentLoginAccount = user.LoginName,
+                    CurrentLoginEmail = user.Email
                 };
-                return new JavaScriptSerializer().Serialize(result);
+                return serializer.Serialize(result);
             }
             catch (Exception ex)
             {
@@ -524,8 +609,64 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
                     ProcessSuccess = false,
                     InfoMessage = ex.Message,
                 };
-                return new JavaScriptSerializer().Serialize(result);
+                return serializer.Serialize(result);
             }
+        }
+
+        [WebMethod]
+        public string GetMaterialAnaplanByID(string Form_No)
+        {
+            string output = "";
+            try
+            {
+                var MaterialAnaplans = cc.BindingMasterSPList("Master Material Anaplan", "Title", "Material_x0020_Description");
+                var ContractDetail = cc.GetDataContractDetail(Form_No);
+
+                var result = new
+                {
+                    ProcessSuccess = true,
+                    Message = "OK",
+                    ContractDetail = ContractDetail,
+                };
+                output = serializer.Serialize(result);
+            }
+            catch (Exception ex)
+            {
+                var result = new
+                {
+                    ProcessSuccess = false,
+                    Message = ex.Message,
+                };
+                output = serializer.Serialize(result);
+            }
+            return output;
+        }
+
+        [WebMethod]
+        public string GetMaterialAnaplans()
+        {
+            string output = "";
+            try
+            {
+                var MaterialAnaplans = cc.BindingMasterSPList("Master Material Anaplan", "Title", "Material_x0020_Description");
+                var result = new
+                {
+                    ProcessSuccess = true,
+                    Message = "OK",
+                    MaterialAnaplans = MaterialAnaplans,
+                };
+                output = serializer.Serialize(result);
+            }
+            catch (Exception ex)
+            {
+                var result = new
+                {
+                    ProcessSuccess = false,
+                    Message = ex.Message,
+                };
+                output = serializer.Serialize(result);
+            }
+            return output;
         }
 
         [WebMethod]
@@ -534,7 +675,6 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
             try
             {
                 var ContractTypes = cc.BindingMasterSPList("Master Contract Type", "ID", "Title");
-                var MaterialAnaplans = cc.BindingMasterSPList("Master Material Anaplan", "Title", "Material_x0020_Description");
                 var InternalOrders = cc.BindingMasterSPList("Master Internal Order", "Title", "Description");
 
                 var FormNo = cc.GetDataHeaderFormNo("ContractHeader", "C");
@@ -546,17 +686,13 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
                 {
                     ProcessSuccess = true,
                     InfoMessage = "OK",
-
                     ContractTypes = ContractTypes,
-
-                    MaterialAnaplans = MaterialAnaplans,
                     InternalOrders = InternalOrders,
-
                     FormNo = FormNo,
                     CurrentLoginName = CurrentLoginName,
                     CurrentLoginEmail = CurrentLoginEmail,
                 };
-                return new JavaScriptSerializer().Serialize(result);
+                return serializer.Serialize(result);
 
             }
             catch (Exception ex)
@@ -565,9 +701,9 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
                 {
                     ProcessSuccess = false,
                     InfoMessage = ex.Message,
-                    TargetSite = ex.TargetSite
+                    //TargetSite = ex.TargetSite
                 };
-                return new JavaScriptSerializer().Serialize(result);
+                return serializer.Serialize(result);
             }
         }
 
@@ -577,14 +713,13 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
             try
             {
                 var Departments = cc.GetDepartments();
-
                 var result = new
                 {
                     ProcessSuccess = true,
                     InfoMessage = "OK",
                     UserDepartment = Departments,
                 };
-                return new JavaScriptSerializer().Serialize(result);
+                return serializer.Serialize(result);
 
             }
             catch (Exception ex)
@@ -595,7 +730,7 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
                     InfoMessage = ex.Message,
                     Exception = ex
                 };
-                return new JavaScriptSerializer().Serialize(result);
+                return serializer.Serialize(result);
             }
         }
 
@@ -605,14 +740,13 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
             try
             {
                 var Branches = cc.GetBranches();
-
                 var result = new
                 {
                     ProcessSuccess = true,
                     InfoMessage = "OK",
                     Branches = Branches,
                 };
-                return new JavaScriptSerializer().Serialize(result);
+                return serializer.Serialize(result);
 
             }
             catch (Exception ex)
@@ -623,7 +757,7 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
                     InfoMessage = ex.Message,
                     Exception = ex
                 };
-                return new JavaScriptSerializer().Serialize(result);
+                return serializer.Serialize(result);
             }
         }
 
@@ -633,9 +767,7 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
             try
             {
                 string SiteUrl = SPContext.Current.Site.Url;
-
                 var Vendors = cc.BindingMasterSPList("Master Vendor Non Commercials", "a4bg", "Title");
-
                 Vendors = Vendors.Where(w => w.Active == "1").ToList();
 
                 var result = new
@@ -644,7 +776,7 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
                     InfoMessage = "OK",
                     Vendors = Vendors,
                 };
-                return new JavaScriptSerializer().Serialize(result);
+                return serializer.Serialize(result);
 
             }
             catch (Exception ex)
@@ -652,10 +784,9 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
                 var result = new
                 {
                     ProcessSuccess = false,
-                    InfoMessage = ex.Message,
-                    Exception = ex
+                    InfoMessage = ex.Message
                 };
-                return new JavaScriptSerializer().Serialize(result);
+                return serializer.Serialize(result);
             }
         }
 
@@ -664,17 +795,15 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
         {
             try
             {
-                string SiteUrl = SPContext.Current.Site.Url;
-
-                var ContractHeader = cc.Save(ch, cd, ca, Server.MapPath("~/Commercials/"), dh, dd, da);
-
+                //var ContractHeader = cc.Save(ch, cd, ca, Server.MapPath("~/Commercials/"), dh, dd, da);
+                var ContractHeader = cc.SaveAsync(ch, cd, ca, Server.MapPath("~/Commercials/"), dd, da).GetAwaiter().GetResult();
                 var result = new
                 {
                     ProcessSuccess = true,
                     InfoMessage = "OK",
                     ContractHeader = ContractHeader,
                 };
-                return new JavaScriptSerializer().Serialize(result);
+                return serializer.Serialize(result);
 
             }
             catch (Exception ex)
@@ -684,7 +813,134 @@ namespace Daikin.Application.Layouts.Daikin.Application.WebServices
                     ProcessSuccess = false,
                     InfoMessage = ex.Message,
                 };
-                return new JavaScriptSerializer().Serialize(result);
+                return serializer.Serialize(result);
+            }
+        }
+
+        [WebMethod]
+        public string GetCurrentLogin(bool WithPattern)
+        {
+            try
+            {
+                string SiteUrl = SPContext.Current.Site.Url;
+                string currLogin = sp.GetCurrentUserLogin(SiteUrl, WithPattern);
+                var respBody = new
+                {
+                    Success = true,
+                    Message = "OK",
+                    CurreLogin = currLogin
+                };
+                return serializer.Serialize(respBody);
+            }
+            catch (Exception ex)
+            {
+                var respBody = new
+                {
+                    Success = false,
+                    Message = $"{ex.Message}"
+                };
+                return serializer.Serialize(respBody);
+            }
+        }
+
+        [WebMethod]
+        public string UpdateVendorBankNC(string vendor_code, string partner_bank_id, string port_site, string bank_key, string bank_account, string account_holder)
+        {
+            try
+            {
+                string url = port_site == "3473" ? Utility.SpSiteUrl : Utility.Old_SpSiteUrl;
+                SPWeb web = new SPSite(url).OpenWeb();
+                SPList list = web.Lists["Master Vendor Bank NC"];
+                web.AllowUnsafeUpdates = true;
+
+                var query = new SPQuery()
+                {
+                    Query = $@"
+                            <Where>
+                                <And>
+                                    <Eq>
+                                        <FieldRef Name='Vendor_x0020_Code' />
+                                        <Value Type='Text'>{vendor_code}</Value>
+                                    </Eq>
+                                    <Eq>
+                                        <FieldRef Name='Partner_x0020_Bank_x0020_ID' />
+                                        <Value Type='Text'>{partner_bank_id}</Value>
+                                    </Eq>
+                                </And>
+                            </Where>
+                        "
+                };
+                string Bank_Name = lc.GetNonCommVendorBankName(bank_key);
+                var items = list.GetItems(query);
+                if (items.Count > 0)
+                {
+                    foreach (SPListItem item in items)
+                    {
+                        item["Bank_x0020_Key"] = bank_key;
+                        item["Bank_x0020_Name"] = Bank_Name;
+                        item["Bank_x0020_Account"] = bank_account;
+                        item["Account_x0020_Holder"] = account_holder;
+                        item.Update();
+                    }
+
+                    web.AllowUnsafeUpdates = false;
+                }
+
+                var response = new
+                {
+                    Success = true,
+                    Message = "OK"
+                };
+
+                return serializer.Serialize(response);
+            }
+
+            catch(Exception ex)
+            {
+
+                var response = new
+                {
+                    Success = false,
+                    Message = ex.Message
+                };
+
+                return serializer.Serialize(response);
+            }
+
+        }
+
+        [WebMethod]
+        public string TestQueryXML(int Item_ID)
+        {
+            try
+            {
+                SPWeb prodWeb = new SPSite(Utility.SpSiteUrl).OpenWeb();
+                SPList list = prodWeb.Lists["PO Release"];
+                SPListItem item = list.GetItemById(Item_ID);
+                var xml = item["Details"].ToString();
+                var results = new List<string>();
+                XmlDocument doc = new XmlDocument();
+                doc.LoadXml(xml);
+
+                XmlNodeList nodes = doc.SelectNodes("//Items/Item/Item_Text");
+                foreach (XmlNode node in nodes)
+                {
+                    results.Add(node.InnerText.Trim());
+                }
+                return new JavaScriptSerializer().Serialize(new
+                {
+                    ProcessSuccess = true,
+                    InfoMessage = "OK",
+                    results
+                });
+            }
+            catch(Exception ex)
+            {
+                return new JavaScriptSerializer().Serialize(new
+                {
+                    ProcessSuccess = false,
+                    InfoMessage = ex.Message
+                });
             }
         }
     }

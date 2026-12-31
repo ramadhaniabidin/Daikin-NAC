@@ -44,9 +44,14 @@
     <AssemblyOriginatorKeyFile>key.snk</AssemblyOriginatorKeyFile>
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="DocumentFormat.OpenXml, Version=2.18.0.0, Culture=neutral, PublicKeyToken=8fb06cb64d019a17, processorArchitecture=MSIL">
+      <HintPath>..\packages\DocumentFormat.OpenXml.2.18.0\lib\net46\DocumentFormat.OpenXml.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
     <Reference Include="Microsoft.CSharp" />
     <Reference Include="System" />
     <Reference Include="System.ComponentModel.DataAnnotations" />
+    <Reference Include="System.Configuration" />
     <Reference Include="System.Core" />
     <Reference Include="System.Data" />
     <Reference Include="System.Data.DataSetExtensions" />
@@ -60,6 +65,7 @@
     <Reference Include="System.Xml.Linq" />
     <Reference Include="Microsoft.SharePoint" />
     <Reference Include="Microsoft.SharePoint.Client.ServerRuntime" />
+    <Reference Include="WindowsBase" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="ControlTemplates\Daikin.Application\ApprovalHistoryLog.ascx.cs">
@@ -76,6 +82,7 @@
     <Compile Include="ControlTemplates\Daikin.Application\Loading.ascx.designer.cs">
       <DependentUpon>Loading.ascx.cs</DependentUpon>
     </Compile>
+    <Compile Include="Dataset\FinanceDataset.Designer.cs" />
     <Compile Include="HomeWebPart\HomeWebPart.ascx.cs">
       <DependentUpon>HomeWebPart.ascx</DependentUpon>
     </Compile>
@@ -84,15 +91,67 @@
       <DesignTime>True</DesignTime>
       <DependentUpon>HomeWebPart.ascx</DependentUpon>
     </Compile>
-    <Compile Include="Layouts\Daikin.Application\Commercials\List.aspx.cs">
-      <DependentUpon>List.aspx</DependentUpon>
+    <Compile Include="Layouts\Daikin.Application\Commercials\CommercialList.aspx.cs">
+      <DependentUpon>CommercialList.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
-    <Compile Include="Layouts\Daikin.Application\Commercials\List.aspx.designer.cs">
-      <DependentUpon>List.aspx.cs</DependentUpon>
+    <Compile Include="Layouts\Daikin.Application\Commercials\CommercialList.aspx.designer.cs">
+      <DependentUpon>CommercialList.aspx.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Layouts\Daikin.Application\Commercials\FOB.aspx.cs">
+      <DependentUpon>FOB.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Layouts\Daikin.Application\Commercials\FOB.aspx.designer.cs">
+      <DependentUpon>FOB.aspx.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Layouts\Daikin.Application\Commercials\OutstandingAP.aspx.cs">
+      <DependentUpon>OutstandingAP.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Layouts\Daikin.Application\Commercials\OutstandingAP.aspx.designer.cs">
+      <DependentUpon>OutstandingAP.aspx.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Layouts\Daikin.Application\Commercials\ServiceCost.aspx.cs">
+      <DependentUpon>ServiceCost.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Layouts\Daikin.Application\Commercials\ServiceCost.aspx.designer.cs">
+      <DependentUpon>ServiceCost.aspx.cs</DependentUpon>
     </Compile>
     <Compile Include="Layouts\Daikin.Application\Handler\PostUploadHandler.ashx.cs">
       <DependentUpon>PostUploadHandler.ashx</DependentUpon>
+    </Compile>
+    <Compile Include="Layouts\Daikin.Application\Handler\UploadHandler.ashx.cs">
+      <DependentUpon>UploadHandler.ashx</DependentUpon>
+    </Compile>
+    <Compile Include="Layouts\Daikin.Application\Modules\BusinessPartners\BPForm.aspx.cs">
+      <DependentUpon>BPForm.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Layouts\Daikin.Application\Modules\BusinessPartners\BPForm.aspx.designer.cs">
+      <DependentUpon>BPForm.aspx.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Layouts\Daikin.Application\Modules\BusinessPartners\BPList.aspx.cs">
+      <DependentUpon>BPList.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Layouts\Daikin.Application\Modules\BusinessPartners\BPList.aspx.designer.cs">
+      <DependentUpon>BPList.aspx.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Layouts\Daikin.Application\Modules\ClaimReimbursement\AffiliateClaim.aspx.cs">
+      <DependentUpon>AffiliateClaim.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Layouts\Daikin.Application\Modules\ClaimReimbursement\AffiliateClaim.aspx.designer.cs">
+      <DependentUpon>AffiliateClaim.aspx.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Layouts\Daikin.Application\Modules\ClaimReimbursement\AffiliateNotClaim.aspx.cs">
+      <DependentUpon>AffiliateNotClaim.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Layouts\Daikin.Application\Modules\ClaimReimbursement\AffiliateNotClaim.aspx.designer.cs">
+      <DependentUpon>AffiliateNotClaim.aspx.cs</DependentUpon>
     </Compile>
     <Compile Include="Layouts\Daikin.Application\Modules\ClaimReimbursement\List.aspx.cs">
       <DependentUpon>List.aspx</DependentUpon>
@@ -122,12 +181,40 @@
     <Compile Include="Layouts\Daikin.Application\Modules\PendingTask\ReportApprovalList.aspx.designer.cs">
       <DependentUpon>ReportApprovalList.aspx.cs</DependentUpon>
     </Compile>
+    <Compile Include="Layouts\Daikin.Application\Modules\Report\POSubconReport.aspx.cs">
+      <DependentUpon>POSubconReport.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Layouts\Daikin.Application\Modules\Report\POSubconReport.aspx.designer.cs">
+      <DependentUpon>POSubconReport.aspx.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Layouts\Daikin.Application\Modules\TaxPayment\List.aspx.cs">
+      <DependentUpon>List.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Layouts\Daikin.Application\Modules\TaxPayment\List.aspx.designer.cs">
+      <DependentUpon>List.aspx.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Layouts\Daikin.Application\Modules\TaxPayment\TaxPaymentForm.aspx.cs">
+      <DependentUpon>TaxPaymentForm.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Layouts\Daikin.Application\Modules\TaxPayment\TaxPaymentForm.aspx.designer.cs">
+      <DependentUpon>TaxPaymentForm.aspx.cs</DependentUpon>
+    </Compile>
     <Compile Include="Layouts\Daikin.Application\NonCommercials\Contract.aspx.cs">
       <DependentUpon>Contract.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="Layouts\Daikin.Application\NonCommercials\Contract.aspx.designer.cs">
       <DependentUpon>Contract.aspx.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Layouts\Daikin.Application\NonCommercials\Display.aspx.cs">
+      <DependentUpon>Display.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Layouts\Daikin.Application\NonCommercials\Display.aspx.designer.cs">
+      <DependentUpon>Display.aspx.cs</DependentUpon>
     </Compile>
     <Compile Include="Layouts\Daikin.Application\NonCommercials\List.aspx.cs">
       <DependentUpon>List.aspx</DependentUpon>
@@ -143,31 +230,46 @@
     <Compile Include="Layouts\Daikin.Application\NonCommercials\POContract.aspx.designer.cs">
       <DependentUpon>POContract.aspx.cs</DependentUpon>
     </Compile>
-    <Compile Include="Layouts\Daikin.Application\NonCommercials\Testing.aspx.cs">
-      <DependentUpon>Testing.aspx</DependentUpon>
+    <Compile Include="Layouts\Daikin.Application\Reports\PendingTasks.aspx.cs">
+      <DependentUpon>PendingTasks.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
-    <Compile Include="Layouts\Daikin.Application\NonCommercials\Testing.aspx.designer.cs">
-      <DependentUpon>Testing.aspx.cs</DependentUpon>
+    <Compile Include="Layouts\Daikin.Application\Reports\PendingTasks.aspx.designer.cs">
+      <DependentUpon>PendingTasks.aspx.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Layouts\Daikin.Application\Reports\POSubcon.aspx.cs">
+      <DependentUpon>POSubcon.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Layouts\Daikin.Application\Reports\POSubcon.aspx.designer.cs">
+      <DependentUpon>POSubcon.aspx.cs</DependentUpon>
     </Compile>
     <Compile Include="Layouts\Daikin.Application\WebServices\Batch.asmx.cs">
       <DependentUpon>Batch.asmx</DependentUpon>
       <SubType>Component</SubType>
     </Compile>
-    <Compile Include="Layouts\Daikin.Application\WebServices\Handler.asmx.cs">
-      <DependentUpon>Handler.asmx</DependentUpon>
-      <SubType>Component</SubType>
-    </Compile>
-    <Compile Include="Layouts\Daikin.Application\WebServices\NonCommercials.asmx.cs">
-      <DependentUpon>NonCommercials.asmx</DependentUpon>
+    <Compile Include="Layouts\Daikin.Application\WebServices\BusinessPartners.asmx.cs">
+      <DependentUpon>BusinessPartners.asmx</DependentUpon>
       <SubType>Component</SubType>
     </Compile>
     <Compile Include="Layouts\Daikin.Application\WebServices\Commercials.asmx.cs">
       <DependentUpon>Commercials.asmx</DependentUpon>
       <SubType>Component</SubType>
     </Compile>
+    <Compile Include="Layouts\Daikin.Application\WebServices\FinanceMenu.asmx.cs">
+      <DependentUpon>FinanceMenu.asmx</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Layouts\Daikin.Application\WebServices\Handler.asmx.cs">
+      <DependentUpon>Handler.asmx</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
     <Compile Include="Layouts\Daikin.Application\WebServices\Master.asmx.cs">
       <DependentUpon>Master.asmx</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Layouts\Daikin.Application\WebServices\NonCommercials.asmx.cs">
+      <DependentUpon>NonCommercials.asmx</DependentUpon>
       <SubType>Component</SubType>
     </Compile>
     <Compile Include="Layouts\Daikin.Application\WebServices\PopList.asmx.cs">
@@ -189,8 +291,22 @@
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="app.config">
+      <SubType>Designer</SubType>
+    </None>
     <None Include="ControlTemplates\SharePointProjectItem.spdata">
       <SharePointProjectItemId>{a79692be-b5b1-41dc-8d2f-58d001aeaef7}</SharePointProjectItemId>
+    </None>
+    <None Include="Dataset\FinanceDataset.xsc">
+      <DependentUpon>FinanceDataset.xsd</DependentUpon>
+    </None>
+    <None Include="Dataset\FinanceDataset.xsd">
+      <SubType>Designer</SubType>
+      <Generator>MSDataSetGenerator</Generator>
+      <LastGenOutput>FinanceDataset2.Designer.cs</LastGenOutput>
+    </None>
+    <None Include="Dataset\FinanceDataset.xss">
+      <DependentUpon>FinanceDataset.xsd</DependentUpon>
     </None>
     <None Include="Features\Feature1\Feature1.feature">
       <FeatureId>{0ea42fd6-0f62-47e1-a763-ee75cb988952}</FeatureId>
@@ -238,12 +354,27 @@
     <None Include="Layouts\Daikin.Application\CSS\font-awesome\scss\_stacked.scss" />
     <None Include="Layouts\Daikin.Application\CSS\font-awesome\scss\_variables.scss" />
     <None Include="Layouts\Daikin.Application\Handler\PostUploadHandler.ashx" />
+    <None Include="Layouts\Daikin.Application\Handler\UploadHandler.ashx" />
     <None Include="Layouts\Daikin.Application\JS\angular.min.js.map" />
     <None Include="Layouts\Daikin.Application\JS\bootstrap.min.js.map" />
+    <None Include="Layouts\Daikin.Application\webfonts\fa-brands-400.eot" />
+    <None Include="Layouts\Daikin.Application\webfonts\fa-brands-400.ttf" />
+    <None Include="Layouts\Daikin.Application\webfonts\fa-brands-400.woff" />
+    <None Include="Layouts\Daikin.Application\webfonts\fa-brands-400.woff2" />
+    <None Include="Layouts\Daikin.Application\webfonts\fa-regular-400.eot" />
+    <None Include="Layouts\Daikin.Application\webfonts\fa-regular-400.ttf" />
+    <None Include="Layouts\Daikin.Application\webfonts\fa-regular-400.woff" />
+    <None Include="Layouts\Daikin.Application\webfonts\fa-regular-400.woff2" />
+    <None Include="Layouts\Daikin.Application\webfonts\fa-solid-900.eot" />
+    <None Include="Layouts\Daikin.Application\webfonts\fa-solid-900.ttf" />
+    <None Include="Layouts\Daikin.Application\webfonts\fa-solid-900.woff" />
+    <None Include="Layouts\Daikin.Application\webfonts\fa-solid-900.woff2" />
     <None Include="Layouts\SharePointProjectItem.spdata">
       <SharePointProjectItemId>{443731d2-eb07-4f8b-b17c-16ee28a2a8e3}</SharePointProjectItemId>
     </None>
-    <None Include="packages.config" />
+    <None Include="packages.config">
+      <SubType>Designer</SubType>
+    </None>
     <None Include="Package\Package.package">
       <PackageId>{a647db66-2cd7-4818-9d01-cf13c04371b3}</PackageId>
     </None>
@@ -253,6 +384,7 @@
   </ItemGroup>
   <ItemGroup>
     <Folder Include="Images\Daikin.Application\" />
+    <Folder Include="RDLC\" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="ControlTemplates\Daikin.Application\ApprovalHistoryLog.ascx" />
@@ -301,6 +433,7 @@
     <Content Include="Layouts\Daikin.Application\Assets\Commercial\Icon Daikin Nintex-17.png" />
     <Content Include="Layouts\Daikin.Application\Assets\Commercial\Icon Daikin Nintex-18.png" />
     <Content Include="Layouts\Daikin.Application\Assets\Commercial\Icon Daikin Nintex-19.png" />
+    <Content Include="Layouts\Daikin.Application\Assets\delete.png" />
     <Content Include="Layouts\Daikin.Application\Assets\Finance Payment\gif\Icon Daikin Nintex-01.gif" />
     <Content Include="Layouts\Daikin.Application\Assets\Finance Payment\gif\Icon Daikin Nintex-02.gif" />
     <Content Include="Layouts\Daikin.Application\Assets\Finance Payment\gif\Icon Daikin Nintex-03.gif" />
@@ -310,7 +443,11 @@
     <Content Include="Layouts\Daikin.Application\Assets\Finance Payment\Icon Daikin Nintex-03.png" />
     <Content Include="Layouts\Daikin.Application\Assets\Finance Payment\Icon Daikin Nintex-04.png" />
     <Content Include="Layouts\Daikin.Application\Assets\Logo Daikin Landscape.png" />
+    <Content Include="Layouts\Daikin.Application\Assets\Logo.png" />
     <Content Include="Layouts\Daikin.Application\Assets\logowhite.png" />
+    <Content Include="Layouts\Daikin.Application\Assets\lookup.png" />
+    <Content Include="Layouts\Daikin.Application\Assets\Memo.1.png" />
+    <Content Include="Layouts\Daikin.Application\Assets\Memo.2.png" />
     <Content Include="Layouts\Daikin.Application\Assets\nav.css" />
     <Content Include="Layouts\Daikin.Application\Assets\Non Commercial\gif\Icon Daikin Nintex-20.gif" />
     <Content Include="Layouts\Daikin.Application\Assets\Non Commercial\gif\Icon Daikin Nintex-21.gif" />
@@ -334,7 +471,10 @@
     <Content Include="Layouts\Daikin.Application\Assets\Task List\Icon Daikin Nintex-30.png" />
     <Content Include="Layouts\Daikin.Application\Assets\Task List\new.png" />
     <Content Include="Layouts\Daikin.Application\Assets\Task List\new3.png" />
-    <Content Include="Layouts\Daikin.Application\Commercials\List.aspx" />
+    <Content Include="Layouts\Daikin.Application\Commercials\CommercialList.aspx" />
+    <Content Include="Layouts\Daikin.Application\Commercials\FOB.aspx" />
+    <Content Include="Layouts\Daikin.Application\Commercials\OutstandingAP.aspx" />
+    <Content Include="Layouts\Daikin.Application\Commercials\ServiceCost.aspx" />
     <Content Include="Layouts\Daikin.Application\CSS\add-on-nintex.css" />
     <Content Include="Layouts\Daikin.Application\CSS\bootstrap.min.css" />
     <Content Include="Layouts\Daikin.Application\CSS\bootstrap.patch.css" />
@@ -368,23 +508,44 @@
     <Content Include="Layouts\Daikin.Application\CSS\menu-gallery.css" />
     <Content Include="Layouts\Daikin.Application\CSS\navigation.css" />
     <Content Include="Layouts\Daikin.Application\CSS\NintexForms\style.css" />
+    <Content Include="Layouts\Daikin.Application\CSS\select2.min.css" />
     <Content Include="Layouts\Daikin.Application\CSS\stylePopUp.css" />
     <Content Include="Layouts\Daikin.Application\CSS\style.css" />
+    <Content Include="Layouts\Daikin.Application\JS\Commercials\FOB.js" />
+    <Content Include="Layouts\Daikin.Application\JS\Commercials\FOB_OutstandingAP.js" />
     <Content Include="Layouts\Daikin.Application\JS\Commercials\List.js" />
+    <Content Include="Layouts\Daikin.Application\JS\Commercials\ServiceCost.js" />
     <Content Include="Layouts\Daikin.Application\JS\Common\SeparatedNumber.js" />
     <Content Include="Layouts\Daikin.Application\JS\Common\TriggerSubmit.js" />
     <Content Include="Layouts\Daikin.Application\JS\jquery-1.13.2.min.js" />
     <Content Include="Layouts\Daikin.Application\JS\jquery-3.6.0.min.js" />
     <Content Include="Layouts\Daikin.Application\JS\Modules\ClaimReimbursement.js" />
+    <Content Include="Layouts\Daikin.Application\JS\Modules\ClaimReimbursement\AffiliateClaim.js" />
+    <Content Include="Layouts\Daikin.Application\JS\Modules\ClaimReimbursement\AffiliateNotClaim.js" />
     <Content Include="Layouts\Daikin.Application\JS\Modules\Memo.js" />
     <Content Include="Layouts\Daikin.Application\JS\Modules\PendingTaskList.js" />
     <Content Include="Layouts\Daikin.Application\JS\Modules\POSubcon.js" />
     <Content Include="Layouts\Daikin.Application\JS\Modules\ReportApprovalList.js" />
+    <Content Include="Layouts\Daikin.Application\JS\Modules\SAPBusinessPartners\BPForm.js" />
+    <Content Include="Layouts\Daikin.Application\JS\Modules\SAPBusinessPartners\BPList.js" />
+    <Content Include="Layouts\Daikin.Application\JS\Modules\TaxPayment\List.js" />
+    <Content Include="Layouts\Daikin.Application\JS\Modules\TaxPayment\TaxTypeForm.js" />
     <Content Include="Layouts\Daikin.Application\JS\Modules\UnloadingFee.js" />
+    <Content Include="Layouts\Daikin.Application\JS\NintexForms\Commercials\PIB.js" />
+    <Content Include="Layouts\Daikin.Application\JS\NintexForms\Commercials\POSubcon.js" />
+    <Content Include="Layouts\Daikin.Application\JS\NintexForms\NonCommercials\PO_Release.js" />
+    <Content Include="Layouts\Daikin.Application\JS\NintexForms\NonCommercials\QCF_MKT.js" />
     <Content Include="Layouts\Daikin.Application\JS\NonCommercials\Contract.js" />
+    <Content Include="Layouts\Daikin.Application\JS\NonCommercials\DIsplay.js" />
     <Content Include="Layouts\Daikin.Application\JS\NonCommercials\List.js" />
     <Content Include="Layouts\Daikin.Application\JS\NonCommercials\POContract.js" />
+    <Content Include="Layouts\Daikin.Application\JS\Report\POSubconReport.js" />
+    <Content Include="Layouts\Daikin.Application\JS\select2.min.js" />
     <Content Include="Layouts\Daikin.Application\JS\TriggerSubmit.js" />
+    <Content Include="Layouts\Daikin.Application\Modules\BusinessPartners\BPForm.aspx" />
+    <Content Include="Layouts\Daikin.Application\Modules\BusinessPartners\BPList.aspx" />
+    <Content Include="Layouts\Daikin.Application\Modules\ClaimReimbursement\AffiliateClaim.aspx" />
+    <Content Include="Layouts\Daikin.Application\Modules\ClaimReimbursement\AffiliateNotClaim.aspx" />
     <Content Include="Layouts\Daikin.Application\Modules\ClaimReimbursement\List.aspx" />
     <Content Include="Layouts\Daikin.Application\JS\angular.min.js" />
     <Content Include="Layouts\Daikin.Application\JS\Attachments.js" />
@@ -402,15 +563,25 @@
     <Content Include="Layouts\Daikin.Application\Modules\ClaimReimbursement\Memo.aspx" />
     <Content Include="Layouts\Daikin.Application\Modules\PendingTask\PendingTaskList.aspx" />
     <Content Include="Layouts\Daikin.Application\Modules\PendingTask\ReportApprovalList.aspx" />
+    <Content Include="Layouts\Daikin.Application\Modules\Report\POSubconReport.aspx" />
+    <Content Include="Layouts\Daikin.Application\Modules\TaxPayment\List.aspx" />
+    <Content Include="Layouts\Daikin.Application\Modules\TaxPayment\TaxPaymentForm.aspx" />
     <Content Include="Layouts\Daikin.Application\NonCommercials\Contract.aspx" />
+    <Content Include="Layouts\Daikin.Application\NonCommercials\Display.aspx" />
     <Content Include="Layouts\Daikin.Application\NonCommercials\List.aspx" />
     <Content Include="Layouts\Daikin.Application\NonCommercials\POContract.aspx" />
-    <Content Include="Layouts\Daikin.Application\NonCommercials\Testing.aspx" />
+    <Content Include="Layouts\Daikin.Application\Reports\PendingTasks.aspx" />
+    <Content Include="Layouts\Daikin.Application\Reports\POSubcon.aspx" />
+    <Content Include="Layouts\Daikin.Application\webfonts\fa-brands-400.svg" />
+    <Content Include="Layouts\Daikin.Application\webfonts\fa-regular-400.svg" />
+    <Content Include="Layouts\Daikin.Application\webfonts\fa-solid-900.svg" />
     <Content Include="Layouts\Daikin.Application\WebServices\Batch.asmx" />
-    <Content Include="Layouts\Daikin.Application\WebServices\Handler.asmx" />
-    <Content Include="Layouts\Daikin.Application\WebServices\NonCommercials.asmx" />
+    <Content Include="Layouts\Daikin.Application\WebServices\BusinessPartners.asmx" />
     <Content Include="Layouts\Daikin.Application\WebServices\Commercials.asmx" />
+    <Content Include="Layouts\Daikin.Application\WebServices\FinanceMenu.asmx" />
+    <Content Include="Layouts\Daikin.Application\WebServices\Handler.asmx" />
     <Content Include="Layouts\Daikin.Application\WebServices\Master.asmx" />
+    <Content Include="Layouts\Daikin.Application\WebServices\NonCommercials.asmx" />
     <Content Include="Layouts\Daikin.Application\WebServices\PopList.asmx" />
     <Content Include="Layouts\Daikin.Application\WebServices\ClaimReimbursement.asmx" />
     <Content Include="Layouts\Daikin.Application\WebServices\PendingTask.asmx" />

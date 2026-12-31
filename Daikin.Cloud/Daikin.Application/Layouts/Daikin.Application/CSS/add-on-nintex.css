@@ -10,6 +10,10 @@
     display:none;
 }
 
+/*PO Subcon*/ 
+.ms-cui-ribbon{
+    display: none;
+}
 
 #pageTitle, #sideNavBox {
     display: none;
@@ -18,6 +22,14 @@
 #contentBox {
     margin-left: 10px;
     margin-right: 10px;
+}
+
+div.custom-disable input{
+    pointer-events: none !important;
+}
+
+div.custom-disable textarea{
+    pointer-events: none !important;
 }
 
 .hidden{ visibility:hidden;}
@@ -44,7 +56,7 @@ input, select, textarea, .ms-inputBox, .ip-container, .ip-item span {
 }
 
 #s4-ribbonrow{
-    display:none;
+    display:none !important;
 }
 
 
